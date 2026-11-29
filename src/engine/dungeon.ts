@@ -80,6 +80,34 @@ export function cellMap(zone: string): Map<string, number> {
   return new Map(plan(zone).cells.map(([q, r, room]) => [`${q},${r}`, room]));
 }
 
+/**
+ * Partidas guardadas con un plano que luego se ha redibujado (la zona 1 de Hondaroca, 2026-11-29): las casillas
+ * que ya no existen se olvidan, las salas ya recorridas se dan por vistas y quien estaba en una casilla que
+ * desapareció vuelve a la entrada de la zona.
+ */
+export function fixMovedCells(g: Game) {
+  const fix = (zone: string, visited: string[], pos?: Hex) => {
+    const cells = cellMap(zone);
+    const rooms = zoneById(zone).rooms;
+    const done = new Set(rooms.map((r, i) => (g.done.includes(r.id) ? i : -2)));
+    const kept = visited.filter(k => cells.has(k));
+    if (kept.length === visited.length && (!pos || cells.has(hkey(pos)))) return null;
+    const seen = [...cells].filter(([, i]) => done.has(i)).map(([k]) => k);
+    return { visited: [...new Set([...kept, ...seen])], pos: pos && cells.has(hkey(pos)) ? pos : plan(zone).start };
+  };
+  if (g.place === 'dungeon' && plan(g.zone)) {
+    const f = fix(g.zone, g.visited, g.pos);
+    if (f) { g.visited = f.visited; g.pos = f.pos; g.prev = f.pos; }
+  }
+  for (const [zone, sv] of Object.entries(g.saved ?? {})) {
+    if (!plan(zone)) continue;
+    const f = fix(zone, sv.visited, sv.pos);
+    if (f) g.saved![zone] = { visited: f.visited, pos: f.pos, prev: f.pos };
+  }
+  for (const zone of Object.keys(g.lit ?? {})) if (plan(zone)) g.lit![zone] = g.lit![zone].filter(k => cellMap(zone).has(k));
+  for (const b of [g.back, ...Object.values(g.backs ?? {})]) if (b && plan(b.zone) && !cellMap(b.zone).has(hkey(b.pos))) b.pos = plan(b.zone).start;
+}
+
 /** Decorados que se pisan: los del suelo (raíles, puente) y los que se cruzan por debajo (árboles, que se ven por encima del grupo). */
 export const FLOOR_PROPS = new Set(['stairs', 'rails', 'bridge', 'walkway']);
 export const OVER_PROPS = new Set(['big_tree', 'pine']);

@@ -119,6 +119,7 @@ export const NOVEDADES: { version: string; items: string[] }[] = [
     'Bajo el nombre de la zona, el objetivo actual en una frase. Al cargar una partida, «La última vez…» os recuerda dónde estabais y cómo va el grupo.',
     'La victoria enseña los objetos ganados con su dibujo y una barra de PX hasta el siguiente nivel. En el pueblo se ve cuánto lleva cada mochila.',
     'Cuero más sobrio: el fondo oscuro mucho más apagado, y casi negro alrededor del mapa, marcos dorados más finos y los botones generales de un solo color. Los botones que llevan a un lugar o hablan de un personaje lo enseñan dentro, a la izquierda.',
+    'La mina de Hondaroca, pintada entera: el mapa de la primera zona es ahora una ilustración con sus salas redibujadas. Si teníais una partida guardada dentro, el grupo vuelve a la entrada de la zona con las salas ya vistas.',
   ] },
   { version: 'v0.148', items: [
     'Los finales de Hondaroca y de El Corazón Hueco vuelven a ser largos, y el texto del final se puede desplazar con el botón siempre a la vista.',

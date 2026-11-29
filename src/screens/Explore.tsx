@@ -134,6 +134,8 @@ const Ground = memo(function Ground({ zone, box, art, vis, pass, blocked, rooms,
   const floor = (k: string) => pass.has(k) || blocked.has(k);
   const walls: string[] = [];
   for (const k of vis) if (!floor(k)) walls.push(k);
+  const pintado = art.plano;
+  const inPlan = new Set(zp.cells.map(([q, r]) => hkey([q, r])));
   const outline = wallOutline(zp.cells.filter(([q, r]) => vis.has(hkey([q, r])) && floor(hkey([q, r]))).map(([q, r]) => [q, r] as Hex), new Set(walls));
   return (
     <Svg width={box.w} height={box.h}>
@@ -144,8 +146,13 @@ const Ground = memo(function Ground({ zone, box, art, vis, pass, blocked, rooms,
               <Pattern id="wall" patternUnits="userSpaceOnUse" width={128} height={128}>
                 <SvgImage href={IMG[art.wall]} width={128} height={128} />
               </Pattern>
+              {pintado ? <ClipPath id="vista">{[...vis].map(k => { const [x, y] = center(...(k.split(',').map(Number) as Hex)); return <Polygon key={k} points={hexPts(X(x), Y(y), S + 0.5)} />; })}</ClipPath> : null}
       </Defs>
+            {/* Zona pintada (el autor 2026-11-29): la ilustración hace de suelo y paredes, recortada a lo que se ve. */}
+            {pintado ? <SvgImage href={IMG[pintado.img]} x={X(0)} y={Y(0)} width={pintado.w} height={pintado.h} preserveAspectRatio="none" clipPath="url(#vista)" /> : null}
             {walls.map(k => {
+              // En la zona pintada solo se tapa con muro lo que es plano pero aún no se pisa (pasadizo secreto, derrumbe).
+              if (pintado && !inPlan.has(k)) return null;
               const [q, r] = k.split(',').map(Number);
               const [x, y] = center(q, r);
               return (
@@ -162,14 +169,14 @@ const Ground = memo(function Ground({ zone, box, art, vis, pass, blocked, rooms,
               const seen = visited.includes(k);
               return (
                 <G key={k}>
-                  <Polygon points={hexPts(X(x), Y(y))} fill="url(#floor)" stroke="#1a120a" strokeWidth={1.5} />
+                  <Polygon points={hexPts(X(x), Y(y))} fill={pintado ? 'none' : 'url(#floor)'} stroke="#1a120a" strokeOpacity={pintado ? 0.45 : 1} strokeWidth={pintado ? 1 : 1.5} />
                   {!seen && !blocked.has(k) ? <Polygon points={hexPts(X(x), Y(y))} fill="#000" opacity={0.5} /> : null}
-                  {rooms.get(k) === -1 ? <Polygon points={hexPts(X(x), Y(y))} fill="#000" opacity={0.18} /> : null}
+                  {!pintado && rooms.get(k) === -1 ? <Polygon points={hexPts(X(x), Y(y))} fill="#000" opacity={0.18} /> : null}
                 </G>
               );
             })}
             {/* Un relieve oscuro y fino en la unión con el muro, sin remarcar toda la cuadrícula. */}
-            <Path d={outline} transform={`translate(${-box.minX},${-box.minY})`} fill="none" stroke="#080604" strokeOpacity={1} strokeWidth={3.5} strokeLinecap="round" pointerEvents="none" />
+            {pintado ? null : <Path d={outline} transform={`translate(${-box.minX},${-box.minY})`} fill="none" stroke="#080604" strokeOpacity={1} strokeWidth={3.5} strokeLinecap="round" pointerEvents="none" />}
             {zp.cells.map(([q, r]) => {
               const k = hkey([q, r]);
               if (!vis.has(k) || !pass.has(k)) return null;
