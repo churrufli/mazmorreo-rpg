@@ -91,6 +91,7 @@ export const AYUDA_COMBATE: { title: string; text: string }[] = [
 
 export const NOVEDADES: { version: string; items: string[] }[] = [
   { version: 'v0.149', items: [
+    'Nuevo estilo: botones de cuero con marco dorado, cada uno de su color (tienda roja, templo azul, posada verde…), y fondos de cuero en vez de negro liso. Cada lugar del pueblo y el panel del combate toman el color de su sección.',
     'Escenas con habilidades del SRD (Atletismo, Sigilo, Arcanos…): la competencia suma, la Pericia del pícaro cuenta doble y un compañero competente os da ventaja. Algunas vías solo salen con cierta clase o especie.',
     'En unas pocas escenas clave, fallar no cierra la vía: hay un segundo intento con desventaja.',
     'Descanso corto a vuestra elección: cuántos dados de golpe gasta cada uno. El mago recupera espacios con Recuperación arcana.',

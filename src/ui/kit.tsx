@@ -1,7 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Animated, Image, ImageSourcePropType, ImageStyle, Pressable, StyleProp, StyleSheet, Text, TextStyle, View, ViewStyle, useWindowDimensions } from 'react-native';
-import Svg, { Defs, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
-import { C, F } from '../theme';
+import Svg, { Defs, Path, RadialGradient, Stop } from 'react-native-svg';
+import { C, F, P } from '../theme';
 import { IMG, ImgKey } from '../assets';
 import { FACE } from '../data/caras';
 import { MONSTERS } from '../data/srd';
@@ -20,27 +20,17 @@ export function Bg({ src, dim = 0.35, children, style, full, wash }: { src: Imag
   // Tamaño explícito: en Android, una Image solo con absoluteFill puede salir a su tamaño natural.
   const { width, height } = useWindowDimensions();
   const esc = useEscritorio();
-  const gid = React.useId().replace(/[^a-zA-Z0-9]/g, '');
   const ratio = useRatio(src, esc.on);
   if (esc.on) {
     const iw = Math.min(width, height * ratio * BG_ZOOM), ih = iw / ratio;
-    const fade = iw * 0.24;
     return (
-      <View style={[s.fill, { backgroundColor: BG_EDGE }, style]}>
-        {wash ? <Image source={src} resizeMode="stretch" blurRadius={24} style={{ position: 'absolute', left: 0, top: 0, width, height }} /> : null}
-        <Image source={IMG.grano} resizeMode="repeat" style={[StyleSheet.absoluteFill, wash && { opacity: 0.25 }]} />
+      <View style={[s.fill, style]}>
+        {wash ? <Image source={src} resizeMode="stretch" blurRadius={24} style={{ position: 'absolute', left: 0, top: 0, width, height }} /> : <Cuero />}
+        {wash ? <Image source={IMG.grano} resizeMode="repeat" style={[StyleSheet.absoluteFill, { opacity: 0.25 }]} /> : null}
         {wash ? <View style={[StyleSheet.absoluteFill, { backgroundColor: `rgba(0,0,0,${WASH})` }]} /> : null}
         {/* Si no cabe en alto: con personas o criaturas se recorta solo por abajo, para que se vean las caras (el autor 2026-11-25);
             los paisajes y objetos se centran, recortando lo mismo arriba y abajo (el autor 2026-11-27). */}
-        <Image source={src} style={[{ position: 'absolute', left: (width - iw) / 2, top: figure(src) ? Math.max(0, (height - ih) / 2) : (height - ih) / 2, width: iw, height: ih }, wash && WASH_MASK]} resizeMode="cover" />
-        {wash ? null : <Svg width={width} height={height} style={StyleSheet.absoluteFill} pointerEvents="none">
-          <Defs>
-            <LinearGradient id={`l${gid}`} x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor={BG_EDGE} stopOpacity={1} /><Stop offset="1" stopColor={BG_EDGE} stopOpacity={0} /></LinearGradient>
-            <LinearGradient id={`r${gid}`} x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor={BG_EDGE} stopOpacity={0} /><Stop offset="1" stopColor={BG_EDGE} stopOpacity={1} /></LinearGradient>
-          </Defs>
-          <Path d={`M${(width - iw) / 2 - 1} 0h${fade + 1}v${height}h-${fade + 1}Z`} fill={`url(#l${gid})`} />
-          <Path d={`M${(width + iw) / 2 - fade} 0h${fade + 1}v${height}h-${fade + 1}Z`} fill={`url(#r${gid})`} />
-        </Svg>}
+        <Image source={src} style={[{ position: 'absolute', left: (width - iw) / 2, top: figure(src) ? Math.max(0, (height - ih) / 2) : (height - ih) / 2, width: iw, height: ih }, WASH_MASK]} resizeMode="cover" />
         <View style={[StyleSheet.absoluteFill, { backgroundColor: `rgba(0,0,0,${dim})` }]} />
         {full ? children : <View style={{ flex: 1, width: esc.col, alignSelf: 'center' }}>{children}</View>}
       </View>
@@ -55,6 +45,11 @@ export function Bg({ src, dim = 0.35, children, style, full, wash }: { src: Imag
     </View>
   );
 }
+/** Fondo de cuero oscuro (el autor 2026-11-29: nada de fondos lisos). Tamaño explícito por Android. */
+export function Cuero({ opacity = 1 }: { opacity?: number }) {
+  const { width, height } = useWindowDimensions();
+  return <Image source={IMG.fondo_cuero} resizeMode="cover" style={{ position: 'absolute', left: 0, top: 0, width, height, opacity }} />;
+}
 /** Escenas y finales sin cara medida en los que sale gente o una criatura. */
 const FIGURE_SCENES: string[] = ['escena_baltoplat_atada', 'escena_basilisco_encadenado', 'escena_saqueador_tela', 'victoria_hondaroca', 'victoria_corazon', 'victoria_montana'];
 const MONSTER_IMGS = new Set<string>(Object.values(MONSTERS).map(m => m.img));
@@ -65,9 +60,8 @@ export function figure(src: ImageSourcePropType): boolean {
   const key = KEYS.get(src);
   return !!key && (hasPortraitFrame(key as ImgKey) || MONSTER_IMGS.has(key) || FIGURE_SCENES.includes(key));
 }
-/** Ampliación máxima de los fondos en escritorio, color al que se funden y proporción si aún no se conoce. */
+/** Ampliación máxima de los fondos en escritorio, y proporción si aún no se conoce. */
 const BG_ZOOM = 1.6;
-const BG_EDGE = '#0a0908';
 const WASH = 0.6;
 // Con wash, la ilustración nítida se desvanece por los lados sobre su propio fondo (máscara CSS: el escritorio solo existe en la web).
 const WASH_MASK = { maskImage: 'linear-gradient(to right, transparent, #000 24%, #000 76%, transparent)' } as unknown as ImageStyle;
@@ -122,37 +116,31 @@ function split2(t: string): [string, string] {
   return best;
 }
 
-/** Nueve recortes del PNG original. Las esquinas mantienen escala uniforme;
- * solo se estiran los tramos rectos y el cuero central. Igual en Metro y Vite. */
-function ButtonSkin({ tone, width, height, selected, dim, tint }: { tone: 'parent' | 'child'; width: number; height: number; selected?: boolean; dim?: boolean; tint?: string }) {
-  const scale = 0.14;
-  const ys = [0, 100, 176, 276];
-  const dy = [0, 100 * scale, height - 100 * scale, height];
-  return <View pointerEvents="none" style={StyleSheet.absoluteFill}>{[0, 1, 2].flatMap(y => {
-    // La franja central conserva el marco vertical y toma cuero limpio del
-    // centro: se omiten las filigranas laterales para dejar respirar al texto.
-    const segments = y === 1 ? [[0, 50], [240, 960], [1150, 1200]] : [[0, 200], [200, 1000], [1000, 1200]];
-    const edge = (y === 1 ? 50 : 200) * scale;
-    const dx = [0, edge, width - edge, width];
-    return [0, 1, 2].map(x => {
-      const w = dx[x + 1] - dx[x], h = dy[y + 1] - dy[y];
-      const [left, right] = segments[x];
-      const sx = w / (right - left), sy = h / (ys[y + 1] - ys[y]);
-      return <View key={`${x}:${y}`} style={{ position: 'absolute', left: dx[x], top: dy[y], width: w, height: h, overflow: 'hidden' }}>
-        <Image source={tone === 'parent' ? IMG.boton_padre : IMG.boton_hijo} resizeMode="stretch" style={{ position: 'absolute', width: 1200 * sx, height: 276 * sy, left: -left * sx, top: -ys[y] * sy }} />
+/** Placas de cuero con marco dorado (720 × 168, esquinas cortadas de 42 px): una por color de la paleta. */
+const PLATE: Record<string, ImgKey> = {
+  [P.rojo]: 'cuero_rojo', [P.verde]: 'cuero_verde', [P.azul]: 'cuero_azul', [P.turquesa]: 'cuero_turquesa',
+  [P.ciruela]: 'cuero_ciruela', [P.piedra]: 'cuero_gris', [P.morado]: 'cuero_morado', [P.oliva]: 'cuero_oliva',
+};
+const PW = 720, PH = 168, CAP = 60;
+
+/** Fondo de cuero en tres recortes: las puntas conservan su forma y solo se estira el tramo central. */
+function LeatherSkin({ plate, width, height, selected, dim }: { plate: ImgKey; width: number; height: number; selected?: boolean; dim?: boolean }) {
+  const k = height / PH, cap = Math.min(CAP * k, width / 2);
+  const parts: [number, number, number, number][] = [[0, cap, 0, CAP], [cap, width - cap, CAP, PW - CAP], [width - cap, width, PW - CAP, PW]];
+  return <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+    {parts.map(([x0, x1, s0, s1], i) => {
+      const sx = (x1 - x0) / (s1 - s0);
+      return <View key={i} style={{ position: 'absolute', left: x0, top: 0, width: x1 - x0, height, overflow: 'hidden' }}>
+        <Image source={IMG[plate]} resizeMode="stretch" style={{ position: 'absolute', width: PW * sx, height, left: -s0 * sx, top: 0 }} />
       </View>;
-    });
-  })}
-    <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
-      <Path d={oct(0, 0, width, height, 9)} fill={dim ? '#101010' : '#100c08'} fillOpacity={dim ? 0.78 : 0.42} />
-      {tint && !dim ? <Path d={oct(4, 4, width - 8, height - 8, 7)} fill={tint} fillOpacity={selected ? 0.55 : 0.35} stroke={tint} strokeWidth={1.5} /> : null}
+    })}
+    {dim || selected ? <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
+      {dim ? <Path d={oct(0, 0, width, height, 42 * k)} fill="#0c0a08" fillOpacity={0.55} /> : null}
       {selected && !dim ? <>
-        <Path d={oct(3, 3, width - 6, height - 6, 8)} fill="none" stroke="#ffca5a" strokeWidth={7} strokeOpacity={0.12} />
-        <Path d={oct(3, 3, width - 6, height - 6, 8)} fill="none" stroke="#ffca5a" strokeWidth={3.5} strokeOpacity={0.3} />
+        <Path d={oct(2, 2, width - 4, height - 4, 42 * k - 1)} fill="none" stroke="#ffca5a" strokeWidth={6} strokeOpacity={0.18} />
+        <Path d={oct(2, 2, width - 4, height - 4, 42 * k - 1)} fill="none" stroke="#ffe6a0" strokeWidth={1.6} strokeOpacity={0.9} />
       </> : null}
-      <Path d={oct(2, 2, width - 4, height - 4, 8)} fill="none" stroke={dim ? '#6f6a60' : selected ? '#ffe6a0' : '#b99960'} strokeWidth={selected ? 1.4 : 0.7} />
-      <Path d={oct(6, 6, width - 12, height - 12, 5)} fill="none" stroke={dim ? '#4c4943' : '#c4a168'} strokeOpacity={selected ? 0.9 : 0.45} strokeWidth={0.6} />
-    </Svg>
+    </Svg> : null}
   </View>;
 }
 
@@ -180,8 +168,12 @@ export function Btn({ tint, label, onPress, onLongPress, disabled, off, small, s
     if (small1.lines.length === 1) labelLayout = small1;
   }
   const c = small ? 9 : 12;
-  const edge = dim ? '#756b60' : danger ? C.damage : primary ? PARCH2 : tint ?? C.gold;
-  const ink = combatTone ? (dim ? '#a29c90' : '#f4dcaa') : primary ? '#1a130b' : C.goldHi;
+  // Placa: la del color del botón; peligro en oliva, desactivado en gris, combate sin color en ámbar,
+  // principal fuera del combate en ámbar y el resto en cobre.
+  const plate: ImgKey = dim ? 'cuero_gris' : danger ? 'cuero_oliva' : tint && PLATE[tint] ? PLATE[tint] : combatTone || primary ? 'cuero_ambar' : 'cuero_cobre';
+  const light = plate === 'cuero_ambar' && !dim;
+  const shade: TextStyle = light ? {} : { textShadowColor: '#000000d0', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 };
+  const ink = dim ? '#a29c90' : light ? '#1f1408' : combatTone ? '#f4dcaa' : C.goldHi;
   // Texto largo: en dos líneas con letra algo menor, sin que el botón crezca. Interlineado 1,3: con menos, Android
   // recortaba por abajo la segunda línea de la fuente de título.
   const fs = combatTone ? combatFont : small ? 13 : 17;
@@ -209,21 +201,9 @@ export function Btn({ tint, label, onPress, onLongPress, disabled, off, small, s
       style={({ pressed }) => [s.btn, small && s.btnSmall, combatTone && { marginVertical: 1, marginHorizontal: 1, paddingHorizontal: combatPadding, minHeight: 36, paddingVertical: 1 }, combatTone && tight && { paddingHorizontal: 18 }, two && { paddingVertical: small ? 4 : 8 }, pressed && s.btnPressed, dim && !combatTone && s.btnOff, style]}>
       {({ pressed }) => (
         <>
-          {box && combatTone ? <ButtonSkin tone={combatTone} width={box.width} height={box.height} selected={primary || pressed} dim={!!dim} tint={tint} /> : box ? (
-            <Svg width={box.width} height={box.height} style={StyleSheet.absoluteFill}>
-              <Defs>
-                <LinearGradient id="parch" x1="0" y1="0" x2="0" y2="1">
-                  <Stop offset="0" stopColor={pressed ? '#fff3d6' : PARCH} />
-                  <Stop offset="1" stopColor={pressed ? '#e8d6a8' : PARCH2} />
-                </LinearGradient>
-              </Defs>
-              <Path d={oct(0, 0, box.width, box.height, c)} fill={edge} />
-              <Path d={oct(1.5, 1.5, box.width - 3, box.height - 3, c - 0.6)} fill={primary && !dim ? 'url(#parch)' : pressed ? C.panelHi : 'rgba(26,22,18,0.94)'} />
-              {tint && !primary && !dim ? <Path d={oct(1.5, 1.5, box.width - 3, box.height - 3, c - 0.6)} fill={tint} fillOpacity={0.16} /> : null}
-              {/* Esquina doblada en dorado: este botón tiene más detalles manteniéndolo pulsado. */}
-              {(onInfo || onLongPress) && !dim ? <Path d={`M${box.width - c - 7} 1.5H${box.width - c}L${box.width - 1.5} ${c + 7}V${c + 14}Z`} fill={edge} /> : null}
-            </Svg>
-          ) : null}
+          {box ? <LeatherSkin plate={plate} width={box.width} height={box.height} selected={combatTone ? primary || pressed : false} dim={!!dim} /> : null}
+          {/* Esquina doblada en dorado: este botón tiene más detalles manteniéndolo pulsado. */}
+          {box && !combatTone && (onInfo || onLongPress) && !dim ? <Svg width={box.width} height={box.height} style={StyleSheet.absoluteFill} pointerEvents="none"><Path d={`M${box.width - c - 9} 3H${box.width - c - 2}L${box.width - 3} ${c + 7}V${c + 14}Z`} fill={C.goldHi} /></Svg> : null}
           {box && !dim ? <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: glow }]}>
             <Svg width={box.width} height={box.height}>
               <Defs>
@@ -236,22 +216,39 @@ export function Btn({ tint, label, onPress, onLongPress, disabled, off, small, s
             </Svg>
           </Animated.View> : null}
           {showIcon ? <View pointerEvents="none" style={{ position: 'absolute', left: 10, top: 0, bottom: 0, justifyContent: 'center' }}><Icon path={icon!} size={18} color={ink} /></View> : null}
-          {combatTone ? <Text testID="combat-button-label" style={[s.btnText, { color: ink, fontSize: labelLayout ? labelLayout.fontSize / fontScale : combatFont, lineHeight: (labelLayout ? labelLayout.fontSize / fontScale : combatFont) * 1.3, letterSpacing: 0, textAlign: 'center', width: '100%' }]} numberOfLines={2} ellipsizeMode="clip">{labelLayout?.lines.join('\n') ?? caption}</Text> : two
-            ? <Text style={[s.btnText, { color: ink, fontSize: fs2, lineHeight: fs2 * 1.3, letterSpacing: 0, textAlign: 'center' }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={combatTone ? 1 : 0.75}>{halves[1] ? `${halves[0]}\n${halves[1]}` : caption}</Text>
-            : <Text style={[s.btnText, small && s.btnTextSmall, { color: ink, ...(combatTone ? { fontSize: combatFont, letterSpacing: 0 } : {}) }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={combatTone ? 1 : 0.7}>{caption}</Text>}
+          {combatTone ? <Text testID="combat-button-label" style={[s.btnText, { ...shade, color: ink, fontSize: labelLayout ? labelLayout.fontSize / fontScale : combatFont, lineHeight: (labelLayout ? labelLayout.fontSize / fontScale : combatFont) * 1.3, letterSpacing: 0, textAlign: 'center', width: '100%' }]} numberOfLines={2} ellipsizeMode="clip">{labelLayout?.lines.join('\n') ?? caption}</Text> : two
+            ? <Text style={[s.btnText, { ...shade, color: ink, fontSize: fs2, lineHeight: fs2 * 1.3, letterSpacing: 0, textAlign: 'center' }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={combatTone ? 1 : 0.75}>{halves[1] ? `${halves[0]}\n${halves[1]}` : caption}</Text>
+            : <Text style={[s.btnText, small && s.btnTextSmall, { ...shade, color: ink, ...(combatTone ? { fontSize: combatFont, letterSpacing: 0 } : {}) }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={combatTone ? 1 : 0.7}>{caption}</Text>}
           {onInfo ? <Pressable accessibilityRole="button" accessibilityLabel={`Información sobre ${label}`} onPress={e => { e.stopPropagation(); onInfo(); }} style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: tight ? 28 : 36, minHeight: combatTone ? 36 : 40 }} /> : null}
-          {sub ? <Text style={[s.btnSub, primary && { color: '#4a3b26' }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{sub}</Text> : null}
+          {sub ? <Text style={[s.btnSub, light && { color: '#2b1d0d', textShadowColor: 'transparent' }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{sub}</Text> : null}
           {badge ? <View pointerEvents="none" style={[s.badge, { borderColor: badge.color }]}><Text style={[s.badgeTxt, { color: badge.color }]} numberOfLines={1}>{badge.text}</Text></View> : null}
         </>
       )}
     </Pressable>
   );
 }
-const PARCH = '#efe2c2';
-const PARCH2 = '#d9c497';
 
-export function Panel({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
-  return <View style={[s.panel, style]}>{children}</View>;
+/** Textura de cuero de cada color de la paleta. */
+const TEXTURA: Record<string, ImgKey> = {
+  [P.rojo]: 'textura_rojo', [P.verde]: 'textura_verde', [P.azul]: 'textura_azul', [P.turquesa]: 'textura_turquesa',
+  [P.ciruela]: 'textura_ciruela', [P.piedra]: 'textura_gris', [P.morado]: 'textura_morado', [P.oliva]: 'textura_oliva',
+};
+/** Color de la sección (tienda roja, templo azul…): los paneles de dentro toman su cuero y su borde. */
+export const Tono = createContext<string | undefined>(undefined);
+
+/** Cuero que rellena la caja que lo contiene (la caja necesita overflow: 'hidden'): oscuro o del color dado. */
+export function Piel({ opacity, tono }: { opacity?: number; tono?: string }) {
+  const tex = tono ? TEXTURA[tono] : undefined;
+  return <Image source={IMG[tex ?? 'fondo_cuero']} resizeMode="cover" style={[s.panelSkin, { opacity: opacity ?? (tex ? 0.3 : 0.55) }]} />;
+}
+
+export function Panel({ children, style, tono }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; tono?: string }) {
+  const ctx = useContext(Tono);
+  const t = tono ?? ctx;
+  return <View style={[s.panel, t && TEXTURA[t] ? { borderColor: t } : null, style]}>
+    <Piel tono={t} />
+    {children}
+  </View>;
 }
 
 export const T = ({ children, style, h }: { children: React.ReactNode; style?: TextStyle | TextStyle[]; h?: 1 | 2 | 3 }) => (
@@ -306,7 +303,7 @@ export function Bar({ value, max, color = C.heal, height = 5, delay = 0 }: { val
 }
 
 const s = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: C.bg },
+  fill: { flex: 1, backgroundColor: 'transparent' },
   btn: { paddingVertical: 12, paddingHorizontal: 22, alignItems: 'center', marginVertical: 7, minHeight: 50, justifyContent: 'center' },
   btnSmall: { paddingVertical: 6, paddingHorizontal: 12, minHeight: 44, marginVertical: 5, marginHorizontal: 3 },
   btnPressed: { transform: [{ translateY: 1 }, { scale: 0.985 }] },
@@ -315,8 +312,9 @@ const s = StyleSheet.create({
   btnTextSmall: { fontSize: 13, letterSpacing: 0.5 },
   badge: { position: 'absolute', bottom: -7, alignSelf: 'center', paddingHorizontal: 6, borderWidth: 1, borderRadius: 7, backgroundColor: '#1a1612', zIndex: 2 },
   badgeTxt: { fontFamily: F.rules, fontSize: 9.5, lineHeight: 12, letterSpacing: 0.4 },
-  btnSub: { fontFamily: F.text, color: C.textDim, fontSize: 13, marginTop: 1 },
-  panel: { backgroundColor: 'rgba(20,17,13,0.94)', borderColor: C.border, borderWidth: 1, borderRadius: 8, padding: 14 },
+  btnSub: { fontFamily: F.text, color: '#e6d6b8', fontSize: 13, marginTop: 1, textShadowColor: '#000000d0', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
+  panel: { backgroundColor: 'rgba(20,17,13,0.94)', borderColor: C.border, borderWidth: 1, borderRadius: 8, padding: 14, overflow: 'hidden' },
+  panelSkin: { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', opacity: 0.55 },
   h1: { fontFamily: F.titleBold, color: C.gold, fontSize: 38, textAlign: 'center', letterSpacing: 2 },
   h2: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 22, marginBottom: 6 },
   h3: { fontFamily: F.title, color: C.gold, fontSize: 16, marginBottom: 4 },

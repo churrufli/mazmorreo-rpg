@@ -5,7 +5,7 @@ import { mdiAlertOutline, mdiDiceMultipleOutline, mdiPencilOutline, mdiShareVari
 import { useEscritorio } from '../ui/escritorio';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IMG } from '../assets';
-import { C, F } from '../theme';
+import { C, F, P } from '../theme';
 import { Bg, Btn, Crop, Icon, Panel, T } from '../ui/kit';
 import { Sex, heroImg, randomName } from '../data/caras';
 import { useStore } from '../store';
@@ -86,7 +86,7 @@ export function Title() {
         {any ? <Btn primary label="Cargar partida" onPress={() => pick('load')} /> : null}
         <Btn primary={!any} label="Nueva partida" onPress={() => pick('new')} />
         {any ? null : <Btn label="Cargar partida" onPress={() => pick('load')} disabled />}
-        <Btn label="Ajustes" onPress={() => setOpts(true)} />
+        <Btn tint={P.morado} label="Ajustes" onPress={() => setOpts(true)} />
         {/* Mazmorreo es abierto: lleva a la guía para colaborar en GitHub. */}
         <Btn small label="Participa en el proyecto" onPress={() => Linking.openURL(COLABORAR)} />
         <Text style={st.version}>{BUILD ? `v0.${BUILD}${CAMBIOS ? `+${CAMBIOS}` : ''} · ` : ''}Versión de prueba · Cuatro aventuras</Text>

@@ -9,7 +9,7 @@ import { Explore } from './src/screens/Explore';
 import { Combat } from './src/screens/Combat';
 import { Defeat, Town, Victory } from './src/screens/Town';
 import { FadeIn, Message } from './src/ui/Overlays';
-import { Btn } from './src/ui/kit';
+import { Btn, Cuero } from './src/ui/kit';
 import { OptionsButton, Settings } from './src/ui/Settings';
 import { useEscritorio } from './src/ui/escritorio';
 import * as storage from './src/storage';
@@ -126,6 +126,7 @@ export default function App({ topInset = 0 }: { topInset?: number } = {}) {
       <GameInsets top={topInset}>
         <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
         <View style={{ flex: 1, backgroundColor: C.bg }} onStartShouldSetResponderCapture={() => { lastTouch = Date.now(); return false; }}>
+          <Cuero />
           <Router />
         </View>
       </GameInsets>
