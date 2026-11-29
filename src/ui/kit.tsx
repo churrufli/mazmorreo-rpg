@@ -207,7 +207,8 @@ export function Btn({ img, tint, label, onPress, onLongPress, disabled, off, sma
   // Placa: la del color del botón; peligro en oliva, desactivado en gris, combate sin color en ámbar y el resto,
   // principal incluido, en cobre (el autor 2026-11-29: botones generales de un solo color, como antes).
   const plate: ImgKey = dim ? 'cuero_gris' : danger ? 'cuero_oliva' : tint && PLATE[tint] ? PLATE[tint] : combatTone ? 'cuero_ambar' : 'cuero_cobre';
-  const light = plate === 'cuero_ambar' && !dim;
+  // Texto claro en todas las placas: con letra oscura el ámbar no se leía en el móvil (el autor 2026-11-29).
+  const light = false;
   const shade: TextStyle = light ? {} : { textShadowColor: '#000000d0', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 };
   const ink = dim ? '#a29c90' : light ? '#1f1408' : combatTone ? '#f4dcaa' : C.goldHi;
   // Texto largo: en dos líneas con letra algo menor, sin que el botón crezca. Interlineado 1,3: con menos, Android
@@ -276,7 +277,7 @@ export const Tono = createContext<string | undefined>(undefined);
 /** Cuero que rellena la caja que lo contiene (la caja necesita overflow: 'hidden'): oscuro o del color dado. */
 export function Piel({ opacity, tono }: { opacity?: number; tono?: string }) {
   const tex = tono ? TEXTURA[tono] : undefined;
-  return <Image source={IMG[tex ?? 'fondo_cuero']} resizeMode="cover" style={[s.panelSkin, { opacity: opacity ?? (tex ? 0.3 : 0.55) }]} />;
+  return <Image source={IMG[tex ?? 'fondo_cuero']} resizeMode="cover" style={[s.panelSkin, { opacity: opacity ?? (tex ? 0.2 : 0.55) }]} />;
 }
 
 /** Marco de los paneles y ventanas: el mismo dorado fino de esquinas cortadas que los botones de cuero (el autor 2026-11-29). */
@@ -288,7 +289,7 @@ function PanelFrame({ width: w, height: h, fill, tex, color }: { width: number; 
     <Defs><ClipPath id={id}><Path d={oct(0, 0, w, h, c)} /></ClipPath></Defs>
     <G clipPath={`url(#${id})`}>
       <Rect x={0} y={0} width={w} height={h} fill={fill} />
-      <SvgImage href={IMG[tex ?? 'fondo_cuero']} x={0} y={0} width={w} height={h} opacity={tex ? 0.3 : 0.55} preserveAspectRatio="xMidYMid slice" />
+      <SvgImage href={IMG[tex ?? 'fondo_cuero']} x={0} y={0} width={w} height={h} opacity={tex ? 0.2 : 0.55} preserveAspectRatio="xMidYMid slice" />
     </G>
     <Path d={oct(1.25, 1.25, w - 2.5, h - 2.5, c - 0.5)} fill="none" stroke="#1c0f05" strokeWidth={2.5} />
     <Path d={oct(1.75, 1.75, w - 3.5, h - 3.5, c - 0.7)} fill="none" stroke={color ?? GOLD} strokeWidth={1.8} />
