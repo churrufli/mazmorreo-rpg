@@ -680,7 +680,7 @@ export function Explore() {
         {!head && !walking.length && (atTownRest(g) || here.length) ? (
           <View style={st.travel}>
             {here.length ? <Btn small label={`Recoger (${here.length})`} onPress={pickUp} /> : null}
-            {atTownRest(g) ? <Btn small label={`Ir a ${townName}`} onPress={goTown} /> : null}
+            {atTownRest(g) ? <Btn small img={TOWNS[ADVS[advOf(g.zone)].town].bg.menu} label={`Ir a ${townName}`} onPress={goTown} /> : null}
           </View>
         ) : null}
       </View>
@@ -769,7 +769,7 @@ export function Explore() {
         <View style={st.leaveBg}>
           <Panel style={st.leavePanel}>
             <Text style={st.leaveTxt}>{`¿Salir de la mazmorra y volver a ${townName}?`}</Text>
-            <Btn label={`Volver a ${townName}`} onPress={() => leave(true)} />
+            <Btn img={TOWNS[ADVS[advOf(g.zone)].town].bg.menu} label={`Volver a ${townName}`} onPress={() => leave(true)} />
             <Btn label="Seguir explorando" primary onPress={() => leave(false)} />
           </Panel>
         </View>

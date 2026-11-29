@@ -14,7 +14,9 @@ function setup(weapon: string, seed = 3): { g: Game; cb: Combat; hero: Unit; foe
   c.items.unshift(newItem(weapon));
   g.party.push(createAlly('tiko', 2, 300));
   enterZone(g, 'z1');
-  const cb = startCombat(g, 'z1_e01');
+  // Sin cornisa ni espalda (salen ya con dos personajes): todos los enemigos a mano.
+  let cb = startCombat(g, 'z1_e01');
+  for (let v = 1; cb.site; v++) { g.variant = v; g.rng.seed = seed; cb = startCombat(g, 'z1_e01'); }
   const hero = cb.units.find(u => u.charId === c.id)!;
   hero.row = 'front';
   cb.turn = cb.order.indexOf(hero.key);

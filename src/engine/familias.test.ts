@@ -12,7 +12,9 @@ function setup(mon: string, seed = 7): { g: Game; cb: Combat; hero: Unit; tiko: 
   g.rng.seed = seed;
   g.party.push(createAlly('tiko', 3, 900));
   enterZone(g, 'z1');
-  const cb = startCombat(g, 'z1_e02');
+  // Sin cornisa ni espalda (salen ya con dos personajes): todos los enemigos a mano.
+  let cb = startCombat(g, 'z1_e02');
+  for (let v = 1; cb.site; v++) { g.variant = v; g.rng.seed = seed; cb = startCombat(g, 'z1_e02'); }
   const foe = cb.units.find(u => u.side === 'enemy')!;
   for (const u of cb.units) if (u.side === 'enemy' && u !== foe) u.hp = 0, u.dead = true;
   become(foe, mon);
