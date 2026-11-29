@@ -127,7 +127,7 @@ describe('derrumbe de Hondaroca: una prueba de Fuerza deja libre el paso', () =>
   test('cerrado no se cruza; al topar sale la escena y el grupo no se mueve', () => {
     const g = enterAt('z1');
     expect(passable(g, 'z1').has(e.at)).toBe(false);
-    const beyond = '6,-5';
+    const beyond = '13,3';
     expect(reach(g).has(beyond)).toBe(false);
     const from = nextTo('z1', e.at, g);
     g.pos = H(from);
@@ -235,7 +235,7 @@ describe('guardado y partidas antiguas', () => {
   test('una partida de antes que ya había pasado por ahí encuentra el paso abierto', () => {
     const g = enterAt('z1');
     delete (g as any).elems;
-    g.visited.push('6,-5');
+    g.visited.push('13,3');
     migrateElements(g);
     expect(elemState(g, el('z1_x01'))).toBe('retirados');
     // Y en otra zona guardada (la fortaleza recorrida hasta la cámara de las válvulas).

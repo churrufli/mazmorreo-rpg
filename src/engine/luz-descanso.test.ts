@@ -6,6 +6,7 @@ import { MONSTERS } from '../data/srd';
 /** Partida en una zona con las salas ya visitadas (sin avisos de sala por medio). */
 function game(torch: boolean): Game {
   const g = newGame(1, 'Prueba', 'fighter', 'human');
+  g.pos = plan(g.zone).start;
   g.visited = plan(g.zone).cells.map(([q, r]) => hkey([q, r]));
   g.done = zoneById(g.zone).rooms.map(r => r.id);
   if (torch) g.party[0].items.push(newItem('torch'));

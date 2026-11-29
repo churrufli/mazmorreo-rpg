@@ -80,6 +80,47 @@ export function cellMap(zone: string): Map<string, number> {
   return new Map(plan(zone).cells.map(([q, r, room]) => [`${q},${r}`, room]));
 }
 
+/**
+ * Partidas guardadas con un plano que luego se ha redibujado (la zona 1 de Hondaroca, 2026-11-29): el grupo vuelve
+ * a la entrada de la zona, las salas ya recorridas se dan por vistas y lo dejado en el suelo se lleva a la entrada.
+ */
+export function fixMovedCells(g: Game) {
+  const moved = new Set<string>();
+  const fix = (zone: string, visited: string[], pos?: Hex) => {
+    const cells = cellMap(zone);
+    const pass = passable(g, zone);
+    if (visited.every(k => cells.has(k)) && (!pos || pass.has(hkey(pos)))) return null;
+    moved.add(zone);
+    const done = new Set(zoneById(zone).rooms.map((r, i) => (g.done.includes(r.id) ? i : -2)));
+    const seen = [...cells].filter(([, i]) => done.has(i)).map(([k]) => k);
+    const start = plan(zone).start;
+    return { visited: [...new Set([hkey(start), ...seen])], pos: start };
+  };
+  if (g.place === 'dungeon' && plan(g.zone)) {
+    const f = fix(g.zone, g.visited, g.pos);
+    if (f) { g.visited = f.visited; g.pos = f.pos; g.prev = f.pos; }
+  }
+  for (const [zone, sv] of Object.entries(g.saved ?? {})) {
+    if (!plan(zone)) continue;
+    const f = fix(zone, sv.visited, sv.pos);
+    if (f) g.saved![zone] = { visited: f.visited, pos: f.pos, prev: f.pos };
+  }
+  for (const zone of moved) {
+    const start = `${zone}:${hkey(plan(zone).start)}`;
+    const pass = passable(g, zone);
+    // Lo que quedó en el suelo de una casilla que ya no se pisa va a la entrada de la zona.
+    for (const [k, items] of Object.entries(g.drops ?? {})) {
+      if (!k.startsWith(`${zone}:`) || k === start || pass.has(k.slice(zone.length + 1))) continue;
+      g.drops![start] = [...(g.drops![start] ?? []), ...items];
+      delete g.drops![k];
+    }
+    // Los caídos de combates antiguos se vuelven a dibujar en la casilla de su encuentro.
+    for (const id of Object.keys(g.wonAt ?? {})) if (contentById(id)?.zone === zone) delete g.wonAt![id];
+    if (g.lit?.[zone]) g.lit[zone] = g.lit[zone].filter(k => pass.has(k));
+  }
+  for (const b of [g.back, ...Object.values(g.backs ?? {})]) if (b && plan(b.zone) && !passable(g, b.zone).has(hkey(b.pos))) b.pos = plan(b.zone).start;
+}
+
 /** Decorados que se pisan: los del suelo (raíles, puente) y los que se cruzan por debajo (árboles, que se ven por encima del grupo). */
 export const FLOOR_PROPS = new Set(['stairs', 'rails', 'bridge', 'walkway']);
 export const OVER_PROPS = new Set(['big_tree', 'pine']);

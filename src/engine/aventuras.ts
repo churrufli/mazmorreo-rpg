@@ -10,7 +10,8 @@ export type AdvId = 'hondaroca' | 'corazon_hueco' | 'montana' | 'tumba';
 export type TownId = 'valdescarcha' | 'vegahumbria' | 'cumbrenieve' | 'arenaroja';
 export type Design = typeof H;
 /** wallDim: oscurece las paredes (0-1) cuando se confunden con el suelo. */
-type Art = { bg: ImgKey; combat: ImgKey; floor: ImgKey; wall: ImgKey; wallDim?: number };
+/** plano: ilustración del suelo y las paredes de toda la zona (en píxeles del mapa, desde la casilla 0,0), en vez de las texturas por casilla. */
+type Art = { bg: ImgKey; combat: ImgKey; floor: ImgKey; wall: ImgKey; wallDim?: number; plano?: { img: ImgKey; w: number; h: number } };
 
 export interface Adv {
   id: AdvId;
@@ -62,7 +63,7 @@ export const ADVS: Record<AdvId, Adv> = {
     intro: 'intro', victoryImg: 'victoria_hondaroca', defeatImg: 'derrota',
     victoryText: H.boss.victory_reward, defeatText: 'Todo el grupo ha caído en la oscuridad de Hondaroca.',
     reward: { gold: 150 },
-    art: { z1: art('mina'), z2: art('ruinas'), z3: art('cripta'), z4: art('monasterio') },
+    art: { z1: { ...art('mina'), plano: { img: 'plano_z1', w: 1024, h: 1536 } }, z2: art('ruinas'), z3: art('cripta'), z4: art('monasterio') },
     allyImg: { brunna: 'ally_brunna', tiko: 'ally_tiko', edmund: 'ally_edmund', liss: 'ally_liss' },
     speakers: { brunna: 'Brunna', tiko: 'Tiko', edmund: 'Hermano Edmund', liss: 'Liss', orvane: 'Maese Orvane' },
     faces: { brunna: 'ally_brunna', tiko: 'ally_tiko', edmund: 'ally_edmund', liss: 'ally_liss', orvane: 'orvane' },

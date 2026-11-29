@@ -1315,7 +1315,7 @@
         {
           "id": "z1_x01",
           "type": "escombros",
-          "at": "4,-1",
+          "at": "11,6",
           "name": "Derrumbe de la galería",
           "scene": "z1_x01_p",
           "texts": {
