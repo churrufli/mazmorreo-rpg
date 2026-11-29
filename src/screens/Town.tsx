@@ -17,7 +17,7 @@ import { FaceImage } from '../ui/FaceImage';
 import { FadeIn, PopIn, Portrait } from '../ui/Overlays';
 import { EASE, fxOn } from '../ui/movimiento';
 import { ADV_LIST, ADVS, MEJORES, TOWNS, TownId, advOf, speaker, wonAdv } from '../engine/aventuras';
-import { bossPrep, pendingNotes, itemOutside } from '../engine/dungeon';
+import { bossPrep, pendingNotes, itemOutside, zoneArt } from '../engine/dungeon';
 import { entryLevel } from '../engine/desarrollador';
 import { shopStock } from '../engine/botin';
 import { allyCap, finishTalk, nextTalk, short, talkLines, talksDone } from '../engine/posada';
@@ -162,7 +162,7 @@ export function Town() {
         {note ? <Text style={st.note}>{note}</Text> : null}
         {place === 'menu' ? (
           <Panel>
-            <Btn primary label={started ? 'Volver a la mazmorra' : 'Ir a la mazmorra'}
+            <Btn primary img={zoneArt(adv.data.zones[0].id).bg} label={started ? 'Volver a la mazmorra' : 'Ir a la mazmorra'}
               sub={`${g.backs?.[town.adv] ? 'Apareces en el punto de descanso' : started ? 'Donde dejasteis la aventura' : 'Empieza la aventura'}${allies.length ? ` · ${going.length ? `Con ${going.map(short).join(', ')}` : 'Solo'}` : ''}`} onPress={go2} />
             {g.news?.length ? (
               <View style={st.escort}>
@@ -187,11 +187,11 @@ export function Town() {
             ) : null}
             {/* Escritorio: los lugares en dos columnas para que quepan sin desplazar. */}
             <View style={esc.on ? st.placeGrid : undefined}>
-            <Btn tint={P.rojo} label="Tienda" sub="Comprar y vender" style={placeBtn} onPress={() => { setPlace('tienda'); say(''); }} />
-            <Btn tint={P.azul} label="Templo" sub="Curar heridas pagando oro" style={placeBtn} onPress={() => { setPlace('templo'); say(''); }} />
-            <Btn tint={P.verde} label="Posada" sub={allies.some(c => nextTalk(g, c) !== undefined) ? 'Descansar, elegir compañeros y charlar (hay charlas nuevas)' : 'Descansar, elegir compañeros y charlar'} style={placeBtn} onPress={() => { setPlace('posada'); say(''); }} />
+            <Btn tint={P.rojo} img={town.bg.tienda} label="Tienda" sub="Comprar y vender" style={placeBtn} onPress={() => { setPlace('tienda'); say(''); }} />
+            <Btn tint={P.azul} img={town.bg.templo} label="Templo" sub="Curar heridas pagando oro" style={placeBtn} onPress={() => { setPlace('templo'); say(''); }} />
+            <Btn tint={P.verde} img={town.bg.posada} label="Posada" sub={allies.some(c => nextTalk(g, c) !== undefined) ? 'Descansar, elegir compañeros y charlar (hay charlas nuevas)' : 'Descansar, elegir compañeros y charlar'} style={placeBtn} onPress={() => { setPlace('posada'); say(''); }} />
             <Btn tint={P.ciruela} label="Diario" sub="Historias y diálogos vividos" style={placeBtn} onPress={() => { setPlace('diario'); say(''); }} />
-            <Btn tint={P.turquesa} label="Puerta del pueblo" sub="Viajar por el reino" style={placeBtn} onPress={() => { setPlace('puerta'); say(''); }} />
+            <Btn tint={P.turquesa} img={town.bg.puerta} label="Puerta del pueblo" sub="Viajar por el reino" style={placeBtn} onPress={() => { setPlace('puerta'); say(''); }} />
             <Btn tint={P.piedra} label="Galería" sub="Personajes, bestiario, lugares y tesoros que habéis conocido" style={placeBtn} onPress={() => { setPlace('galeria'); say(''); }} />
             </View>
             <View style={st.partyRow}>
@@ -272,13 +272,13 @@ export function Town() {
           <Panel>
             <T>El sacerdote cura heridas por {HEAL_COST} po por persona y devuelve la vida a los caídos por {REVIVE_COST} po.</T>
             {g.party.map(c => c.dead ? (
-              <Btn key={c.id} label={c.petrified ? `Devolver a ${c.name} a la carne` : `Resucitar a ${c.name}`} sub={`${REVIVE_COST} po`} disabled={!afford(REVIVE_COST)}
+              <Btn key={c.id} img={c.img} label={c.petrified ? `Devolver a ${c.name} a la carne` : `Resucitar a ${c.name}`} sub={`${REVIVE_COST} po`} disabled={!afford(REVIVE_COST)}
                 onPress={() => { edit(gg => { const x = gg.party.find(y => y.id === c.id)!; gg.gold -= pay(REVIVE_COST); x.dead = false; x.petrified = false; longRest(x); }, true); say(c.petrified ? `La piedra se agrieta: ${c.name} vuelve a moverse.` : `${c.name} vuelve a la vida.`); }} />
             ) : c.cursed ? (
-              <Btn key={c.id} label={`Quitar la maldición a ${c.name}`} sub={`${c.hp}/${c.maxHp} PG · ${CURSE_COST} po · queda curado`} disabled={!afford(CURSE_COST)}
+              <Btn key={c.id} img={c.img} label={`Quitar la maldición a ${c.name}`} sub={`${c.hp}/${c.maxHp} PG · ${CURSE_COST} po · queda curado`} disabled={!afford(CURSE_COST)}
                 onPress={() => { edit(gg => { const x = gg.party.find(y => y.id === c.id)!; gg.gold -= pay(CURSE_COST); x.cursed = false; x.hp = x.maxHp; }, true); say(`El sacerdote rompe la maldición de ${c.name}.`); }} />
             ) : c.hp < c.maxHp ? (
-              <Btn key={c.id} label={`Curar a ${c.name}`} sub={`${c.hp}/${c.maxHp} PG · ${HEAL_COST} po`} disabled={!afford(HEAL_COST)}
+              <Btn key={c.id} img={c.img} label={`Curar a ${c.name}`} sub={`${c.hp}/${c.maxHp} PG · ${HEAL_COST} po`} disabled={!afford(HEAL_COST)}
                 onPress={() => { edit(gg => { const x = gg.party.find(y => y.id === c.id)!; gg.gold -= pay(HEAL_COST); x.hp = x.maxHp; }, true); say(`${c.name} queda curado.`); }} />
             ) : null)}
             {g.party.every(c => !c.dead && !c.cursed && c.hp >= c.maxHp) ? <Text style={st.itemDesc}>No es necesario: nadie está herido ni ha caído.</Text> : null}
@@ -368,7 +368,7 @@ export function Town() {
                 {allies.map(c => {
                   const n = nextTalk(g, c);
                   const done = talksDone(g, c.id);
-                  return <Btn key={c.id} small off={n === undefined} label={`Hablar con ${short(c)}`}
+                  return <Btn key={c.id} img={c.img} small off={n === undefined} label={`Hablar con ${short(c)}`}
                     sub={n !== undefined ? `Charla ${n + 1} de 3` : done >= 3 ? 'Afinidad máxima' : 'Haced otra aventura juntos para seguir hablando'}
                     onPress={() => (n === undefined ? undefined : setTalk({ id: c.id, n }))} />;
                 })}
@@ -381,7 +381,7 @@ export function Town() {
           <Panel>
             <T>Más allá de la puerta se extiende el reino. ¿Adónde viajáis?</T>
             {(Object.keys(TOWNS) as TownId[]).filter(t => t !== townId).map(t => (
-              <Btn key={t} label={`Viajar a ${TOWNS[t].name}`} disabled={!open(t)}
+              <Btn key={t} img={TOWNS[t].bg.menu} label={`Viajar a ${TOWNS[t].name}`} disabled={!open(t)}
                 sub={open(t) ? `Pueblo de ${ADVS[TOWNS[t].adv].name}${devNivel ? ` · el grupo empieza con nivel ${entryLevel(TOWNS[t].adv)}, sus compañeros y su equipo` : ''}` : lockText(t)}
                 onPress={() => { travel(t); setPlace('menu'); say(''); setArrival(TOWNS[t].name); }} />
             ))}
@@ -548,7 +548,7 @@ export function Victory() {
               {done
                 ? ending
                   ? <Btn label="Volver" onPress={() => showEnding()} style={{ marginTop: 10 }} />
-                  : <Btn label={`Volver a ${TOWNS[A.town].name}`} onPress={toTown} style={{ marginTop: 10 }} />
+                  : <Btn img={TOWNS[A.town].bg.menu} label={`Volver a ${TOWNS[A.town].name}`} onPress={toTown} style={{ marginTop: 10 }} />
                 : <Text style={st.endHint}>Toca para acelerar</Text>}
             </Panel>
           </FadeIn>

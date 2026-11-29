@@ -118,6 +118,7 @@ export const NOVEDADES: { version: string; items: string[] }[] = [
     'Si una trampa y unos enemigos salen a la vez, primero la trampa y luego el combate. Si solo uno puede intentar una prueba, ya no se pregunta quién.',
     'Bajo el nombre de la zona, el objetivo actual en una frase. Al cargar una partida, «La última vez…» os recuerda dónde estabais y cómo va el grupo.',
     'La victoria enseña los objetos ganados con su dibujo y una barra de PX hasta el siguiente nivel. En el pueblo se ve cuánto lleva cada mochila.',
+    'Cuero más sobrio: el fondo oscuro mucho más apagado, marcos dorados más finos y los botones generales de un solo color. Los botones que llevan a un lugar o hablan de un personaje lo enseñan dentro, a la izquierda.',
   ] },
   { version: 'v0.148', items: [
     'Los finales de Hondaroca y de El Corazón Hueco vuelven a ser largos, y el texto del final se puede desplazar con el botón siempre a la vista.',

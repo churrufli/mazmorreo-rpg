@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Animated, Image, ImageSourcePropType, ImageStyle, Pressable, StyleProp, StyleSheet, Text, TextStyle, View, ViewStyle, useWindowDimensions } from 'react-native';
-import Svg, { Defs, Path, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { ClipPath, Defs, G, Image as SvgImage, LinearGradient, Mask, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { C, F, P } from '../theme';
 import { IMG, ImgKey } from '../assets';
 import { FACE } from '../data/caras';
@@ -116,7 +116,7 @@ function split2(t: string): [string, string] {
   return best;
 }
 
-/** Placas de cuero con marco dorado (720 × 168, esquinas cortadas de 42 px): una por color de la paleta. */
+/** Placas de cuero con marco dorado fino (720 × 168, esquinas cortadas de 42 px): una por color de la paleta. */
 const PLATE: Record<string, ImgKey> = {
   [P.rojo]: 'cuero_rojo', [P.verde]: 'cuero_verde', [P.azul]: 'cuero_azul', [P.turquesa]: 'cuero_turquesa',
   [P.ciruela]: 'cuero_ciruela', [P.piedra]: 'cuero_gris', [P.morado]: 'cuero_morado', [P.oliva]: 'cuero_oliva',
@@ -144,12 +144,46 @@ function LeatherSkin({ plate, width, height, selected, dim }: { plate: ImgKey; w
   </View>;
 }
 
+let SEAM = 0;
+/**
+ * Imagen de un lugar o un personaje dentro del botón, a la izquierda y fundiéndose hacia la derecha
+ * (el autor 2026-11-29). Los retratos se centran en la cara; los paisajes, en el medio.
+ */
+function SideImage({ img, width, height }: { img: ImgKey; width: number; height: number }) {
+  const id = useRef(`si${SEAM++}`).current;
+  const k = height / PH, inset = Math.max(2, 7 * k);
+  const h = height - inset * 2, w = Math.min(width * 0.45, h * 2.4);
+  const face = FACE[img];
+  const iw = w, ih = face ? iw * 1.5 : iw * (1279 / 720);
+  const y = face ? Math.min(0, Math.max(h - ih, h * 0.45 - face[1] * ih)) : (h - ih) / 2;
+  return <Svg width={width} height={height} style={StyleSheet.absoluteFill} pointerEvents="none">
+    <Defs>
+      <LinearGradient id={`${id}g`} x1="0" y1="0" x2="1" y2="0">
+        <Stop offset="0" stopColor="#fff" stopOpacity={0.95} />
+        <Stop offset="0.45" stopColor="#fff" stopOpacity={0.8} />
+        <Stop offset="1" stopColor="#fff" stopOpacity={0} />
+      </LinearGradient>
+      <Mask id={`${id}m`} x="0" y="0" width={width} height={height} maskUnits="userSpaceOnUse">
+        <Rect x={inset} y={inset} width={w} height={h} fill={`url(#${id}g)`} />
+      </Mask>
+      <ClipPath id={`${id}c`}><Path d={oct(inset, inset, width - inset * 2, h, Math.max(0, 42 * k - inset * 0.6))} /></ClipPath>
+    </Defs>
+    <G clipPath={`url(#${id}c)`}>
+      <G mask={`url(#${id}m)`}>
+        <SvgImage href={IMG[img]} x={inset} y={inset + y} width={iw} height={ih} preserveAspectRatio="none" />
+      </G>
+    </G>
+  </Svg>;
+}
+
 /** off = se ve apagado pero se puede tocar (para explicar por qué no sirve ahora). */
-export function Btn({ tint, label, onPress, onLongPress, disabled, off, small, sub, badge, style, danger, primary, combatTone, onInfo, icon, tight }: {
+export function Btn({ img, tint, label, onPress, onLongPress, disabled, off, small, sub, badge, style, danger, primary, combatTone, onInfo, icon, tight }: {
   /** Botón de combate estrecho (tres en una fila): sin icono y con la zona de información más estrecha. */
   tight?: boolean;
   /** Etiqueta pequeña sobre el borde de abajo (por ejemplo, «Desventaja» en rojo); no ocupa alto. */
   badge?: { text: string; color: string };
+  /** Lugar o personaje del que habla el botón: su imagen va dentro, a la izquierda, fundiéndose. */
+  img?: ImgKey;
   tint?: string; label: string; onPress?: () => void; onLongPress?: () => void; disabled?: boolean; off?: boolean; small?: boolean; sub?: string; style?: ViewStyle; danger?: boolean; primary?: boolean; combatTone?: 'parent' | 'child'; onInfo?: () => void; icon?: string;
 }) {
   const { width: screenWidth, fontScale } = useWindowDimensions();
@@ -160,7 +194,9 @@ export function Btn({ tint, label, onPress, onLongPress, disabled, off, small, s
   const showIcon = !!icon && !!combatTone && !tight;
   // Margen simétrico para el icono (izquierda) y la zona de información (derecha): deja sitio a «HABILIDADES» o «ESCONDERSE» en una línea.
   const combatPadding = onInfo || showIcon ? 34 : 10;
-  const textInset = combatTone ? (tight ? 36 : combatPadding * 2) : small ? 24 : 44;
+  // Con imagen dentro, el texto se aparta de ella hacia la derecha.
+  const imgPad = img && box ? Math.min(box.width * 0.45, box.height * 2.2) * 0.6 : 0;
+  const textInset = (combatTone ? (tight ? 36 : combatPadding * 2) : small ? 24 : 44) + imgPad;
   let labelLayout = box && combatTone ? buttonLabelLayout(caption, box.width - textInset, combatFont * fontScale) : undefined;
   // Tres en una fila: antes de partir la palabra se prueba con letra algo menor.
   if (box && tight && labelLayout && labelLayout.lines.length > 1) {
@@ -168,9 +204,9 @@ export function Btn({ tint, label, onPress, onLongPress, disabled, off, small, s
     if (small1.lines.length === 1) labelLayout = small1;
   }
   const c = small ? 9 : 12;
-  // Placa: la del color del botón; peligro en oliva, desactivado en gris, combate sin color en ámbar,
-  // principal fuera del combate en ámbar y el resto en cobre.
-  const plate: ImgKey = dim ? 'cuero_gris' : danger ? 'cuero_oliva' : tint && PLATE[tint] ? PLATE[tint] : combatTone || primary ? 'cuero_ambar' : 'cuero_cobre';
+  // Placa: la del color del botón; peligro en oliva, desactivado en gris, combate sin color en ámbar y el resto,
+  // principal incluido, en cobre (el autor 2026-11-29: botones generales de un solo color, como antes).
+  const plate: ImgKey = dim ? 'cuero_gris' : danger ? 'cuero_oliva' : tint && PLATE[tint] ? PLATE[tint] : combatTone ? 'cuero_ambar' : 'cuero_cobre';
   const light = plate === 'cuero_ambar' && !dim;
   const shade: TextStyle = light ? {} : { textShadowColor: '#000000d0', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 };
   const ink = dim ? '#a29c90' : light ? '#1f1408' : combatTone ? '#f4dcaa' : C.goldHi;
@@ -198,10 +234,11 @@ export function Btn({ tint, label, onPress, onLongPress, disabled, off, small, s
       accessibilityState={{ disabled: !!disabled, selected: !!primary }}
       aria-pressed={combatTone ? !!primary : undefined}
       onLayout={e => setBox(e.nativeEvent.layout)}
-      style={({ pressed }) => [s.btn, small && s.btnSmall, combatTone && { marginVertical: 1, marginHorizontal: 1, paddingHorizontal: combatPadding, minHeight: 36, paddingVertical: 1 }, combatTone && tight && { paddingHorizontal: 18 }, two && { paddingVertical: small ? 4 : 8 }, pressed && s.btnPressed, dim && !combatTone && s.btnOff, style]}>
+      style={({ pressed }) => [s.btn, small && s.btnSmall, combatTone && { marginVertical: 1, marginHorizontal: 1, paddingHorizontal: combatPadding, minHeight: 36, paddingVertical: 1 }, combatTone && tight && { paddingHorizontal: 18 }, imgPad ? { paddingLeft: imgPad } : null, two && { paddingVertical: small ? 4 : 8 }, pressed && s.btnPressed, dim && !combatTone && s.btnOff, style]}>
       {({ pressed }) => (
         <>
           {box ? <LeatherSkin plate={plate} width={box.width} height={box.height} selected={combatTone ? primary || pressed : false} dim={!!dim} /> : null}
+          {box && img ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, dim && { opacity: 0.45 }]}><SideImage img={img} width={box.width} height={box.height} /></View> : null}
           {/* Esquina doblada en dorado: este botón tiene más detalles manteniéndolo pulsado. */}
           {box && !combatTone && (onInfo || onLongPress) && !dim ? <Svg width={box.width} height={box.height} style={StyleSheet.absoluteFill} pointerEvents="none"><Path d={`M${box.width - c - 9} 3H${box.width - c - 2}L${box.width - 3} ${c + 7}V${c + 14}Z`} fill={C.goldHi} /></Svg> : null}
           {box && !dim ? <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: glow }]}>
@@ -242,11 +279,33 @@ export function Piel({ opacity, tono }: { opacity?: number; tono?: string }) {
   return <Image source={IMG[tex ?? 'fondo_cuero']} resizeMode="cover" style={[s.panelSkin, { opacity: opacity ?? (tex ? 0.3 : 0.55) }]} />;
 }
 
+/** Marco de los paneles y ventanas: el mismo dorado fino de esquinas cortadas que los botones de cuero (el autor 2026-11-29). */
+const GOLD = '#c99a45';
+function PanelFrame({ width: w, height: h, fill, tex, color }: { width: number; height: number; fill: string; tex?: ImgKey; color?: string }) {
+  const id = useRef(`pf${SEAM++}`).current;
+  const c = Math.min(12, w / 4, h / 4);
+  return <Svg width={w} height={h} style={StyleSheet.absoluteFill} pointerEvents="none">
+    <Defs><ClipPath id={id}><Path d={oct(0, 0, w, h, c)} /></ClipPath></Defs>
+    <G clipPath={`url(#${id})`}>
+      <Rect x={0} y={0} width={w} height={h} fill={fill} />
+      <SvgImage href={IMG[tex ?? 'fondo_cuero']} x={0} y={0} width={w} height={h} opacity={tex ? 0.3 : 0.55} preserveAspectRatio="xMidYMid slice" />
+    </G>
+    <Path d={oct(1.25, 1.25, w - 2.5, h - 2.5, c - 0.5)} fill="none" stroke="#1c0f05" strokeWidth={2.5} />
+    <Path d={oct(1.75, 1.75, w - 3.5, h - 3.5, c - 0.7)} fill="none" stroke={color ?? GOLD} strokeWidth={1.8} />
+    <Path d={oct(1.6, 1.6, w - 3.2, h - 3.2, c - 0.65)} fill="none" stroke="#f6dc98" strokeWidth={0.5} strokeOpacity={color ? 0.25 : 0.6} />
+    <Path d={oct(3.4, 3.4, w - 6.8, h - 6.8, c - 1.4)} fill="none" stroke="#120904" strokeWidth={1} strokeOpacity={0.8} />
+  </Svg>;
+}
+
 export function Panel({ children, style, tono }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; tono?: string }) {
   const ctx = useContext(Tono);
   const t = tono ?? ctx;
-  return <View style={[s.panel, t && TEXTURA[t] ? { borderColor: t } : null, style]}>
-    <Piel tono={t} />
+  const [box, setBox] = useState<{ width: number; height: number }>();
+  const flat = StyleSheet.flatten(style) ?? {};
+  // Un borde de aviso propio (rojo al borrar una partida) tiñe el marco; el resto va en dorado.
+  const warn = flat.borderColor && flat.borderColor !== C.border && flat.borderColor !== C.gold ? String(flat.borderColor) : undefined;
+  return <View onLayout={e => setBox(e.nativeEvent.layout)} style={[s.panel, style, s.panelBare]}>
+    {box ? <PanelFrame width={box.width} height={box.height} fill={String(flat.backgroundColor ?? s.panel.backgroundColor)} tex={t ? TEXTURA[t] : undefined} color={warn} /> : null}
     {children}
   </View>;
 }
@@ -314,6 +373,7 @@ const s = StyleSheet.create({
   badgeTxt: { fontFamily: F.rules, fontSize: 9.5, lineHeight: 12, letterSpacing: 0.4 },
   btnSub: { fontFamily: F.text, color: '#e6d6b8', fontSize: 13, marginTop: 1, textShadowColor: '#000000d0', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
   panel: { backgroundColor: 'rgba(20,17,13,0.94)', borderColor: C.border, borderWidth: 1, borderRadius: 8, padding: 14, overflow: 'hidden' },
+  panelBare: { backgroundColor: 'transparent', borderWidth: 0, borderRadius: 0, overflow: 'visible' },
   panelSkin: { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', opacity: 0.55 },
   h1: { fontFamily: F.titleBold, color: C.gold, fontSize: 38, textAlign: 'center', letterSpacing: 2 },
   h2: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 22, marginBottom: 6 },
