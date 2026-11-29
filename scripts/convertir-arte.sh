@@ -63,6 +63,7 @@ convert "$SRC/ui/1.7_marco_carta.png" -alpha set -fuzz 10% -transparent white -r
 {
   echo "// Generado por scripts/convertir-arte.sh. No editar a mano."
   echo "export const IMG = {"
+  for f in assets/ui/*.*; do n=$(basename "$f"); echo "  ${n%.*}: require('../assets/ui/$n'),"; done
   for f in "$OUT"/*.webp; do n=$(basename "$f" .webp); echo "  $n: require('../assets/img/$n.webp'),"; done
   echo "};"
   echo "export type ImgKey = keyof typeof IMG;"

@@ -22,7 +22,7 @@ import { CLASSES, DmgType, ITEMS } from '../data/srd';
 import { setEndOpen } from '../sonido';
 import { Settings } from '../ui/Settings';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
-import { Icon, Panel } from '../ui/kit';
+import { Icon, Panel, Piel } from '../ui/kit';
 import { mdiAutoFix, mdiBowArrow, mdiBullseyeArrow, mdiCardsOutline, mdiCogOutline, mdiFire, mdiGestureTap, mdiInformationOutline, mdiShieldSword, mdiSword, mdiCircle, mdiRhombus, mdiSwapVertical, mdiLightningBolt, mdiRun, mdiScriptTextOutline, mdiSwordCross, mdiCreation, mdiSack, mdiChevronDown, mdiChevronUp } from '@mdi/js';
 import { CombatGroup, groupOf, menuActionsFor, quickAttack } from '../ui/combatMenu';
 import { slotsLeft } from '../engine/rules';
@@ -587,6 +587,7 @@ export function Combat() {
         {shot ? <Projectile {...shot} t={fly} /> : null}
         {tuto && !tip && !sel ? (
           <View testID="combat-tutorial" style={[st.tuto, ['turns', 'enemies', 'goal', 'flee', 'budget'].includes(tuto.target) ? { bottom: 6 } : { top: ins.top + GEAR_H + 8 }]}>
+            <Piel />
             <Text style={st.stripTitle}>{tuto.title}</Text>
             <Text style={st.stripTxt}>{tuto.text}</Text>
             <View style={st.stripBtns}>
@@ -597,6 +598,8 @@ export function Combat() {
         ) : null}
       </View>
       <View testID="combat-controls" style={[st.actions, esc.on && { alignSelf: 'center', borderWidth: 1, borderTopLeftRadius: 8, borderTopRightRadius: 8 }, { height: landscape ? height : esc.on ? 160 : 180 + ins.bottom, width: controlsWidth, flexGrow: 0, flexShrink: 0, paddingTop: landscape ? ins.top + 4 : 3, paddingBottom: ins.bottom + 3 }]}>
+        {/* El panel toma el cuero de la pestaña abierta: Atacar rojo, Habilidades azul, Objetos verde. */}
+        <Piel tono={GROUP_TINT[activeGroup]} opacity={GROUP_TINT[activeGroup] ? 0.3 : 0.7} />
         {auto ? (
           <Text style={st.wait}>{me.side === 'enemy' ? `${me.name} actúa…` : me.paralyzed ? `${me.name} está paralizado y no puede actuar…` : `${me.name} no puede actuar…`}</Text>
         ) : !cb.result ? (
@@ -625,6 +628,7 @@ export function Combat() {
         {/* Cuadro de explicación encima de los botones: no mueve ni encoge las cartas. */}
         {tip && !cb.result ? (
           <View testID="combat-tip" style={[st.strip, { bottom: ins.bottom + 4 }]}>
+            <Piel />
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               {tip.a && imgOf(tip.a) ? <Image source={imgOf(tip.a)!} style={st.stripImg} /> : null}
               <Text style={[st.stripTitle, { flex: 1 }]}>{tip.title}{tip.a ? <Text style={st.stripCost}>{[COST[tip.a.cost], tip.a.detail].filter(Boolean).map(x => `  ·  ${x}`).join('')}</Text> : null}</Text>
@@ -656,6 +660,7 @@ export function Combat() {
         {/* Inspiración heroica: tras fallar, el jugador decide si repite el dado (SRD 5.2.1). */}
         {rerollAsk && !tip ? (
           <View testID="combat-reroll" style={[st.strip, { bottom: ins.bottom + 4 }]}>
+            <Piel />
             <Text style={st.stripTitle}>INSPIRACIÓN HEROICA</Text>
             <Text style={st.stripTxt}>{`${me.name} ha fallado (${rerollAsk.total}). ¿Repites el dado? Te quedas con el nuevo resultado y la inspiración se gasta hasta la próxima aventura.`}</Text>
             <View style={st.stripBtns}>
@@ -980,7 +985,7 @@ const st = StyleSheet.create({
   confirmBg: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.75)', alignItems: 'center', justifyContent: 'center' },
   // Tutorial: lo que se explica brilla en dorado y el bocadillo flota sobre el campo.
   tutoLit: { borderWidth: 2, borderColor: C.goldHi, borderRadius: 8, shadowColor: C.goldHi, shadowOpacity: 0.9, shadowRadius: 10, shadowOffset: { width: 0, height: 0 }, elevation: 8 },
-  tuto: { position: 'absolute', left: 10, right: 10, zIndex: 20, backgroundColor: '#1b140d', borderWidth: 2, borderColor: C.goldHi, borderRadius: 10, padding: 10 },
+  tuto: { position: 'absolute', left: 10, right: 10, zIndex: 20, backgroundColor: '#1b140d', overflow: 'hidden', borderWidth: 2, borderColor: C.goldHi, borderRadius: 10, padding: 10 },
   budget: { flexDirection: 'row', alignItems: 'center', columnGap: 8, marginHorizontal: 4 },
   budgetItem: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   budgetTxt: { fontFamily: F.rulesBold, color: C.text, fontSize: 11, lineHeight: 13 },
@@ -993,7 +998,7 @@ const st = StyleSheet.create({
   goalIntroTxt: { flex: 1, fontFamily: F.textBold, color: C.goldHi, fontSize: 15, lineHeight: 19 },
   round: { fontFamily: F.titleBold, color: C.gold, fontSize: 12 },
   logLine: { fontFamily: F.rules, color: C.text, fontSize: 12.5, lineHeight: 17 },
-  actions: { backgroundColor: 'rgba(10,9,7,0.92)', paddingTop: 6, paddingHorizontal: 6, borderTopWidth: 1, borderColor: C.border },
+  actions: { backgroundColor: 'rgba(10,9,7,0.92)', overflow: 'hidden', paddingTop: 6, paddingHorizontal: 6, borderTopWidth: 1, borderColor: C.border },
   btns: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
   actionFamily: { borderWidth: 1, borderColor: '#6e5431', borderRadius: 3, padding: 2, marginBottom: 2 },
   // Atacar, Habilidades y Objetos en una sola fila; sin objetos, las otras dos se reparten la fila (el autor 2026-11-13).
@@ -1009,7 +1014,7 @@ const st = StyleSheet.create({
   actionScroller: { maxHeight: 48, flex: 1 },
   actionChoices: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 2 },
   wait: { fontFamily: F.italic, color: C.textDim, fontSize: 16, textAlign: 'center', paddingVertical: 14 },
-  strip: { position: 'absolute', left: 6, right: 6, backgroundColor: 'rgba(18,15,12,0.98)', borderColor: C.gold, borderWidth: 1, borderRadius: 6, padding: 10 },
+  strip: { position: 'absolute', left: 6, right: 6, backgroundColor: 'rgba(18,15,12,0.98)', overflow: 'hidden', borderColor: C.gold, borderWidth: 1, borderRadius: 6, padding: 10 },
   stripTitle: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 20 },
   stripImg: { width: 40, height: 40 },
   blink: { position: 'absolute', left: -3, right: -3, top: -3, bottom: -3, borderRadius: 10, borderWidth: 3, borderColor: C.goldHi, zIndex: 3 },

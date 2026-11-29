@@ -33,7 +33,7 @@ const { chromium } = require('playwright');
       await page.getByRole('button', { name:'HUIR', exact:true }).waitFor();
       const mace = page.getByRole('button', { name:'MAZA', exact:true });
       await mace.waitFor();
-      await page.waitForFunction(() => Array.from(document.images).some(i => i.src.includes('boton_padre') && i.complete && i.naturalWidth === 1200));
+      await page.waitForFunction(() => Array.from(document.images).some(i => i.src.includes('cuero_') && i.complete && i.naturalWidth === 720));
       const before = await page.evaluate(() => window.testState());
       const tab = page.getByRole('button', { name:'Información sobre MAZA', exact:true });
       const bounds = await tab.boundingBox();

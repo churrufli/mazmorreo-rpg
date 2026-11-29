@@ -2,9 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, BackHandler, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IMG, ImgKey } from '../assets';
-import { C, P, F } from '../theme';
+import { C, P, P_CLARO, F } from '../theme';
 import { useStore } from '../store';
-import { Bg, Btn, Panel, T } from '../ui/kit';
+import { Bg, Btn, Panel, T, Tono } from '../ui/kit';
 import { ITEMS, MONSTERS } from '../data/srd';
 import { MAX_ITEMS, itemOwnership, keeps, longRest, needsRest, newItem, shortRest } from '../engine/rules';
 import { reopenScenes, sceneSpent } from '../engine/escenas';
@@ -137,6 +137,9 @@ export function Town() {
     );
   }
 
+  // Cada lugar toma el color de su botón del pueblo (el autor 2026-11-29: menos dorado).
+  const tono = TONO[place];
+  const hc = tono ? { color: P_CLARO[tono] } : undefined;
   return (
     // Al cambiar de lugar, la ilustración nueva entra con un fundido.
     <FadeIn key={place} from={0} duration={500} style={{ flex: 1 }}>
@@ -144,7 +147,7 @@ export function Town() {
       {/* Escritorio: tienda, posada y galería usan un ancho mayor (dos columnas); el pueblo, algo más que la columna normal (el autor 2026-11-25); el resto, la columna normal. */}
       <View style={esc.on ? { flex: 1, alignSelf: 'center', width: WIDE.includes(place) ? Math.min(esc.width - 48, 1120) : place === 'menu' ? Math.min(esc.width - 48, 860) : esc.col } : { flex: 1 }}>
       <View style={[st.top, { paddingTop: ins.top + 8 }]}>
-        <Text style={st.title}>{place === 'menu' ? town.name : place === 'galeria' ? 'Galería' : place[0].toUpperCase() + place.slice(1)}</Text>
+        <Text style={[st.title, hc]}>{place === 'menu' ? town.name : place === 'galeria' ? 'Galería' : place[0].toUpperCase() + place.slice(1)}</Text>
         <View style={st.topRight}>
           {dev ? <Text style={st.gold}>∞ po</Text> : <GoldCount n={g.gold} />}
           {place !== 'menu' ? <Btn small label="Volver" onPress={() => { setPlace('menu'); say(''); }} /> : null}
@@ -155,6 +158,7 @@ export function Town() {
       {place === 'templo' ? <View style={{ flex: 1 }} /> : null}
       <ScrollView key={place} style={place === 'templo' ? { maxHeight: '62%' } : { flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 12, paddingBottom: ins.bottom + 12 }}>
         <FadeIn delay={place === 'templo' ? 150 : 500} duration={450} from={6}>
+        <Tono.Provider value={tono}>
         {note ? <Text style={st.note}>{note}</Text> : null}
         {place === 'menu' ? (
           <Panel>
@@ -168,7 +172,7 @@ export function Town() {
             ) : null}
             {asking ? (
               <View style={st.escort}>
-                <Text style={st.h}>¿Quién te acompaña {adv.escortWhere}?</Text>
+                <Text style={[st.h, hc]}>¿Quién te acompaña {adv.escortWhere}?</Text>
                 <Text style={st.itemDesc}>Irá contigo hasta que se una a vosotros alguien de {adv.id === 'tumba' ? 'la tumba' : adv.id === 'montana' ? 'la montaña' : 'el bosque'}; entonces volverá al pueblo.</Text>
                 {/* Con la cara de cada uno a la izquierda, para reconocerlo de un vistazo (el autor 2026-11-26). */}
                 {escorts.map(c => (
@@ -200,11 +204,11 @@ export function Town() {
           <Panel>
             <Cols on={esc.on}
               a={<>
-            <Text style={st.h}>Personajes · toca el seleccionado para ver su ficha</Text>
+            <Text style={[st.h, hc]}>Personajes · toca el seleccionado para ver su ficha</Text>
             {renderPartyBar()}
               </>}
               b={<>
-            <Text style={st.h}>Comprar</Text>
+            <Text style={[st.h, hc]}>Comprar</Text>
             {buyer.items.length >= MAX_ITEMS ? <Text style={st.full}>Inventario lleno: {buyer.name.split(' ')[0]} no puede llevar más objetos. Vende algo o elige a otro.</Text> : null}
             {stock.map(id => buying === id ? (
               <View key={id} style={st.confirm}>
@@ -235,7 +239,7 @@ export function Town() {
             ))}
               </>}
               c={<>
-            <Text style={st.h}>Vender (mitad de su valor)</Text>
+            <Text style={[st.h, hc]}>Vender (mitad de su valor)</Text>
             {buyer.items.filter(it => !keeps(it)).map(it => {
               const v = sellPrice(ITEMS[it.id].value);
               return selling === it.uid ? (
@@ -305,9 +309,9 @@ export function Town() {
               </>}
               b={<>
             {/* Baúl de la posada, el mismo en todos los pueblos (el autor 2026-11-06). */}
-            <Text style={st.h}>Personajes · toca el seleccionado para ver su ficha</Text>
+            <Text style={[st.h, hc]}>Personajes · toca el seleccionado para ver su ficha</Text>
             {renderPartyBar()}
-            <Text style={st.h}>Baúl de la posada</Text>
+            <Text style={[st.h, hc]}>Baúl de la posada</Text>
             {(g.trophies ?? []).length ? <Text style={st.itemDesc}>Trofeos: {(g.trophies ?? []).map(id => ITEMS[id]?.name ?? id).join(', ')}. No se venden.</Text> : null}
             <Text style={st.itemDesc}>Inventario de {buyer.name} · {buyer.items.length}/{MAX_ITEMS}. Toca un objeto para guardarlo.</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5, marginBottom: 10 }}>
@@ -343,7 +347,7 @@ export function Town() {
               c={<>
             {allies.length ? (
               <View>
-                <Text style={st.h}>Compañeros para la próxima salida</Text>
+                <Text style={[st.h, hc]}>Compañeros para la próxima salida</Text>
                 <Text style={st.itemDesc}>{firstStart ? `Al empezar ${adv.name} solo os acompaña uno: lo eliges al salir hacia la mazmorra. Los demás esperan aquí y suben de nivel con el grupo.` : `Elige hasta ${cap}${cap < 3 ? ` (en esta zona de ${adv.name} no caben más)` : ''}. Los demás esperan aquí y suben de nivel con el grupo.`}</Text>
                 {firstStart ? null : allies.map(c => {
                   const on = going.includes(c);
@@ -359,7 +363,7 @@ export function Town() {
                     </View>
                   );
                 })}
-                <Text style={st.h}>Charlas</Text>
+                <Text style={[st.h, hc]}>Charlas</Text>
                 <T>Cada aventura terminada juntos abre una charla con ese aliado. Con la tercera, la afinidad llega al máximo y gana Inspiración heroica: una vez por aventura repetirá una tirada fallida.</T>
                 {allies.map(c => {
                   const n = nextTalk(g, c);
@@ -384,6 +388,7 @@ export function Town() {
           </Panel>
         ) : null}
         {place === 'diario' ? <Diary /> : null}
+        </Tono.Provider>
         </FadeIn>
       </ScrollView>
       </View>
@@ -425,7 +430,7 @@ function Diary() {
         const lines = (g.diary ?? []).filter(d => d.a === a.id);
         return (
           <Panel key={a.id} style={{ marginBottom: 10 }}>
-            <Text style={st.h}>{a.name}</Text>
+            <Text style={[st.h, { color: P_CLARO[P.ciruela] }]}>{a.name}</Text>
             <Btn small label="Ver la introducción" onPress={() => showIntro(a.id)} />
             {wonAdv(g, a.id) ? <Btn small label="Ver el final de la aventura" onPress={() => showEnding(a.id)} /> : null}
             {pendingNotes(g, a.id).length ? (
@@ -575,6 +580,7 @@ export function Defeat() {
 /**
  * Escritorio: dos columnas (a y c a la izquierda, b a la derecha). En móvil, a, b y c una tras otra, como siempre.
  */
+const TONO: Record<string, string | undefined> = { tienda: P.rojo, templo: P.azul, posada: P.verde, diario: P.ciruela, puerta: P.turquesa, galeria: P.piedra };
 const WIDE: string[] = ['tienda', 'posada', 'galeria'];
 
 function Cols({ on, a, b, c }: { on: boolean; a: React.ReactNode; b: React.ReactNode; c: React.ReactNode }) {
