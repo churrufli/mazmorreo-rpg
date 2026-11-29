@@ -19,6 +19,21 @@ describe('zona 1 de Hondaroca redibujada desde la ilustración', () => {
     expect(g.saved.z1.pos).toEqual(plan('z1').start);
   });
 
+  test('quien estaba en una casilla que ahora es pasadizo secreto vuelve a la entrada, y lo que dejó en el suelo también', () => {
+    const g = newGame(1, 'Prueba', 'fighter', 'human');
+    enterZone(g, 'z1');
+    g.pos = [-5, 16];
+    g.visited = ['-5,16', hkey(plan('z1').start)];
+    g.drops = { 'z1:1,11': [{ id: 'potion_healing' } as any] };
+    g.wonAt = { z1_e01: '-5,1' };
+    fixMovedCells(g);
+    const start = hkey(plan('z1').start);
+    expect(hkey(g.pos)).toBe(start);
+    expect(g.visited).not.toContain('-5,16');
+    expect(g.drops).toEqual({ [`z1:${start}`]: [{ id: 'potion_healing' }] });
+    expect(g.wonAt).toEqual({});
+  });
+
   test('una partida con casillas que siguen existiendo no cambia', () => {
     const g = newGame(1, 'Prueba', 'fighter', 'human');
     enterZone(g, 'z1');
