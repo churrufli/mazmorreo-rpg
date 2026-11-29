@@ -26,6 +26,7 @@ import { Icon, Panel, Piel } from '../ui/kit';
 import { mdiAutoFix, mdiBowArrow, mdiBullseyeArrow, mdiCardsOutline, mdiCogOutline, mdiFire, mdiGestureTap, mdiInformationOutline, mdiShieldSword, mdiSword, mdiCircle, mdiRhombus, mdiSwapVertical, mdiLightningBolt, mdiRun, mdiScriptTextOutline, mdiSwordCross, mdiCreation, mdiSack, mdiChevronDown, mdiChevronUp } from '@mdi/js';
 import { CombatGroup, groupOf, menuActionsFor, quickAttack } from '../ui/combatMenu';
 import { slotsLeft } from '../engine/rules';
+import { XP_LEVELS } from '../data/srd';
 import { ACTION_HELP as DESC, MASTERY_HELP } from '../data/actionHelp';
 import { AYUDA_COMBATE, GESTOS_COMBATE, ZONAS_COMBATE } from '../data/ayuda';
 import { BASIC, TUTO_IDS, TutoTarget, tutoKey, tutoStep } from '../ui/tutorial';
@@ -678,8 +679,11 @@ export function Combat() {
           bg={cb.result === 'win' ? 'victoria' : cb.result === 'lose' ? 'derrota' : undefined}
           lines={cb.summary ?? []}
           celebrate={cb.result === 'win'}
+          items={cb.result === 'win' ? cb.loot : undefined}
           onDone={closeCombat}
-        />
+        >
+          {cb.result === 'win' ? <View><XpBar xp={g.party[0].xp} level={g.party[0].level} cap={ADVS[advOf(g.zone)].level} /><Btn primary label="Continuar" onPress={closeCombat} /></View> : undefined}
+        </Message>
       ) : null}
       {banner && !cb.result ? <RoundBanner key={banner.round} round={banner.round} delay={banner.delay} onEnd={() => setBanner(b => (b?.round === banner.round ? undefined : b))} /> : null}
       {endBanner && !endShown ? <RoundBanner key="fin" text={endBanner.text} delay={endBanner.delay} hold={END_MS - 900} /> : null}
@@ -1039,3 +1043,21 @@ const st = StyleSheet.create({
   shine: { position: 'absolute', top: 4, bottom: 4, width: 26, backgroundColor: 'rgba(255,240,200,0.45)' },
 });
 
+/** Barra de experiencia del héroe hasta el siguiente nivel (o el tope de la aventura). */
+function XpBar({ xp, level, cap }: { xp: number; level: number; cap: number }) {
+  const top = level >= cap || level >= XP_LEVELS.length;
+  const from = XP_LEVELS[level - 1], to = XP_LEVELS[level] ?? from;
+  const pct = top ? 1 : Math.max(0, Math.min(1, (xp - from) / (to - from)));
+  return (
+    <View style={xb.box}>
+      <Text style={xb.txt}>{top ? `Nivel ${level}: el máximo en esta aventura` : `${xp} / ${to} PX para el nivel ${level + 1}`}</Text>
+      <View style={xb.bar}><View style={[xb.fill, { width: `${pct * 100}%` }]} /></View>
+    </View>
+  );
+}
+const xb = StyleSheet.create({
+  box: { marginBottom: 10 },
+  txt: { fontFamily: F.rules, color: C.text, fontSize: 12, textAlign: 'center', marginBottom: 4 },
+  bar: { height: 8, borderRadius: 4, backgroundColor: 'rgba(0,0,0,0.45)', overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  fill: { height: '100%', backgroundColor: C.goldHi },
+});

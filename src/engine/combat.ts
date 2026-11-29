@@ -204,6 +204,8 @@ export interface Combat {
   result?: 'win' | 'lose' | 'fled';
   bg: ImgKey;
   summary?: string[];
+  /** Objetos ganados en la victoria, para enseñarlos con su dibujo. */
+  loot?: string[];
   /** Objetivo opcional de este combate. */
   goal?: { g: Goal; status: 'open' | 'ok' | 'fail' };
   /** Lo último que pasó antes de acabar (sale en un cartel grande). */
@@ -271,7 +273,8 @@ const brawler = (u: Unit) => { const m = MONSTERS[u.mon!]; return !!m && m.ai !=
  * (ni pieza), sin jefe y sin ser el combate de una escena. Siempre el mismo para ese encuentro en esa partida.
  */
 function rollSite(g: Game, cb: Combat, ids: string[]): Site | undefined {
-  if (cb.goal || cb.units.filter(u => u.side === 'party').length < 3) return undefined;
+  // Desde 2 personajes (el autor 2026-11-29: que se vean en cuanto llega el primer compañero).
+  if (cb.goal || cb.units.filter(u => u.side === 'party').length < 2) return undefined;
   if (ids.includes(bossEncounter(g.zone)) || Object.values(g.scenes ?? {}).some(s => s.fight && ids.includes(s.fight))) return undefined;
   const foes = cb.units.filter(u => u.side === 'enemy');
   if (foes.length < 2 || foes.some(isBoss)) return undefined;
@@ -1479,6 +1482,7 @@ function finish(g: Game, cb: Combat, result: 'win' | 'lose' | 'fled') {
       delete g.enemyHp[id];
     }
     const drops = cb.units.filter(u => u.side === 'enemy' && u.dead && u.drop).map(u => u.drop!);
+    cb.loot = [...drops];
     // Como en el SRD, los caídos no se levantan solos ni se estabilizan al acabar el combate: en el mapa siguen
     // tirando salvaciones hasta que alguien los estabilice o los cure (el autor 2026-11-25; ver muerte.ts).
     // Héroe solo: tras cada victoria recupera el aliento (ajuste de equilibrio de la zona 1).
@@ -1520,6 +1524,7 @@ function finish(g: Game, cb: Combat, result: 'win' | 'lose' | 'fled') {
         for (const d of G.items) {
           const holder = g.party.find(c => !c.dead && c.items.length < MAX_ITEMS);
           if (holder) { holder.items.push(newItem(d)); msgs.push(`${holder.name} recoge: ${ITEMS[d].name}.`); }
+          cb.loot.push(d);
         }
         if (G.gold) msgs.push(`Premio: ${G.gold} monedas de oro.`);
       } else msgs.push(`Objetivo fallado: ${G.text.replace(/\.$/, '')}.`);

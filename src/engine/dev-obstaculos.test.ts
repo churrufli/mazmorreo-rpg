@@ -22,6 +22,8 @@ test('superar un obstáculo cerrado en modo desarrollador', () => {
 test('abrir la salida cerrada sin la llave en modo desarrollador', () => {
   const g = newGame(1, 'Prueba', 'fighter', 'human');
   const exit = plan(g.zone).marks.find(x => x.kind === 'exit')!;
+  // El aviso del compañero sin encontrar (campamento de la zona 1) ya se dio.
+  g.done.push(`${g.zone}_allywarn`);
   const evs = step(g, [exit.q, exit.r], true);
   const ev = evs.find(e => e.kind === 'msg' && e.pass);
   expect(ev).toBeDefined();

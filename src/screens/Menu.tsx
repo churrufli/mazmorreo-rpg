@@ -408,7 +408,7 @@ export function Create() {
           {step === 4 ? (
             <Btn small label={hard ? 'Modo desafío: sí' : 'Modo desafío: no'} onPress={() => setHard(!hard)} style={{ marginTop: 8 }} />
           ) : null}
-          {step === 4 && hard ? <Text style={st.blurbSmall}>Sin poción inicial ni ayudas en la primera zona, combates más duros y sin poción de regalo tras una derrota.</Text> : null}
+          {step === 4 ? <Text style={st.blurbSmall}>{hard ? 'Sin poción inicial ni ayudas en la primera zona, combates más duros y sin poción de regalo tras una derrota.' : 'Modo desafío: sin poción inicial ni ayudas en la primera zona y con combates más duros. Tócalo para activarlo.'}</Text> : null}
           <Btn primary label={NEXT[step]} disabled={step === 4 && !ok} onPress={forward} style={{ marginTop: 12 }} />
           <Btn label={step ? 'Atrás' : 'Volver'} onPress={() => (step ? setStep(step - 1) : go('slots'))} />
         </View>
@@ -444,6 +444,7 @@ function Chip({ label, on, rec, onPress }: { label: string; on: boolean; rec?: b
 
 export function Intro() {
   const { game, intro, closeIntro } = useStore();
+  const ins = useSafeAreaInsets();
   const hero = game!.party.find(c => c.isHero) ?? game!.party[0];
   const A = ADVS[intro?.adv ?? 'hondaroca'];
   const lines = useMemo(() => [
@@ -456,12 +457,15 @@ export function Intro() {
     <Bg src={IMG[A.intro]} dim={0.1} wash>
       {shown ? <><View style={{ flex: 1 }} /><Dialogue lines={lines} hero={{ name: hero.name, img: hero.img }} onDone={closeIntro} /></>
         : <Pressable style={{ flex: 1 }} onPress={show} accessibilityLabel="Continuar" />}
+      {/* Saltar la introducción (se puede volver a ver en el Diario). */}
+      <View style={[st.skip, { top: ins.top + 8 }]}><Btn small label="Saltar" onPress={closeIntro} /></View>
     </Bg>
   );
 }
 
 const st = StyleSheet.create({
   titleWrap: { alignItems: 'center' },
+  skip: { position: 'absolute', left: 12 },
   bottom: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: 40 },
   version: { fontFamily: F.italic, color: C.textDim, textAlign: 'center', marginTop: 10, fontSize: 14 },
   legal: { fontFamily: F.italic, color: C.textDim, textAlign: 'center', marginTop: 4, fontSize: 11, paddingHorizontal: 16 },

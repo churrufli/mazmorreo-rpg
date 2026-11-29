@@ -146,9 +146,9 @@ test('posada: sin encargos; al terminar una aventura se avisa de la siguiente', 
 test('grupo lleno: al unirse un aliado se elige quién vuelve a la posada', () => {
   const g = newGame(1, 'Prueba', 'fighter', 'human');
   g.party.push(createAlly('maren', 1, 0, 'corazon_hueco'), createAlly('vurka', 1, 0, 'montana'), createAlly('durnok', 1, 0, 'montana'));
-  const evs = enterZone(g, 'z2');
-  // Tiko está en la prisión de las ruinas: se va andando hasta su sala.
-  const room = plan('z2').cells.find(c => c[2] === 1)!;
+  const evs = enterZone(g, 'z1');
+  // Tiko espera en el campamento de los mineros (quinta sala de la mina): se va andando hasta allí.
+  const room = plan('z1').cells.find(c => c[2] === 4)!;
   let got = evs;
   if (!got.some(e => e.kind === 'swap')) got = step(g, [room[0], room[1]]);
   expect(got.some(e => e.kind === 'swap')).toBe(true);

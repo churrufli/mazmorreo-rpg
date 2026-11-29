@@ -454,6 +454,10 @@ export function step(g: Game, to: Hex, free = false): Ev[] {
     const seen = e.trigger === 'seen' && !g.fled.includes(m.id) && (d <= 1 || !!(room?.contents as Content[] | undefined)?.some(c => c.id === m.id));
     if ((seen || (near && (e.trigger === 'enter' || g.fled.includes(m.id)))) && !evs.some(x => x.kind === 'combat')) evs.push({ kind: 'combat', id: m.id, walk: true });
   }
+  // La trampa va antes que el aviso de enemigos: si no, su daño quedaba escondido detrás (el autor 2026-11-29).
+  const isTrap = (x: Ev) => x.kind === 'trap' || (x.kind === 'msg' && x.title === '¡Trampa!');
+  const fight = evs.findIndex(x => x.kind === 'combat');
+  if (fight >= 0 && evs.slice(fight).some(isTrap)) evs.splice(0, evs.length, ...evs.filter(isTrap), ...evs.filter(x => !isTrap(x)));
   logEvs(g, evs);
   return evs;
 }
@@ -1215,6 +1219,31 @@ export function zoneProgress(g: Game) {
   const rooms = openRooms(g.zone);
   const key = !keyCell(g.zone) ? 'none' : g.done.includes(`${g.zone}_key`) || g.done.includes(`${g.zone}_open`) ? 'got' : 'missing';
   return { seen: rooms.filter(id => g.done.includes(id)).length, total: rooms.length, key } as const;
+}
+
+/** Objetivo de la zona en una frase, sin decir dónde está (la auditoría de diseño, 2026-11-29). */
+export function objective(g: Game): string {
+  const boss = bossEncounter(g.zone);
+  if (CONTENTS.find(x => x.c.id === boss)!.zone === g.zone) return g.done.includes(boss) ? 'Volved al pueblo con la victoria' : 'Encontrad y derrotad al señor de este lugar';
+  if (zoneProgress(g).key === 'missing') return 'Buscad la forma de abrir el paso';
+  const ids = ADVS[advOf(g.zone)].data.zones.map(z => z.id);
+  const next = ids[ids.indexOf(g.zone) + 1];
+  return next ? `Seguid hacia ${zoneById(next).name}` : 'Seguid adelante';
+}
+
+/** «La última vez…» al cargar una partida en la mazmorra: dónde estáis, qué buscáis y cómo va el grupo. */
+export function lastTime(g: Game): Ev | undefined {
+  if (g.place === 'town' || !g.visited.length) return undefined;
+  const z = zoneById(g.zone);
+  const room = z.rooms[cellMap(g.zone).get(hkey(g.pos)) ?? -1];
+  const last = [...g.log].reverse().find(l => l.length > 12 && !/^(Cada miembro|.* gana \d+ PX)/.test(l));
+  const lines = [
+    `Estáis en ${z.name}${room ? `, ${room.name}` : ''}.`,
+    `Objetivo: ${objective(g)}.`,
+    ...(last ? [`Lo último: ${last}`] : []),
+  ];
+  const table = g.party.map(c => [c.name, c.dead ? 'Muerto' : c.hp <= 0 ? 'Caído' : `${c.hp}/${c.maxHp} PG`] as [string, string]);
+  return { kind: 'msg', title: 'La última vez…', bg: zoneArt(g.zone).bg, lines, table };
 }
 
 /** Resumen breve al salir de una zona por primera vez. */

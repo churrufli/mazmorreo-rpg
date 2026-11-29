@@ -76,7 +76,10 @@ export function Escena({ g, id, onChoose, onLeave }: { g: Game; id: string; onCh
                   : !open && op.needs && !g.party.some(c => !c.dead && c.items.some(it => it.id === op.needs)) ? `Hace falta: ${ITEMS[op.needs]?.name ?? op.needs}`
                   : op.cost ? `Cuesta ${op.cost} po${g.gold < op.cost ? ' (no os llega)' : ''}`
                   : op.attr && best ? `${testLabel(op)} CD ${op.dc} · mejor: ${best.name.split(' ')[0]} (${sign(testBonus(best, op.attr, op.skill))}, ≈ ${testChance(best, op.attr, op.dc ?? 10, op.skill, !!helperFor(g, best, op.skill))} %)` : undefined;
-                return <Btn key={i} small label={op.label} sub={sub} off={!open} onPress={() => (!open ? undefined : op.attr ? setAsk(i) : onChoose(i))} />;
+                // Con un solo candidato no se pregunta quién lo intenta: se tira directamente (el autor 2026-11-29).
+                const able = g.party.filter(c => !isDown(c));
+                const solo = op.attr && able.length === 1 && !getDevOpt('escenas') ? able[0] : undefined;
+                return <Btn key={i} small label={op.label} sub={sub} off={!open} onPress={() => (!open ? undefined : solo ? onChoose(i, solo.id) : op.attr ? setAsk(i) : onChoose(i))} />;
               })}
               <Btn small label={s.decision ? 'Ahora no' : 'Dejarlo para luego'} onPress={onLeave} />
             </FadeIn>

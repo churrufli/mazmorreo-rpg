@@ -8,7 +8,7 @@ import { allyCap, endAdventure, sendToInn } from './engine/posada';
 import { migrateElements } from './engine/elementos';
 import { guide } from './engine/guia';
 import { stabilize } from './engine/muerte';
-import { markReturn, react, atEntrance, atTownRest, backToPrevious, previousZone, rereadAt, bossEncounter, devPass, doRest, dropKey, enterZone, Ev, findPath, giveItem, storeTrophies, Hex, hkey, passable, pathToward, step, trap, logEvs } from './engine/dungeon';
+import { markReturn, react, atEntrance, atTownRest, backToPrevious, previousZone, rereadAt, bossEncounter, devPass, doRest, dropKey, enterZone, Ev, findPath, giveItem, storeTrophies, Hex, hkey, passable, pathToward, step, trap, logEvs, lastTime } from './engine/dungeon';
 import { ADVS, ADV_LIST, AdvId, TOWNS, TownId, advOf, firstZone, wonAdv } from './engine/aventuras';
 import { ITEMS } from './data/srd';
 import { Action, actionsFor, autoTurn, Combat, devWin, endTurn, enemyTurn, perform, startCombat, withDice, useInspiration } from './engine/combat';
@@ -35,6 +35,9 @@ interface State {
   walking: Hex[];
   /** Casilla lejana o sin explorar hacia la que se avanza solo. */
   goal?: Hex;
+  /** Se ha pisado la puerta de la mazmorra: se pregunta antes de volver al pueblo (el autor 2026-11-29). */
+  leaveAsk?: boolean;
+  leave: (go: boolean) => void;
   /** Zoom del mapa, se mantiene durante la exploración. */
   zoom: number;
   setZoom: (z: number) => void;
@@ -136,7 +139,7 @@ export const useStore = create<State>((set, get) => {
       const ev = q[0];
       if (ev.kind === 'back') {
         // Puerta de entrada de la primera zona: al pueblo. En las demás, escalera a la zona anterior.
-        if (!previousZone(g)) { enterTown(g); return { queue: [], walking: [], goal: undefined }; }
+        if (!previousZone(g)) return { queue: [], walking: [], goal: undefined, leaveAsk: true };
         q.shift();
         backToPrevious(g);
         markReturn(g);
@@ -198,13 +201,14 @@ export const useStore = create<State>((set, get) => {
       const g = storage.load(slot);
       if (!g) return;
       migrateElements(g);
-      set({ game: g, combat: undefined, queue: [], walking: [], screen: 'game' });
+      const recap = lastTime(g);
+      set({ game: g, combat: undefined, queue: recap ? [recap] : [], walking: [], screen: 'game' });
     },
     walkTo: h => {
       const { game, queue, combat } = get();
       if (!game || queue.length || combat) return;
       // Tocar la escalera de entrada estando encima: se vuelve a la zona anterior.
-      if (hkey(h) === hkey(game.pos)) { if (atEntrance(game)) get().goBack(); return; }
+      if (hkey(h) === hkey(game.pos)) { if (atEntrance(game)) { if (previousZone(game)) get().goBack(); else set({ leaveAsk: true }); } return; }
       // Modo desarrollador: salto directo; solo cuenta lo que haya en la casilla de destino.
       if (devOpt('salto')) {
         if (passable(game, game.zone).has(hkey(h))) mutate(g => ({ walking: [], goal: undefined, ...advance(g, step(g, h, true)) }), true);
@@ -317,6 +321,10 @@ export const useStore = create<State>((set, get) => {
         if (previousZone(g)) { const evs = backToPrevious(g); markReturn(g); return advance(g, evs); }
         enterTown(g);
       }, true);
+    },
+    leave: go => {
+      set({ leaveAsk: false });
+      if (go) mutate(g => { enterTown(g); return { goal: undefined }; }, true);
     },
     goTown: () => {
       const { game, queue, combat, walking } = get();
