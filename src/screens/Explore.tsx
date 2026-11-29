@@ -421,7 +421,8 @@ export function Explore() {
 
   return (
     <View style={{ flex: 1, backgroundColor: 'transparent' }}>
-      <View nativeID="mazmorreo-map" style={{ flex: 1, overflow: 'hidden' }} onLayout={e => setView({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} {...responder.panHandlers}>
+      {/* Cuero de fuera del mapa casi negro (el autor 2026-11-29). */}
+      <View nativeID="mazmorreo-map" style={{ flex: 1, overflow: 'hidden', backgroundColor: 'rgba(0,0,0,0.85)' }} onLayout={e => setView({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} {...responder.panHandlers}>
         <Animated.View style={{ position: 'absolute', left: 0, top: 0, width: box.w, height: box.h, transform: [{ translateX: tx }, { translateY: ty }, { scale }] }}>
           <Ground zone={g.zone} box={box} art={art} vis={vis} visKey={visKey} pass={pass} blocked={blocked} rooms={rooms} visited={g.visited} onTap={tapRef} />
           <AmbienteSuelo {...amb} heroLight={heroLight} hx={hx} hy={hy} />
