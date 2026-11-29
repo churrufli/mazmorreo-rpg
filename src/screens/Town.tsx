@@ -116,7 +116,7 @@ export function Town() {
             <FaceImage img={c.img} size={42} />
           </View>
           <Text style={{ color: who === c.id ? C.goldHi : C.text, fontSize: 12, marginTop: 3 }}>{c.name.split(' ')[0]}</Text>
-          <Text style={{ color: C.textDim, fontSize: 11 }}>{c.items.length}/{MAX_ITEMS}</Text>
+          <Text style={{ color: C.textDim, fontSize: 11 }}>Mochila {c.items.length}/{MAX_ITEMS}</Text>
         </Pressable>
       ))}
     </ScrollView>

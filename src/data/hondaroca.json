@@ -15,7 +15,7 @@
       "entry_dialogue": [
         {
           "speaker": "narrator",
-          "text": "Hace días que los mineros de Hondaroca no regresan. Sus familias esperan noticias en Valdescarcha."
+          "text": "Llegáis a la boca de la mina de Hondaroca. El viento silba entre las vigas."
         },
         {
           "speaker": "narrator",
@@ -89,7 +89,14 @@
                   "speaker": "hero",
                   "text": "La hebilla está limpia. Esto ocurrió hace poco; sigamos las huellas."
                 }
-              ]
+              ],
+              "gift": {
+                "item": "torch",
+                "unless": [
+                  "torch"
+                ],
+                "text": "Dentro de la vagoneta queda una antorcha de minero, todavía seca. Os la lleváis."
+              }
             },
             {
               "type": "prop",
@@ -620,6 +627,39 @@
             }
           ],
           "contents": [
+            {
+              "type": "ally",
+              "slot_zone": 1,
+              "default_ally": "tiko",
+              "default_scene": [
+                {
+                  "speaker": "narrator",
+                  "text": "Tras unos sacos del campamento asoma un mediano con las muñecas despellejadas."
+                },
+                {
+                  "speaker": "tiko",
+                  "text": "¡Soy Tiko Manosrápidas! Me escapé de los goblins cuando bajaban a los mineros."
+                },
+                {
+                  "speaker": "tiko",
+                  "text": "Vine buscando tesoros, pero no voy a dejar a los cautivos ahí abajo. Voy con vosotros."
+                }
+              ],
+              "brunna_scene": [
+                {
+                  "speaker": "narrator",
+                  "text": "Junto a la hoguera espera una enana con casco de minero y un pico al hombro."
+                },
+                {
+                  "speaker": "brunna",
+                  "text": "Soy Brunna Piedrahonda, minera de Valdescarcha. Me escondí aquí cuando los goblins se llevaron a mi cuadrilla."
+                },
+                {
+                  "speaker": "brunna",
+                  "text": "Sola no puedo bajar a buscarlos. Si vais a por ellos, voy con vosotros."
+                }
+              ]
+            },
             {
               "type": "rest_point",
               "id": "z1_rest1",
@@ -1397,7 +1437,7 @@
         {
           "id": "z2_r02",
           "name": "Prisión de los excavadores",
-          "description": "Una antigua cámara de almacenamiento ha sido transformada en prisión. Una figura pequeña permanece encadenada a una columna. La liberación del prisionero permite incorporar al primer aliado antes de cualquier combate de la zona.",
+          "description": "Una antigua cámara de almacenamiento ha sido transformada en prisión. Cadenas vacías cuelgan de una columna.",
           "kind": "room",
           "size_hexes": 13,
           "shape": "round",
@@ -1420,39 +1460,6 @@
             }
           ],
           "contents": [
-            {
-              "type": "ally",
-              "slot_zone": 2,
-              "default_ally": "tiko",
-              "default_scene": [
-                {
-                  "speaker": "narrator",
-                  "text": "Un mediano encadenado os llama desde una antigua prisión."
-                },
-                {
-                  "speaker": "tiko",
-                  "text": "¡Soy Tiko Manosrápidas! Intenté liberar a un minero de esta prisión. Los goblins me atraparon antes de lograrlo."
-                },
-                {
-                  "speaker": "tiko",
-                  "text": "Vine buscando tesoros, pero no voy a abandonar a los cautivos. Liberadme y os ayudaré a sacarlos."
-                }
-              ],
-              "brunna_scene": [
-                {
-                  "speaker": "narrator",
-                  "text": "Una enana con casco de minero y un pico al hombro os llama desde una jaula."
-                },
-                {
-                  "speaker": "brunna",
-                  "text": "Soy Brunna Piedrahonda, minera de Valdescarcha. Los goblins me apresaron mientras buscaba a mi cuadrilla."
-                },
-                {
-                  "speaker": "brunna",
-                  "text": "Busco a los miembros de mi cuadrilla. Si me liberáis, os ayudaré a encontrar a los demás."
-                }
-              ]
-            },
             {
               "type": "encounter",
               "id": "z2_e01",
@@ -5501,8 +5508,8 @@
     "ally_selection": "Nunca se incorpora un aliado de la misma clase que el héroe. Si el héroe es Guerrero, se unen Tiko, Edmund y Liss. Si es Pícaro, se unen Brunna, Edmund y Liss. Si es Clérigo, se unen Tiko, Brunna y Liss. Si es Mago, se unen Tiko, Edmund y Brunna. Brunna sustituye al aliado cuya clase coincide con la del protagonista y nunca se incorpora dos veces.",
     "enemy_xp_calculation": "Los PX de cada encuentro son la suma de los PX individuales de sus criaturas. No se aplica multiplicador por número de enemigos para el reparto de experiencia.",
     "formation": "Ningún encuentro tiene más de tres enemigos en una misma fila. Los encuentros z2_e05, z4_e01 y z4_e03 distribuyen cuatro enemigos en tres posiciones delanteras y una posición trasera. El máximo global es seis enemigos por encuentro.",
-    "zone_1": "La zona 1 contiene seis encuentros, todos con uno o dos enemigos débiles. El héroe lucha solo. Hay exactamente dos pociones de curación garantizadas y un descanso corto seguro antes de llegar al primer aliado.",
-    "zone_2": "La zona 2 contiene tres trampas de mecanismos enanos antiguos y un punto de descanso corto. El aliado se incorpora en z2_r02 antes del encuentro z2_e01. El encuentro z2_e06 se añade para completar la progresión de PX y evitar que el héroe llegue a la zona 3 sin alcanzar el nivel 3.",
+    "zone_1": "La zona 1 contiene seis encuentros, todos con uno o dos enemigos débiles. El héroe lucha solo hasta el campamento (z1_r05), donde se incorpora el primer aliado. Hay exactamente dos pociones de curación garantizadas y un descanso corto seguro.",
+    "zone_2": "La zona 2 contiene tres trampas de mecanismos enanos antiguos y un punto de descanso corto. El encuentro z2_e06 se añade para completar la progresión de PX y evitar que el héroe llegue a la zona 3 sin alcanzar el nivel 3.",
     "zone_3": "La zona 3 contiene dos trampas en la cripta. Edmund o Brunna se incorporan en z3_r02 antes del primer combate. El encuentro z3_e05 contiene un Ghoul y dos Zombies, con 300 PX en total. La zona concede 1.050 PX.",
     "zone_4": "La zona 4 contiene dos trampas. Liss o Brunna se incorporan en z4_r02 antes del primer combate. Se conserva un descanso corto y el único descanso largo de toda la mazmorra, situado inmediatamente antes de Orvane. Los encuentros con Steam Mephits conceden 50 PX por criatura.",
     "magic_loot": "La zona 2 incluye un arma mágica +1; la zona 3, una Poción de curación mayor; y la zona 4, una Varita de proyectiles mágicos. Son objetos mágicos del SRD 5.2.1 de rareza poco común y adecuados para una campaña de nivel bajo.",

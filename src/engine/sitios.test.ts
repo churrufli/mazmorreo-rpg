@@ -51,11 +51,11 @@ describe('sitios especiales del campo', () => {
     expect(site / n).toBeLessThan(0.4);
   });
 
-  it('con menos de 3 personajes no sale ninguno, y para el mismo encuentro siempre es el mismo', () => {
+  it('con el héroe solo no sale ninguno, y para el mismo encuentro siempre es el mismo', () => {
     const { g, cb } = find('ledge');
     const id = cb.encounters[0];
     expect(startCombat(party(g.zone, g.variant!), id).site).toBe('ledge');
-    expect(startCombat(party(g.zone, g.variant!, 1), id).site).toBeUndefined();
+    expect(startCombat(party(g.zone, g.variant!, 0), id).site).toBeUndefined();
   });
 
   it('la cornisa: tiradores del propio encuentro arriba, con media cobertura y solo a distancia desde abajo', () => {

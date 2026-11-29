@@ -14,14 +14,14 @@ import { SvgFaceImage } from '../ui/FaceImage';
 import { Escena } from '../ui/Escena';
 import { firstFoe, sceneById, sceneSpent } from '../engine/escenas';
 import { dying, medic } from '../engine/muerte';
-import { townRest, rereadAt, sceneOn, sceneFight, wonCell, itemOutside, FLOOR_PROPS, OVER_PROPS, bossEncounter, contentById, npcSpots, pendingAllies, zoneProgress, Hex, KEY_ITEM, atTownRest, blockedCells, bridgedWater, keyCell, cellMap, dropKey, hkey, passable, disarmBonus, plan, previousZone, visibleCells, zoneArt, zoneById } from '../engine/dungeon';
+import { townRest, rereadAt, sceneOn, sceneFight, wonCell, itemOutside, FLOOR_PROPS, OVER_PROPS, bossEncounter, contentById, npcSpots, pendingAllies, zoneProgress, objective, Hex, KEY_ITEM, atTownRest, blockedCells, bridgedWater, keyCell, cellMap, dropKey, hkey, passable, disarmBonus, plan, previousZone, visibleCells, zoneArt, zoneById } from '../engine/dungeon';
 import { ADVS, TOWNS, advOf } from '../engine/aventuras';
 import { CLASSES, ITEMS, SKILLS } from '../data/srd';
 import { STUDY_DC, sneakDc, studyWho } from '../engine/sorpresa';
 import { MONSTERS } from '../data/srd';
 import { Card, CardInfo, CardModal, charInfo } from '../ui/Card';
 import { Dialogue, FadeIn, HOLD_MS, Message, Portrait } from '../ui/Overlays';
-import { Btn, Icon } from '../ui/kit';
+import { Btn, Icon, Panel } from '../ui/kit';
 import { fxFull, useFxMode } from '../ui/movimiento';
 import { AmbienteAgua, AmbienteAire, AmbienteSuelo, Vineta, useAmbientActive } from '../ui/ambiente';
 import { ElementoMapa } from '../ui/ElementoMapa';
@@ -186,7 +186,7 @@ const PartyCard = memo(function PartyCard({ info, id, width, dead, onOpen }: { i
 }, (a, b) => a.width === b.width && a.dead === b.dead && JSON.stringify(a.info) === JSON.stringify(b.info));
 
 export function Explore() {
-  const { game, queue, walking, walkTo, walkStep, next, rest, trapChoice, approach, edit, zoom, setZoom, goTown, drop, pickUp, sceneChoose, sceneLeave, swapOut, reread, devPass, stabilize } = useStore();
+  const { game, queue, walking, walkTo, walkStep, next, rest, trapChoice, approach, edit, zoom, setZoom, goTown, drop, pickUp, sceneChoose, sceneLeave, swapOut, reread, devPass, stabilize, leaveAsk, leave } = useStore();
   const g = game!;
   const ins = useSafeAreaInsets();
   const win = useWindowDimensions();
@@ -649,6 +649,7 @@ export function Explore() {
             <Icon path={mdiScriptTextOutline} size={24} />
           </Pressable>
         </View>
+        <Text style={st.goal} numberOfLines={1}>Objetivo: {objective(g)}</Text>
         {/* Sala en la que está el grupo, en su propia línea (el autor 2026-11-06). */}
         {/* Tocar el nombre vuelve a enseñar la descripción de la sala. */}
         {(() => { const r = zoneById(g.zone).rooms[rooms.get(hkey(g.pos)) ?? -1]; return r ? (
@@ -764,6 +765,15 @@ export function Explore() {
           }, false)}
         />
       ) : null}
+      {leaveAsk ? (
+        <View style={st.leaveBg}>
+          <Panel style={st.leavePanel}>
+            <Text style={st.leaveTxt}>{`¿Salir de la mazmorra y volver a ${townName}?`}</Text>
+            <Btn label={`Volver a ${townName}`} onPress={() => leave(true)} />
+            <Btn label="Seguir explorando" primary onPress={() => leave(false)} />
+          </Panel>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -825,6 +835,9 @@ function chestHidden(g: ReturnType<typeof useStore.getState>['game'] & object, i
 }
 
 const st = StyleSheet.create({
+  leaveBg: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: 20, zIndex: 30 },
+  leavePanel: { width: '100%', maxWidth: 480, alignSelf: 'center' },
+  leaveTxt: { fontFamily: F.text, color: C.text, fontSize: 18, textAlign: 'center', marginBottom: 6 },
   logBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.8)', padding: 16, paddingVertical: 50 },
   logPanel: { flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center',  backgroundColor: C.panel, borderColor: C.gold, borderWidth: 1, borderRadius: 8, padding: 14 },
   logTitle: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 20, textAlign: 'center', marginBottom: 8 },
@@ -839,6 +852,7 @@ const st = StyleSheet.create({
   zone: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 15 },
   prog: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 1 },
   progTxt: { fontFamily: F.text, color: C.textDim, fontSize: 13 },
+  goal: { fontFamily: F.rules, color: C.goldHi, fontSize: 12, marginTop: 1 },
   room: { fontFamily: F.italic, color: C.text, fontSize: 13, marginTop: 1 },
   logBtn: { marginLeft: 14 },
   stack: { position: 'absolute', left: 12, right: 12, alignItems: 'center', gap: 6 },

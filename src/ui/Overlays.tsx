@@ -251,7 +251,7 @@ export function Dialogue({ lines, hero, onDone, met, onMeet }: {
             <View style={{ flex: 1, justifyContent: 'flex-end', padding: 12, paddingBottom: 28 }}>
               <Panel style={st.dlg}>
                 <Text style={[st.speaker, { fontSize: 22 }]}>{sp.name}</Text>
-                <Text style={st.dlgText}>{full.slice(0, n)}</Text>
+                <Text style={st.dlgText}>{full.slice(0, n)}<Text style={st.unwritten}>{full.slice(n)}</Text></Text>
                 <Text style={st.hint}>{n < full.length ? 'Toca para acelerar' : i + 1 < lines.length ? 'Toca para seguir ▸' : 'Toca para continuar ▸'}</Text>
               </Panel>
             </View>
@@ -268,7 +268,7 @@ export function Dialogue({ lines, hero, onDone, met, onMeet }: {
           {sp.img ? <Portrait img={sp.img} /> : null}
           <View style={{ flex: 1, marginLeft: sp.img ? 10 : 0 }}>
             {sp.name ? <Text style={st.speaker}>{sp.name}</Text> : null}
-            <Text style={[st.dlgText, !sp.name && { fontFamily: F.italic }]}>{full.slice(0, n)}</Text>
+            <Text style={[st.dlgText, !sp.name && { fontFamily: F.italic }]}>{full.slice(0, n)}<Text style={st.unwritten}>{full.slice(n)}</Text></Text>
           </View>
         </View>
         <Text style={st.hint}>{n < full.length ? 'Toca para acelerar' : i + 1 < lines.length ? 'Toca para seguir ▸' : 'Toca para continuar ▸'}</Text>
@@ -522,6 +522,8 @@ export function D20({ roll }: { roll?: Roll }) {
 }
 
 const st = StyleSheet.create({
+  // El texto aún sin escribir ocupa su sitio (transparente): la caja no crece ni corta la última línea.
+  unwritten: { color: 'transparent', textShadowColor: 'transparent' },
   dlgWrap: { ...StyleSheet.absoluteFillObject, justifyContent: 'flex-end', padding: 12, paddingBottom: 28, backgroundColor: 'rgba(0,0,0,0.35)' },
   dlg: { minHeight: 140 },
   speaker: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 16, marginBottom: 2 },
