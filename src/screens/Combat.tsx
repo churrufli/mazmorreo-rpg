@@ -600,7 +600,7 @@ export function Combat() {
       </View>
       <View testID="combat-controls" style={[st.actions, esc.on && { alignSelf: 'center', borderWidth: 1, borderTopLeftRadius: 8, borderTopRightRadius: 8 }, { height: landscape ? height : esc.on ? 160 : 180 + ins.bottom, width: controlsWidth, flexGrow: 0, flexShrink: 0, paddingTop: landscape ? ins.top + 4 : 3, paddingBottom: ins.bottom + 3 }]}>
         {/* El panel toma el cuero de la pestaña abierta: Atacar rojo, Habilidades azul, Objetos verde. */}
-        <Piel tono={GROUP_TINT[activeGroup]} opacity={GROUP_TINT[activeGroup] ? 0.3 : 0.7} />
+        <Piel tono={GROUP_TINT[activeGroup]} opacity={GROUP_TINT[activeGroup] ? 0.2 : 0.7} />
         {auto ? (
           <Text style={st.wait}>{me.side === 'enemy' ? `${me.name} actúa…` : me.paralyzed ? `${me.name} está paralizado y no puede actuar…` : `${me.name} no puede actuar…`}</Text>
         ) : !cb.result ? (
