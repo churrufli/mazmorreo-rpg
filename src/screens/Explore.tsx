@@ -146,7 +146,8 @@ const Ground = memo(function Ground({ zone, box, art, vis, pass, blocked, rooms,
               <Pattern id="wall" patternUnits="userSpaceOnUse" width={128} height={128}>
                 <SvgImage href={IMG[art.wall]} width={128} height={128} />
               </Pattern>
-              {pintado ? <ClipPath id="vista">{[...vis].map(k => { const [x, y] = center(...(k.split(',').map(Number) as Hex)); return <Polygon key={k} points={hexPts(X(x), Y(y), S + 0.5)} />; })}</ClipPath> : null}
+              {/* Lo de fuera del plano se recorta con más margen para no comerse el grosor de los muros pintados (el autor 2026-11-30). */}
+              {pintado ? <ClipPath id="vista">{[...vis].map(k => { const [x, y] = center(...(k.split(',').map(Number) as Hex)); return <Polygon key={k} points={hexPts(X(x), Y(y), inPlan.has(k) ? S + 0.5 : S * 1.8)} />; })}</ClipPath> : null}
       </Defs>
             {/* Zona pintada (el autor 2026-11-29): la ilustración hace de suelo y paredes, recortada a lo que se ve. */}
             {pintado ? <SvgImage href={IMG[pintado.img]} x={X(0)} y={Y(0)} width={pintado.w} height={pintado.h} preserveAspectRatio="none" clipPath="url(#vista)" /> : null}
