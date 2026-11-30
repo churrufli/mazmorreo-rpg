@@ -31,3 +31,5 @@ export const abrirCopia: (() => Promise<string | undefined>) | undefined = () =>
   input.onchange = () => { const f = input.files?.[0]; if (f) f.text().then(resolve, () => resolve(undefined)); else resolve(undefined); };
   input.click();
 });
+/** Alto que reserva arriba el menú ☰ de la web (web/main.tsx). En combate ese menú va dentro del menú ⋮ y no se reserva. */
+export const WEB_BAR = 36;

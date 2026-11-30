@@ -2,6 +2,14 @@
 
 Este documento resume hitos funcionales comprobados en el código y en las PR recientes. **No sustituye las notas de versión de cada APK**, cuyo número depende de la ejecución de GitHub Actions.
 
+## 30 de noviembre de 2026 — Refinamiento visual del combate
+
+- `src/theme.ts`: sistema visual común (`UI`: radios, márgenes, líneas, superficies, tinta y colores con significado; `HP_STOPS` de la barra de vida; `BTN_TONE` de los botones del combate).
+- Botones del combate (`Btn` con `combatTone`): placa dibujada con degradado oscuro de su color, filo fino, relieve suave y grano de cuero; Inter en minúsculas; icono por tipo de acción y símbolo del coste a la derecha (`corner`); dorado solo al elegir.
+- Cartas: nombres mayores (en dos líneas si hace falta), PG «actual/máximo» en Inter, barra de vida con color progresivo y latido por debajo de un cuarto, halo exterior que respira en el turno y contorno animado en los objetivos.
+- Cabecera más baja con retratos animados; rótulos de formación centrados con líneas finas; sin pistas fijas de cornisa y flanco; franja del turno con recursos en píldoras; avisos breves (`ToastPill`); en la web el ☰ se oculta en combate y sus opciones pasan al menú ⋮. En móvil apaisado la franja va en la columna de botones.
+- Sin cambios en reglas ni equilibrio.
+
 ## 30 de noviembre de 2026 — Interfaz de combate rediseñada
 
 - `src/screens/Combat.tsx`: cuatro bloques en vertical. Cabecera compacta (asalto, iniciativa y menú ⋮ con huir, registro, ayuda, ajustes y el botón de desarrollador), campo de batalla unificado (enemigos arriba, línea de combate y grupo abajo, con rótulos horizontales al lado de las cartas si caben), franja del turno (`combat-info`: nombre, recursos que se tocan para leerlos, objetivo y último suceso, que despliega el registro) y panel de acciones.

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Image, Modal, PanResponder, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { IMG, ImgKey } from '../assets';
-import { C, F } from '../theme';
+import { C, F, UI } from '../theme';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { Bar, Btn, Crop, Icon } from './kit';
 import { mdiBagPersonalOutline, mdiCardAccountDetailsOutline, mdiCheck, mdiStarShooting } from '@mdi/js';
@@ -92,8 +92,17 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
   const plateH = fs * 1.7, plateTop = h * 0.975 - plateH;
   const orb = Math.max(12, Math.min(30 * grow, w * 0.2));
   const person = !!FACE[info.img] && !['corazon_hueco', 'dragon_blanco_joven'].includes(info.img);
-  // Tamaño del nombre calculado (adjustsFontSizeToFit hacía temblar los nombres de cartas vecinas).
-  const nameFs = Math.min(full ? fs * 0.62 : fs, (w * 0.84) / (info.name.length * 0.5), h * 0.075);
+  // Tamaño del nombre calculado (adjustsFontSizeToFit hacía temblar los nombres de cartas vecinas). Si en una línea
+  // quedaría demasiado pequeño («Rata de las profundidades 2»), va en dos líneas con letra mayor (segunda fase, 2026-11-30).
+  const nameCap = Math.min(full ? fs * 0.62 : fs * 1.05, h * 0.08);
+  const oneFs = Math.min(nameCap, (w * 0.88) / (info.name.length * 0.46));
+  const halves = splitName(info.name);
+  const twoFs = halves ? Math.min(nameCap * 0.92, (w * 0.88) / (Math.max(halves[0].length, halves[1].length) * 0.46)) : 0;
+  const twoLines = !full && !!halves && oneFs < nameCap * 0.8 && twoFs > oneFs * 1.15;
+  const nameFs = twoLines ? twoFs : oneFs;
+  const nameLines = twoLines ? 2 : 1;
+  // Cifras (PG y CA): letra sans de interfaz, algo menor que la de título para que quepa «28/28».
+  const numFs = Math.max(8.5, fs * 0.88);
   const anim = useRef(new Animated.Value(1)).current;
   const shake = useRef(new Animated.Value(0)).current;
   const turnGlow = useRef(new Animated.Value(0)).current;
@@ -109,6 +118,17 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
     pulse.start();
     return () => pulse.stop();
   }, [active, fxm]); // eslint-disable-line react-hooks/exhaustive-deps
+  const aiming = (target || help || support) && !down;
+  const aimGlow = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (!aiming || fxm !== 'full') { aimGlow.setValue(1); return; }
+    const pulse = Animated.loop(Animated.sequence([
+      Animated.timing(aimGlow, { toValue: 0.35, duration: 650, easing: EASE.inOut, useNativeDriver: true }),
+      Animated.timing(aimGlow, { toValue: 1, duration: 650, easing: EASE.inOut, useNativeDriver: true }),
+    ]));
+    pulse.start();
+    return () => pulse.stop();
+  }, [aiming, fxm]); // eslint-disable-line react-hooks/exhaustive-deps
   // La carta del turno se eleva un poco; los objetivos válidos, apenas. El cambio se anima en vez de saltar.
   const liftTo = active ? 1.06 : (target || help || support) && !down ? 1.025 : 1;
   const lift = useRef(new Animated.Value(liftTo)).current;
@@ -210,11 +230,18 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
   return (
     <Pressable onPress={onPress} onLongPress={onLongPress} delayLongPress={350} style={minTouchSize ? { width: Math.max(w, minTouchSize), height: Math.max(h, minTouchSize), alignItems: 'center', justifyContent: 'center' } : undefined} accessibilityHint={selecting ? target || help || support ? 'Objetivo válido: toca para seleccionarlo.' : 'No es un objetivo válido para esta acción.' : interactionHint ?? 'Toca para ver la ficha.'} accessibilityLabel={`${info.name}, ${info.hp} de ${info.maxHp} puntos de golpe, CA ${info.ac}${selecting && (target || help || support) ? ', objetivo válido' : ''}`}>
       <View style={{ width: w, height: h }}>
+      {/* Halo del turno: aros dorados difuminados alrededor de la carta, que crecen y se apagan con la respiración. */}
+      {active ? <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { opacity: turnGlow.interpolate({ inputRange: [0, 1], outputRange: [0.45, 1] }), transform: [{ scale: lift }] }]}>
+        {[3, 6, 9].map((d, i) => <View key={d} style={{ position: 'absolute', left: -d, top: -d, right: -d, bottom: -d, borderRadius: 8 + d, borderWidth: 3, borderColor: `rgba(241,201,122,${[0.32, 0.16, 0.07][i]})` }} />)}
+      </Animated.View> : null}
+      {/* Objetivo elegible: el contorno de su color late despacio por fuera de la carta. */}
+      {(target || help || support) && !down ? <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { opacity: aimGlow, transform: [{ scale: lift }] }]}>
+        <View style={{ position: 'absolute', left: -3, top: -3, right: -3, bottom: -3, borderRadius: 11, borderWidth: 2.5, borderColor: target ? 'rgba(224,83,63,0.45)' : help ? 'rgba(95,191,114,0.45)' : 'rgba(111,168,220,0.45)' }} />
+      </Animated.View> : null}
       <Animated.View style={[st.card, { width: w, height: h, transform: [{ translateX: Animated.add(shake, dodgeX) }, { scale: lift }] }, (dim || down) && !breaking && { opacity: info.dead ? 0.45 : down ? 0.62 : 0.45 },
         breaking && { opacity: crack.interpolate({ inputRange: [0, 1, 2], outputRange: [1, 1, 0] }), transform: [{ scale: crack.interpolate({ inputRange: [0, 1, 1.15, 2], outputRange: [1, 1, 1.04, 0.8] }) }, { rotate: crack.interpolate({ inputRange: [0, 1, 2], outputRange: ['0deg', '0deg', '8deg'] }) }] }]}>
-        {/* Turno activo: borde dorado que late y un halo interior suave que no tapa la ilustración. */}
-        {active ? <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { borderRadius: 8, borderWidth: Math.max(5, w * 0.07), borderColor: 'rgba(255,214,130,0.28)', opacity: turnGlow, zIndex: 3 }]} /> : null}
-        {active ? <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { borderRadius: 8, borderWidth: 3, borderColor: C.goldHi, opacity: turnGlow.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] }), zIndex: 3 }]} /> : null}
+        {/* Turno activo: un filo dorado fino que respira; el halo va por fuera de la carta y no tapa la ilustración. */}
+        {active ? <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { borderRadius: 8, borderWidth: 1.5, borderColor: UI.sem.active, opacity: turnGlow.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }), zIndex: 3 }]} /> : null}
         <View style={{ position: 'absolute', left: ax, top: ay }}>
           {person
             ? <Crop img={info.img} w={aw} h={ah} zoom={full ? (aw * 1.5) / ah : 1.85} fy={full ? 0.1 : 0.26} topShare={0.25} />
@@ -222,12 +249,12 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
         </View>
         <Image source={IMG.marco_carta_v3} style={{ position: 'absolute', left: 0, top: 0, width: w, height: h }} resizeMode="stretch" />
         {/* Nombre sobre una franja translúcida encima de la ilustración. */}
-        <Svg pointerEvents="none" style={{ position: 'absolute', left: ax, top: ay }} width={aw} height={nameFs * 2.4}>
-          <Defs><LinearGradient id="nameG" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#0a0806" stopOpacity={0.85} /><Stop offset="0.6" stopColor="#0a0806" stopOpacity={0.6} /><Stop offset="1" stopColor="#0a0806" stopOpacity={0} /></LinearGradient></Defs>
-          <Rect width={aw} height={nameFs * 2.4} fill="url(#nameG)" />
+        <Svg pointerEvents="none" style={{ position: 'absolute', left: ax, top: ay }} width={aw} height={nameFs * (1.2 * nameLines + 1.2)}>
+          <Defs><LinearGradient id="nameG" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#0a0806" stopOpacity={0.88} /><Stop offset="0.6" stopColor="#0a0806" stopOpacity={0.6} /><Stop offset="1" stopColor="#0a0806" stopOpacity={0} /></LinearGradient></Defs>
+          <Rect width={aw} height={nameFs * (1.2 * nameLines + 1.2)} fill="url(#nameG)" />
         </Svg>
-        <View style={[st.nameBand, { top: ay + h * 0.004, height: nameFs * 1.5, left: ax, width: aw }]}>
-          <Text style={[st.name, { fontSize: nameFs, lineHeight: nameFs * 1.5 }]} numberOfLines={1}>{info.name}</Text>
+        <View style={[st.nameBand, { top: ay + h * 0.004, height: nameFs * (nameLines === 2 ? 2.3 : 1.5), left: ax, width: aw }]}>
+          <Text style={[st.name, { fontSize: nameFs, lineHeight: nameFs * (nameLines === 2 ? 1.12 : 1.5) }]} numberOfLines={nameLines}>{twoLines ? `${halves![0]}\n${halves![1]}` : info.name}</Text>
         </View>
         <Svg pointerEvents="none" style={{ position: 'absolute', left: ax, top: plateTop - plateH * 0.6 }} width={aw} height={plateH * 1.6}>
           <Defs><LinearGradient id="plate" x1="0" y1="1" x2="0" y2="0"><Stop offset="0" stopColor="#0a0806" stopOpacity={0.85} /><Stop offset="0.62" stopColor="#0a0806" stopOpacity={0.6} /><Stop offset="1" stopColor="#0a0806" stopOpacity={0} /></LinearGradient></Defs>
@@ -246,17 +273,17 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
         ) : null}
         {/* Barra de vida justo encima de la placa. */}
         <View style={{ position: 'absolute', left: ax + 1, width: aw - 2, top: plateTop - (w < 100 ? 4 : 6) }}>
-          <Bar value={hp} max={info.maxHp} height={w < 100 ? 3 : 5} />
+          <Bar value={hp} max={info.maxHp} height={w < 100 ? 4 : 5} />
         </View>
         <View style={[st.band, st.stats, { top: plateTop, height: plateH, left: ax + w * 0.03, right: w - ax - aw + w * 0.03 }]}>
           <View style={st.stat}>
-            <Image source={IMG.icono_puntos_golpe} style={{ width: fs * 1.15, height: fs * 1.15 }} />
-            <Text style={[st.statTxt, { fontSize: fs, lineHeight: fs * 1.5, height: fs * 1.5 }]} numberOfLines={1}>{Math.max(0, hp)}{w >= 90 ? `/${info.maxHp}` : ''}{info.temp ? <Text style={{ color: C.goldHi }}>+{info.temp}</Text> : null}</Text>
+            <Image source={IMG.icono_puntos_golpe} style={{ width: fs * 1.1, height: fs * 1.1 }} />
+            <Text style={[st.statTxt, { fontSize: numFs, lineHeight: numFs * 1.45, height: numFs * 1.45 }]} numberOfLines={1}>{Math.max(0, hp)}{w >= 64 ? <Text style={[st.statMax, { fontSize: numFs * 0.8 }]}>{`/${info.maxHp}`}</Text> : null}{info.temp ? <Text style={{ color: C.goldHi }}>+{info.temp}</Text> : null}</Text>
           </View>
           {info.slots ? <Slots s={info.slots} size={Math.min(plateH * 0.9, fs * 1.4)} /> : null}
           <View style={st.stat}>
-            <Image source={IMG.icono_defensa} style={{ width: fs * 1.15, height: fs * 1.15 }} />
-            <Text style={[st.statTxt, { fontSize: fs, lineHeight: fs * 1.5, height: fs * 1.5 }]}>{info.ac}</Text>
+            <Image source={IMG.icono_defensa} style={{ width: fs * 1.1, height: fs * 1.1 }} />
+            <Text style={[st.statTxt, { fontSize: numFs, lineHeight: numFs * 1.45, height: numFs * 1.45 }]}>{info.ac}</Text>
           </View>
         </View>
         {/* Caído o muerto: un velo que se va oscureciendo (rojizo si aún puede salvarse). */}
@@ -301,7 +328,7 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
             <Text style={[st.missTxt, { fontSize: Math.max(12, w * 0.15) }]}>Fallo</Text>
           </Animated.View>
         ) : null}
-        {tag ? <Text style={[st.tag, { top: h * 0.12, width: w - 12 }, tagColor ? { color: tagColor } : null]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{tag}</Text> : null}
+        {tag ? <Text style={[st.tag, { top: Math.max(h * 0.12, ay + nameFs * (nameLines === 2 ? 2.3 : 1.5) + 3), width: w - 12 }, tagColor ? { color: tagColor } : null]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{tag}</Text> : null}
         {down ? <Text style={[st.downTxt, { fontSize: Math.max(14, w * 0.14) }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{info.dead ? 'MUERTO' : 'CAÍDO'}</Text> : null}
         {intent ? (
           // Intención del enemigo abajo de la ilustración, encima de los estados (si los hay) y de la barra de vida.
@@ -319,6 +346,17 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
       </View>
     </Pressable>
   );
+}
+
+/** Nombre partido en dos líneas por la palabra que más lo equilibra (sin partir palabras). */
+function splitName(t: string): [string, string] | undefined {
+  const w = t.split(' ');
+  let best: [string, string] | undefined;
+  for (let i = 1; i < w.length; i++) {
+    const pair: [string, string] = [w.slice(0, i).join(' '), w.slice(i).join(' ')];
+    if (!best || Math.max(pair[0].length, pair[1].length) < Math.max(best[0].length, best[1].length)) best = pair;
+  }
+  return best;
 }
 
 /** Golpe fuerte: crítico o al menos un cuarto de la vida máxima de una vez. */
@@ -697,13 +735,14 @@ const st = StyleSheet.create({
   intentIcon: { backgroundColor: '#7a1414', borderWidth: 2, borderColor: '#e0705f', alignItems: 'center', justifyContent: 'center', zIndex: 2 },
   // Sin elevation ni sombra: en Android, al quitarlas la carta podía quedarse en negro.
   card: { borderRadius: 8, overflow: 'hidden', backgroundColor: '#000' },
-  edge: { ...StyleSheet.absoluteFillObject, borderRadius: 8, borderWidth: 2, borderColor: 'transparent' },
+  edge: { ...StyleSheet.absoluteFillObject, borderRadius: 8, borderWidth: 1.5, borderColor: 'transparent' },
   band: { position: 'absolute', justifyContent: 'center' },
-  name: { fontFamily: F.textBold, color: C.goldHi, textAlign: 'center', includeFontPadding: false, textAlignVertical: 'center' },
+  name: { fontFamily: F.textBold, color: '#f0d9a8', textAlign: 'center', includeFontPadding: false, textAlignVertical: 'center', textShadowColor: '#000', textShadowRadius: 3 },
   stats: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   stat: { flexDirection: 'row', alignItems: 'center' },
-  statTxt: { fontFamily: F.textBold, color: C.text, marginLeft: 2, includeFontPadding: false, textAlignVertical: 'center' },
-  active: { borderColor: C.goldHi },
+  statTxt: { fontFamily: F.rulesBold, color: UI.ink.hi, marginLeft: 2, includeFontPadding: false, textAlignVertical: 'center', textShadowColor: '#000', textShadowRadius: 2 },
+  statMax: { fontFamily: F.rules, color: UI.ink.mid },
+  active: { borderColor: 'transparent' },
   target: { borderColor: C.damage },
   help: { borderColor: '#5fbf72' },
   support: { borderColor: '#6fa8dc' },
@@ -713,7 +752,7 @@ const st = StyleSheet.create({
   slotNum: { fontFamily: F.titleBold, color: '#fff4dc', textShadowColor: '#000', textShadowRadius: 3, includeFontPadding: false },
   nameBand: { position: 'absolute', justifyContent: 'center' },
   orbs: { position: 'absolute', flexDirection: 'row', justifyContent: 'center', gap: 2 },
-  tag: { position: 'absolute', alignSelf: 'center', textAlign: 'center', fontFamily: F.titleBold, color: C.goldHi, fontSize: 11, backgroundColor: '#000a', paddingHorizontal: 4, paddingVertical: 1, borderRadius: 3 },
+  tag: { position: 'absolute', alignSelf: 'center', textAlign: 'center', fontFamily: F.rulesBold, color: C.goldHi, fontSize: 11, backgroundColor: 'rgba(0,0,0,0.72)', paddingHorizontal: 6, paddingVertical: 1, borderRadius: 99, overflow: 'hidden' },
   deadNote: { color: C.textDim, textAlign: 'center', fontFamily: F.text, fontSize: 14, marginTop: 8, paddingHorizontal: 6 },
   missTxt: { fontFamily: F.titleBold, color: '#d8d2c4', letterSpacing: 1, textShadowColor: '#000', textShadowRadius: 5 },
   downTxt: { position: 'absolute', top: '40%', alignSelf: 'center', maxWidth: '90%', textAlign: 'center', fontFamily: F.titleBold, color: C.damage, fontSize: 14 },

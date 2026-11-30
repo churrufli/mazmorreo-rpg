@@ -6,12 +6,15 @@ import './style.css';
 import { fullscreenAvailable, isFullscreen, toggleFullscreen } from './fullscreen';
 import { useStore } from '../src/store';
 import * as storage from '../src/storage';
+import { WEB_BAR } from '../src/platform';
 
 function saveProgress() {
   const { game, screen, combat } = useStore.getState();
   if (game && screen === 'game' && !combat) storage.save(game);
 }
 window.addEventListener('pagehide', saveProgress);
+// Pantalla completa pedida desde el menú ⋮ del combate (que en la web sustituye al ☰ mientras se lucha).
+window.addEventListener('mazmorreo:pantalla', () => { void toggleFullscreen(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveProgress(); });
 function WebGame() {
   const screen = useStore(s => s.screen);
@@ -24,7 +27,9 @@ function WebGame() {
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, [inAdventure]);
-  return <><App topInset={36} /><WebMenu screen={screen} /></>;
+  // En combate el ☰ se oculta: sus opciones van en el menú ⋮ de la cabecera (segunda fase, 2026-11-30).
+  const fighting = useStore(s => !!s.combat) && screen === 'game';
+  return <><App topInset={WEB_BAR} />{fighting ? null : <WebMenu screen={screen} />}</>;
 }
 
 const icon = (d: string) => <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d={d} /></svg>;

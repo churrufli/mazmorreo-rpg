@@ -5,7 +5,8 @@ import { useEscritorio } from '../ui/escritorio';
 import { useTeclas } from '../ui/teclado';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IMG } from '../assets';
-import { C, P, F } from '../theme';
+import { C, P, F, UI } from '../theme';
+import { WEB_BAR } from '../platform';
 import { foeList } from '../ui/anuncio';
 import { useStore } from '../store';
 import { Action, FlankSide, HEALS, MASTERY_NAME, Unit, actionsFor, flankSideOf, autoTurn, behaviorOf, current, hasUseful, masteryOf, preview, targetsFor } from '../engine/combat';
@@ -13,7 +14,7 @@ import { Card, CardInfo, CardModal, resetFx, slotsOf } from '../ui/Card';
 import { statesOf } from '../ui/estados';
 import { ADVS, TOWNS, advOf } from '../engine/aventuras';
 import { LogModal } from '../ui/LogModal';
-import { Bg, Btn } from '../ui/kit';
+import { Bg, Btn, sentence } from '../ui/kit';
 import { FaceImage } from '../ui/FaceImage';
 import { fxFull, fxOn } from '../ui/movimiento';
 import { getDevOpt, getFlag, markAction, seenAction } from '../storage';
@@ -23,7 +24,7 @@ import { setEndOpen } from '../sonido';
 import { Settings } from '../ui/Settings';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
 import { Icon, Panel, Piel } from '../ui/kit';
-import { mdiAutoFix, mdiBowArrow, mdiBullseyeArrow, mdiCardsOutline, mdiCogOutline, mdiFire, mdiGestureTap, mdiInformationOutline, mdiShieldSword, mdiSword, mdiCircle, mdiRhombus, mdiSwapVertical, mdiLightningBolt, mdiRun, mdiScriptTextOutline, mdiSwordCross, mdiCreation, mdiSack, mdiChevronDown, mdiChevronUp, mdiDotsVertical, mdiArrowLeftBold, mdiArrowRightBold, mdiStairsUp, mdiTrophyOutline } from '@mdi/js';
+import { mdiAutoFix, mdiBowArrow, mdiBullseyeArrow, mdiCardsOutline, mdiCogOutline, mdiFire, mdiGestureTap, mdiInformationOutline, mdiShieldSword, mdiSword, mdiCircle, mdiRhombus, mdiSwapVertical, mdiLightningBolt, mdiRun, mdiScriptTextOutline, mdiSwordCross, mdiCreation, mdiSack, mdiChevronDown, mdiChevronUp, mdiDotsVertical, mdiArrowLeftBold, mdiArrowRightBold, mdiStairsUp, mdiTrophyOutline, mdiHeartPlus, mdiBottleTonicPlus, mdiScriptOutline, mdiMagicStaff, mdiBomb, mdiSpiderWeb, mdiShimmer, mdiFullscreen, mdiKeyboardOutline, mdiArrowLeft, mdiStarFourPoints, mdiSkullOutline } from '@mdi/js';
 import { CombatGroup, groupOf, menuActionsFor, quickAttack } from '../ui/combatMenu';
 import { slotsLeft } from '../engine/rules';
 import { XP_LEVELS } from '../data/srd';
@@ -36,6 +37,8 @@ const COST: Record<Action['cost'], string> = { action: 'Acción', bonus: 'Acció
 const COST_ICON: Record<Action['cost'], string> = { action: mdiCircle, bonus: mdiRhombus, move: mdiSwapVertical, free: mdiLightningBolt };
 /** Lo que se gasta en cada turno, con el nombre que acompaña a su símbolo en la cabecera del registro. */
 export const BUDGET = [['action', 'Acción'], ['bonus', 'Acción adicional'], ['move', 'Movimiento']] as const;
+/** Nombre corto de cada recurso en la franja del turno. */
+const CHIP: Record<string, string> = { action: 'Acción', bonus: 'Adicional', move: 'Mover' };
 const CATEGORY_HELP: Record<string, string> = {
   attack: 'Armas y ataques. Cada opción indica su coste y su tirada. Tocar directamente un enemigo le ataca con un arma que le alcance; mantén pulsada su carta para ver su ficha sin atacar.',
   skills: 'Rasgos y conjuros disponibles. Con un único objetivo se usan al tocarlos; con varios, eliges la carta. Mantén pulsado un botón para leer qué hace sin usarlo.',
@@ -48,23 +51,39 @@ const EMPTY_GROUP: Record<string, string> = {
   items: 'No lleváis objetos que se puedan usar en combate.',
 };
 type TipPart = { h?: string; t: string };
+type Toast = { id: number; t: string; kind: 'goal' | 'down' | 'crit' | 'big' };
+const TOAST_LOOK: Record<Toast['kind'], { icon: string; color: string }> = {
+  goal: { icon: mdiBullseyeArrow, color: '#7fcf8f' },
+  down: { icon: mdiSkullOutline, color: '#e8957a' },
+  crit: { icon: mdiStarFourPoints, color: '#f1c97a' },
+  big: { icon: mdiShimmer, color: '#e0b56e' },
+};
 type Tip = { title: string; text: string; parts?: TipPart[]; odds?: { title: string; rows: { name: string; pct: number; why: string }[] }; a?: Action };
 /** Parte un texto de reglas en frases, una por línea, para leerlo mejor en el móvil. */
 const bullets = (t: string) => t.split(/\.\s+(?=[A-ZÁÉÍÓÚÑ¿¡])/).map((x, i, a) => (i < a.length - 1 ? `${x}.` : x)).filter(Boolean);
 const CATEGORIES = [['attack', 'Atacar'], ['skills', 'Habilidades'], ['items', 'Objetos']] as const;
 /** Color de cada familia de acciones: la pestaña y sus botones lo comparten. */
 const GROUP_TINT: Record<string, string> = { attack: P.rojo, skills: P.azul, items: P.verde };
+/** Icono de cada botón según lo que hace: arma cuerpo a cuerpo o a distancia, truco, curación, poción, pergamino… */
+const typeIcon = (a: Action): string => {
+  const [k, arg] = a.id.split(':');
+  if (k === 'atk' || k === 'haste') return ITEMS[arg]?.weapon?.ranged ? mdiBowArrow : mdiSword;
+  if (HEALS.includes(k) || a.heal) return mdiHeartPlus;
+  const item: Record<string, string> = { potion: mdiBottleTonicPlus, scroll: mdiScriptOutline, wand: mdiMagicStaff, throw: mdiBomb, web: mdiSpiderWeb, dust: mdiShimmer };
+  if (item[k]) return item[k];
+  return groupOf(a) === 'attack' ? mdiFire : mdiCreation;
+};
 
 /** Alto de la franja de arriba con el engranaje de Ajustes. */
-const GEAR_H = 44;
+const GEAR_H = 40;
 /** Alto de una fila vacía del grupo: una línea fina que se ilumina al pulsar Mover. */
 const EMPTY_ROW = 20;
 /** Alto del rótulo horizontal de cada zona (sin textos en vertical desde el rediseño del 2026-11-30). */
-const LABEL_H = 11;
+const LABEL_H = 13;
 /** Alto de la línea de combate entre los dos bandos. */
 const DIVIDER = 16;
-/** Alto que añade cada banda de zona además de sus cartas (márgenes, borde y relleno de abajo). */
-const BAND_PAD = 12;
+/** Alto que añade cada banda de zona además de sus cartas: su rótulo centrado encima, márgenes y borde. */
+const BAND_PAD = LABEL_H + 6;
 /** Zonas del campo a las que lleva cada opción de movimiento. */
 type Zone = 'party-front' | 'party-back' | 'flank-left' | 'flank-right' | 'ledge';
 const MOVE_IDS = ['row', 'flank', 'ledge'];
@@ -83,6 +102,8 @@ export function Combat() {
   const g = game!;
   const cb = combat!;
   const ins = useSafeAreaInsets();
+  // En la web, el menú ☰ se oculta en combate (sus opciones van en el ⋮): no hace falta reservarle sitio arriba.
+  const top = Math.max(0, ins.top - WEB_BAR);
   const { width, height } = useWindowDimensions();
   // Escritorio (web apaisada ancha): tablero ancho arriba y botones abajo en la columna central.
   const esc = useEscritorio();
@@ -124,6 +145,9 @@ export function Combat() {
     return () => clearTimeout(t);
   }, [flash]);
   const me = current(cb);
+  // La barra de iniciativa se desliza sola hasta quien juega.
+  const turnsRef = useRef<ScrollView>(null);
+  useEffect(() => { turnsRef.current?.scrollTo({ x: Math.max(0, cb.turn * 31 - 70), animated: fxOn() }); }, [cb.turn]);
   const auto = !cb.result && autoTurn(cb);
   // Presentación del encuentro con la iniciativa; nadie actúa hasta cerrarla.
   const [ready, setReady] = useState(false);
@@ -170,6 +194,26 @@ export function Combat() {
     const t = setTimeout(() => setLogN(cb.log.length), revealLeft());
     return () => clearTimeout(t);
   }, [cb.log.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Avisos breves (segunda fase, 2026-11-30): lo importante que acaba de pasar flota un momento sobre el campo,
+  // cuando ya se ha visto el dado. El registro lo sigue guardando todo.
+  const [toasts, setToasts] = useState<Toast[]>([]);
+  const toastId = useRef(0);
+  const toastSeen = useRef(cb.log.length);
+  const pushToast = (items: Omit<Toast, 'id'>[]) => setToasts(q => [...q, ...items.map(x => ({ ...x, id: ++toastId.current }))].slice(-3));
+  useEffect(() => {
+    const fresh = cb.log.slice(toastSeen.current, logN).filter(l => l.c === 'big');
+    toastSeen.current = Math.max(toastSeen.current, logN);
+    if (fresh.length) pushToast(fresh.map(l => ({ t: l.t, kind: /bjetivo/.test(l.t) ? 'goal' : /derrotad|destrozad|muerto|inconsciente|ha caído/.test(l.t) ? 'down' : 'big' })));
+  }, [logN]); // eslint-disable-line react-hooks/exhaustive-deps
+  const critSeen = useRef(new Set(Object.values(cb.pops ?? {}).filter(p => p.kind === 'crit').map(p => p.id)));
+  useEffect(() => {
+    const crit = Object.entries(cb.pops ?? {}).find(([, p]) => p.kind === 'crit' && !critSeen.current.has(p.id));
+    if (!crit) return;
+    critSeen.current.add(crit[1].id);
+    const name = cb.units.find(u => u.key === crit[0])?.name;
+    const t = setTimeout(() => pushToast([{ t: `¡Golpe crítico${name ? ` a ${name}` : ''}!`, kind: 'crit' }]), revealLeft());
+    return () => clearTimeout(t);
+  }, [cb.pops]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const sw = cb.swing;
     if (!sw || playedSwing.current === sw.id) return;
@@ -292,6 +336,13 @@ export function Combat() {
   const groups = CATEGORIES.map(([id]) => id).filter(id => menu.some(a => groupOf(a) === id));
   const activeGroup = groups.includes(actionGroup as typeof groups[number]) ? actionGroup : groups[0];
   const grouped = menu.filter(a => groupOf(a) === activeGroup);
+  // Al cambiar de pestaña los botones aparecen con un fundido corto, sin saltos de alto.
+  const groupFade = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (!fxOn()) return;
+    groupFade.setValue(0);
+    Animated.timing(groupFade, { toValue: 1, duration: 180, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
+  }, [activeGroup, me.key]); // eslint-disable-line react-hooks/exhaustive-deps
   const meChar = me.side === 'party' ? g.party.find(c => c.id === me.charId) : undefined;
   const slots = meChar && CLASSES[meChar.cls].spell ? slotsLeft(meChar) : undefined;
   const pending = sel && !sel.off && sel.target !== 'none' ? sel : undefined;
@@ -327,7 +378,7 @@ export function Combat() {
   // Tamaño de las cartas: el campo entero se reparte entre las filas ocupadas; las vacías apenas ocupan una línea.
   const partyEmpty = (['front', 'back'] as const).filter(r => !rowOf('party', r).length).length;
   const counts = [...(['enemy', 'party'] as const).flatMap(sd => (['front', 'back'] as const).map(r => rowOf(sd, r).length)), rearUs.length, ledgeUs.length].filter(n => n > 0);
-  const base = (area || height - ins.top - ins.bottom - 330) - DIVIDER - partyEmpty * EMPTY_ROW - counts.length * BAND_PAD;
+  const base = (area || height - top - ins.bottom - 330) - DIVIDER - partyEmpty * EMPTY_ROW - counts.length * BAND_PAD;
   // En la columna de una zona lateral pueden ir más cartas que filas enemigas haya: la pieza y quien esté junto a ella.
   const enemiesFirst = (l: Unit[]) => [...l].sort((a, b) => (a.side === 'enemy' ? 0 : 1) - (b.side === 'enemy' ? 0 : 1));
   const ledgeNear = enemiesFirst(ledgeUs);
@@ -337,20 +388,8 @@ export function Combat() {
   const byWidth = (boardWidth - 12 - sideCols * 8) / (Math.max(1.7, ...counts) + sideCols) - 6;
   const rowsEq = Math.max(2, counts.length + Math.max(0, flankRows - Math.max(1, enemyRows)));
   const sizeFor = (free: number) => Math.max(30, Math.min(esc.on ? 190 : 170, byWidth, free / rowsEq / 1.5));
-  // Rótulo de cada fila: a la izquierda de las cartas si queda hueco; si no, en una línea fina encima.
-  // Se calcula en dos pasos: primero sin líneas de rótulo y luego restando las que no caben al lado.
-  const rowSpecs: { n: number; text: string; full?: boolean }[] = [
-    { n: rowOf('enemy', 'back').length, text: 'Retaguardia\nenemiga' }, { n: rowOf('enemy', 'front').length, text: 'Vanguardia\nenemiga' },
-    { n: rowOf('party', 'front').length, text: 'Vanguardia' }, { n: rowOf('party', 'back').length, text: 'Retaguardia' },
-    { n: rearUs.length, text: 'Espalda', full: true }, { n: ledgeUs.length, text: 'Cornisa', full: true },
-  ];
-  const inlineAt = (n: number, text: string, w: number, full?: boolean) => {
-    const room = boardWidth - 12 - (full ? 0 : sideCols * (w + 18));
-    return (room - n * (w + 6)) / 2 >= Math.max(...text.split('\n').map(x => x.length)) * 6.4 + 12;
-  };
-  const card0 = sizeFor(base);
-  const padded = rowSpecs.filter(r => r.n && !inlineAt(r.n, r.text, card0, r.full)).length;
-  const cardW = sizeFor(base - padded * (LABEL_H - 3));
+  // Rótulo de cada formación: pequeño y centrado encima de sus cartas (segunda fase, 2026-11-30); ya va en BAND_PAD.
+  const cardW = sizeFor(base);
 
   const close = () => { setTip(undefined); setTargetFeedback(undefined); setSel(undefined); setMoveMode(false); };
   const go = (a: Action, t?: string) => {
@@ -489,18 +528,21 @@ export function Combat() {
   };
 
   // Lo que queda del turno, junto al nombre de quien juega. Se toca para leer qué significa cada símbolo.
+  // Con poco ancho, solo los símbolos (el nombre del personaje tiene prioridad).
+  const chipText = ((landscape ? controlsWidth : boardWidth) - 60 - 210) >= me.name.length * 14.5 * 0.66 || esc.on;
   const budget = !auto && !cb.result && me.side === 'party' ? (
     <Pressable testID="combat-budget" onPress={() => showBudget()} accessibilityRole="button" accessibilityLabel="Lo que te queda en este turno" hitSlop={6} style={[st.budget, lit('budget')]}>
       {BUDGET.map(([k, label]) => {
         const used = { action: cb.acted, bonus: cb.bonus, move: cb.moved }[k];
+        // Cada recurso con su símbolo y un nombre corto; gastado se apaga y se tacha (no solo cambia el color).
         return (
-          <View key={k} style={[st.budgetItem, used && st.budgetUsed]} accessible accessibilityLabel={`${label}: ${used ? 'gastada' : 'disponible'}`}>
-            <Icon path={COST_ICON[k]} size={13} color={used ? C.textDim : C.goldHi} />
-            <Text testID={`budget-${k}`} style={[st.budgetTxt, used && { color: C.textDim }]}>{used ? '0' : '1'}</Text>
+          <View key={k} testID={`budget-${k}`} style={[st.budgetItem, used && st.budgetUsed]} accessible accessibilityLabel={`${label}: ${used ? 'gastada' : 'disponible'}`}>
+            <Icon path={COST_ICON[k]} size={11} color={used ? UI.ink.low : C.goldHi} />
+            {chipText ? <Text style={[st.budgetTxt, used && st.budgetTxtUsed]}>{CHIP[k]}</Text> : null}
           </View>
         );
       })}
-      {slots !== undefined ? <Text style={st.budgetTxt} accessibilityLabel={`Espacios de conjuro: ${slots}`}>{`✦${slots}`}</Text> : null}
+      {slots !== undefined ? <View style={st.budgetItem} accessible accessibilityLabel={`Espacios de conjuro: ${slots}`}><Text style={st.budgetTxt}>{`✦ ${slots}`}</Text></View> : null}
     </Pressable>
   ) : null;
   const showBudget = () => {
@@ -574,13 +616,14 @@ export function Combat() {
     );
   };
 
-  // Rótulo horizontal pequeño de cada zona, arriba a la izquierda (sustituye a los textos en vertical).
-  const label = (text: string, enemy?: boolean, live?: boolean, inline?: boolean) => (
-    inline ? (
-      <View pointerEvents="none" style={st.inlineLabelBox}>
-        <Text style={[st.zoneLabel, st.zoneLabelInline, enemy && st.zoneLabelEnemy, live && st.zoneLabelLive]}>{text}</Text>
-      </View>
-    ) : <Text pointerEvents="none" numberOfLines={1} style={[st.zoneLabel, enemy && st.zoneLabelEnemy, live && st.zoneLabelLive]}>{text.replace('\n', ' ')}</Text>
+  // Rótulo de cada formación: pequeño, centrado encima de sus cartas y entre dos líneas finas (segunda fase, 2026-11-30).
+  // En una columna estrecha (flanco) va sin las líneas, para que quepa el nombre.
+  const label = (text: string, enemy?: boolean, live?: boolean, narrow?: boolean) => (
+    <View pointerEvents="none" style={st.zoneLabelRow}>
+      {narrow ? null : <View style={[st.zoneRule, enemy && st.zoneRuleEnemy, live && st.zoneRuleLive]} />}
+      <Text numberOfLines={1} style={[st.zoneLabel, enemy && st.zoneLabelEnemy, live && st.zoneLabelLive]}>{text}</Text>
+      {narrow ? null : <View style={[st.zoneRule, enemy && st.zoneRuleEnemy, live && st.zoneRuleLive]} />}
+    </View>
   );
   // Banda de una zona: se ilumina si se puede ir allí con Mover y se apaga si no.
   const zoneStyle = (z?: Zone) => {
@@ -600,7 +643,7 @@ export function Combat() {
     const live = !!moveTo(z) && !moveTo(z)!.a.off;
     return (
       <Pressable testID={`combat-flank-${sd}`} disabled={!moveMode} onPress={() => pressZone(z)} style={[st.band, st.side, { width: cardW + 14 }, zoneStyle(z), lit('enemies'), lit('flank')]}>
-        {label('Flanco', false, live)}
+        {label('Flanco', false, live, true)}
         {pc ? renderUnit(pc, cardW, tag) : null}
         {enemiesFirst(us.filter(u => u !== pc)).map(u => renderUnit(u, cardW, undefined, z))}
       </Pressable>
@@ -611,8 +654,8 @@ export function Combat() {
     if (!ledgeUs.length) return null;
     const live = !!moveTo('ledge') && !moveTo('ledge')!.a.off;
     return (
-      <Pressable testID="combat-ledge" disabled={!moveMode} onPress={() => pressZone('ledge')} style={[st.band, st.bandLedge, inlineAt(ledgeUs.length, 'Cornisa', cardW, true) && st.bandInline, zoneStyle('ledge'), lit('enemies'), lit('ledge')]}>
-        {label('Cornisa', false, live, inlineAt(ledgeUs.length, 'Cornisa', cardW, true))}
+      <Pressable testID="combat-ledge" disabled={!moveMode} onPress={() => pressZone('ledge')} style={[st.band, zoneStyle('ledge'), lit('enemies'), lit('ledge')]}>
+        {label('Cornisa', false, live)}
         <View style={[st.row, { minHeight: cardW * 1.5 }]}>{ledgeNear.map(u => renderUnit(u, cardW, undefined, 'ledge'))}</View>
       </Pressable>
     );
@@ -642,28 +685,29 @@ export function Combat() {
     const name = row === 'front' ? 'Vanguardia' : 'Retaguardia';
     if (enemy && !us.length) return null;
     const live = !!z && !!moveTo(z) && !moveTo(z)!.a.off;
-    const text = enemy ? `${name}\nenemiga` : name;
-    const inline = inlineAt(us.length, text, cardW);
+    const text = enemy ? `${name} enemiga` : name;
     if (!us.length) {
       return (
         <Pressable testID={`combat-row-${row}`} disabled={!moveMode} onPress={() => pressZone(z)} accessibilityRole={live ? 'button' : undefined} accessibilityLabel={live ? moveTo(z!)!.a.label : `${name} vacía`}
           style={[st.band, st.emptyRow, zoneStyle(z), live && { height: EMPTY_ROW + 14 }]}>
+          <View style={[st.zoneRule, live && st.zoneRuleLive]} />
           <Text style={[st.emptyRowTxt, live && { color: C.goldHi }]}>{live ? `${moveTo(z!)!.a.label}` : `${name} vacía`}</Text>
+          <View style={[st.zoneRule, live && st.zoneRuleLive]} />
         </Pressable>
       );
     }
     return (
       <Pressable testID={`combat-zone-${side}-${row}`} disabled={!moveMode || enemy} onPress={() => pressZone(z)}
-        style={[st.band, enemy ? st.bandEnemy : st.bandParty, inline && st.bandInline, zoneStyle(z), lit(enemy ? 'enemies' : 'partyRows')]}>
-        {label(text, enemy, live, inline)}
+        style={[st.band, zoneStyle(z), lit(enemy ? 'enemies' : 'partyRows')]}>
+        {label(text, enemy, live)}
         <View style={[st.row, { minHeight: cardW * 1.5 }]}>{us.map(u => renderUnit(u, cardW, undefined, z))}</View>
       </Pressable>
     );
   };
 
   const renderRear = () => (
-    <View testID="combat-rear" style={[st.band, st.bandEnemy, inlineAt(rearUs.length, 'Espalda', cardW, true) && st.bandInline, lit('enemies')]}>
-      {label('Espalda', true, false, inlineAt(rearUs.length, 'Espalda', cardW, true))}
+    <View testID="combat-rear" style={[st.band, lit('enemies')]}>
+      {label('Espalda', true)}
       <View style={[st.row, { minHeight: cardW * 1.5 }]}>{rearUs.map(u => renderUnit(u, cardW))}</View>
     </View>
   );
@@ -677,7 +721,7 @@ export function Combat() {
   const menuItem = (labelTxt: string, icon: string, onPress: () => void, off?: boolean) => (
     <Pressable key={labelTxt} accessibilityRole="menuitem" accessibilityLabel={labelTxt} onPress={() => { setMenuOpen(false); onPress(); }} style={({ pressed }) => [st.menuItem, pressed && { backgroundColor: 'rgba(224,181,110,0.12)' }]}>
       <Icon path={icon} size={18} color={off ? C.textDim : C.goldHi} />
-      <Text style={[st.menuTxt, off && { color: C.textDim }]}>{labelTxt}</Text>
+      <Text style={[st.menuTxt, off && { color: C.textDim }]}>{sentence(labelTxt)}</Text>
     </Pressable>
   );
 
@@ -685,20 +729,12 @@ export function Combat() {
     <>
       {/* Cabecera compacta: asalto, retratos por iniciativa (el activo en dorado) y menú. */}
       <View style={[st.turns, lit('turns')]}>
-        <View style={st.roundBox}><Text style={st.roundSmall}>ASALTO</Text><Text style={st.roundNum}>{cb.round}</Text></View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ alignItems: 'center', gap: 5, paddingHorizontal: 4 }}>
+        <View style={st.roundBox}><Text style={st.roundSmall}>Asalto</Text><Text style={st.roundNum}>{cb.round}</Text></View>
+        <ScrollView ref={turnsRef} horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ alignItems: 'center', gap: 7, paddingHorizontal: 7 }}>
           {cb.order.map((k, i) => {
             const u = cb.units.find(x => x.key === k);
             if (!u) return null;
-            const now = i === cb.turn, past = i < cb.turn, down = !!u.dead || u.hp <= 0;
-            const sz = now ? 36 : 28;
-            return (
-              <Pressable key={k} onPress={() => setFlash(f => ({ key: k, n: (f?.n ?? 0) + 1 }))} accessibilityRole="button" accessibilityLabel={`Ver la carta de ${u.name}`} hitSlop={4}
-                style={[{ width: sz, height: sz, borderRadius: sz / 2, overflow: 'hidden', borderWidth: now ? 2.5 : 1.5, backgroundColor: '#000',
-                  borderColor: down ? '#555' : now ? C.goldHi : u.side === 'enemy' ? '#b5483a' : C.gold, opacity: down ? 0.35 : past ? 0.55 : 1 }, now && st.turnNow]}>
-                <FaceImage img={u.img} size={sz - (now ? 5 : 3)} />
-              </Pressable>
-            );
+            return <TurnFace key={k} u={u} now={i === cb.turn} past={i < cb.turn} onPress={() => setFlash(f => ({ key: k, n: (f?.n ?? 0) + 1 }))} />;
           })}
         </ScrollView>
         <Pressable testID="combat-menu" onPress={() => setMenuOpen(o => !o)} accessibilityRole="button" accessibilityLabel="Menú del combate" hitSlop={8} style={[st.menuBtn, lit('flee')]}>
@@ -718,14 +754,11 @@ export function Combat() {
               </View>
               {renderFlank('right')}
             </View>
-            {/* Pista discreta de las zonas especiales vacías: no ocupa alto. */}
-            {ledgeZone && !ledgeUs.length ? <Text pointerEvents="none" style={st.ledgeHint}>⌃ cornisa</Text> : null}
+            {/* Las zonas especiales vacías no se ven hasta pulsar Mover (segunda fase: sin pistas fijas). */}
             {SIDES.map(sd => renderGhost(`flank-${sd}`))}
             {ledgeZone ? renderGhost('ledge') : null}
           </View>
           <View style={st.divider} pointerEvents="none">
-            {!flankOf('left').length ? <Text style={[st.dividerTag, { left: 4 }]}>‹ flanco</Text> : null}
-            {!flankOf('right').length ? <Text style={[st.dividerTag, { right: 4 }]}>flanco ›</Text> : null}
             <View style={st.dividerLine} />
             <Icon path={mdiSwordCross} size={13} color={C.gold} />
             <View style={st.dividerLine} />
@@ -744,7 +777,7 @@ export function Combat() {
   const infoStrip = (
     <View testID="combat-info" style={st.info}>
       {logOpen ? (
-        <View style={st.logPanel}>
+        <View style={[st.logPanel, landscape && st.logPanelDown]}>
           <ScrollView ref={logRef} style={{ maxHeight: 190 }} nestedScrollEnabled onContentSizeChange={() => logRef.current?.scrollToEnd({ animated: false })}>
             {cb.log.slice(0, logN).map((l, i) => <Text key={i} style={[st.logLine, { color: lineColor(l.c) }]}>{l.t}</Text>)}
           </ScrollView>
@@ -761,7 +794,7 @@ export function Combat() {
           <Text accessibilityLiveRegion="polite" style={[st.who, me.side === 'enemy' && { color: '#e8957a' }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{cb.result ? '' : me.name}</Text>
         )}
         {prompt ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="CANCELAR ACCIÓN" onPress={close} hitSlop={8} style={st.cancel}><Text style={st.cancelTxt}>CANCELAR</Text></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="CANCELAR ACCIÓN" onPress={close} hitSlop={8} style={st.cancel}><Text style={st.cancelTxt}>Cancelar</Text></Pressable>
         ) : budget}
         <Pressable onPress={() => setHelp(true)} accessibilityRole="button" accessibilityLabel="Cómo funciona el combate" hitSlop={10} style={{ marginLeft: 6 }}>
           <Icon path={mdiInformationOutline} size={19} />
@@ -787,26 +820,33 @@ export function Combat() {
   return (
     <Bg src={IMG[cb.bg]} dim={0.45} full wash>
       <View style={{ flex: 1, flexDirection: landscape ? 'row' : 'column' }}>
-      <View testID="combat-field" ref={rootRef} collapsable={false} style={[{ flex: 1, minHeight: 0, overflow: 'visible', paddingTop: ins.top + 2, paddingHorizontal: 6 }, esc.on && { width: boardWidth, alignSelf: 'center' }]}>
+      <View testID="combat-field" ref={rootRef} collapsable={false} style={[{ flex: 1, minHeight: 0, overflow: 'visible', paddingTop: top + 2, paddingHorizontal: 6 }, esc.on && { width: boardWidth, alignSelf: 'center' }]}>
         {field}
-        {landscape || esc.on ? infoStrip : null}
+        {esc.on ? infoStrip : null}
         {shot ? <Projectile {...shot} t={fly} /> : null}
+        {toasts[0] && !(cb.result && endShown) ? (
+          <View pointerEvents="none" style={[st.toastBox, { top: top + GEAR_H + 8 }]}>
+            <ToastPill key={toasts[0].id} toast={toasts[0]} onDone={() => setToasts(q => q.slice(1))} />
+          </View>
+        ) : null}
         {tuto && !tip && !sel ? (
-          <View testID="combat-tutorial" style={[st.tuto, ['turns', 'enemies', 'flee', 'ledge', 'flank'].includes(tuto.target) ? { bottom: 6 } : { top: ins.top + GEAR_H + 8 }]}>
+          <View testID="combat-tutorial" style={[st.tuto, ['turns', 'enemies', 'flee', 'ledge', 'flank'].includes(tuto.target) ? { bottom: 6 } : { top: top + GEAR_H + 8 }]}>
             <Piel />
             <Text style={st.stripTitle}>{tuto.title}</Text>
             <Text style={st.stripTxt}>{tuto.text}</Text>
             <View style={st.stripBtns}>
-              <Pressable accessibilityRole="button" accessibilityLabel="Omitir tutorial" onPress={() => setAskSkip(true)} style={st.stripClose}><Text style={st.stripCloseTxt}>OMITIR TUTORIAL</Text></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="Omitir tutorial" onPress={() => setAskSkip(true)} style={st.stripClose}><Text style={st.stripCloseTxt}>Omitir tutorial</Text></Pressable>
               <Btn small primary label={tuto.basic && tuto.id !== BASIC[BASIC.length - 1].id ? 'Siguiente' : 'Entendido'} onPress={() => tutoNext()} style={{ flex: 1 }} />
             </View>
           </View>
         ) : null}
       </View>
       {landscape || esc.on ? null : <View style={{ paddingHorizontal: 6 }}>{infoStrip}</View>}
-      <View testID="combat-controls" style={[st.actions, esc.on && { alignSelf: 'center', borderWidth: 1, borderTopLeftRadius: 8, borderTopRightRadius: 8 }, { height: landscape ? height : esc.on ? 160 : 166 + ins.bottom, width: controlsWidth, flexGrow: 0, flexShrink: 0, paddingTop: landscape ? ins.top + 4 : 4, paddingBottom: ins.bottom + 4 }]}>
+      <View testID="combat-controls" style={[st.actions, esc.on && { alignSelf: 'center', borderWidth: 1, borderTopLeftRadius: 8, borderTopRightRadius: 8 }, { height: landscape ? height : esc.on ? 160 : 166 + ins.bottom, width: controlsWidth, flexGrow: 0, flexShrink: 0, paddingTop: landscape ? top + 4 : 4, paddingBottom: ins.bottom + 4 }]}>
         {/* El panel toma el cuero de la pestaña abierta: Atacar rojo, Habilidades azul, Objetos verde. */}
         <Piel tono={GROUP_TINT[activeGroup]} opacity={GROUP_TINT[activeGroup] ? 0.2 : 0.7} />
+        {/* Móvil apaisado: la franja del turno va arriba de la columna de botones y el campo gana alto para las cartas. */}
+        {landscape ? infoStrip : null}
         {auto ? (
           <Text style={st.wait}>{me.side === 'enemy' ? `${me.name} actúa…` : me.paralyzed ? `${me.name} está paralizado y no puede actuar…` : `${me.name} no puede actuar…`}</Text>
         ) : !cb.result ? (
@@ -824,14 +864,16 @@ export function Combat() {
                 );
               })}
             </View>
-            <ScrollView testID="combat-action-scroll" style={{ flex: 1 }} contentContainerStyle={[st.actionGrid, esc.on && { justifyContent: 'flex-start', columnGap: 4 }]} nestedScrollEnabled>
-              {grouped.map(a => { const t = advTag(a); return <Btn key={a.id} tint={GROUP_TINT[activeGroup]} small combatTone="child" icon={COST_ICON[a.cost]} badge={t.adv < 0 ? { text: 'DESVENTAJA', color: '#e0705f' } : t.adv > 0 ? { text: 'VENTAJA', color: '#7fcf8f' } : undefined} disabled={!ready} onInfo={() => choose(a, true)} onLongPress={() => choose(a, true)} primary={sel?.id === a.id || tip?.a?.id === a.id} label={a.label.toLocaleUpperCase('es-ES')} off={!!a.off} onPress={() => choose(a)} style={esc.on ? { ...st.gridBtn, width: Math.floor((controlsWidth - 28) / 3) } : st.gridBtn} />; })}
+            <Animated.View style={{ flex: 1, opacity: groupFade, transform: [{ translateY: groupFade.interpolate({ inputRange: [0, 1], outputRange: [4, 0] }) }] }}>
+            <ScrollView testID="combat-action-scroll" style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={[st.actionGrid, esc.on && { justifyContent: 'flex-start', columnGap: 4 }]} nestedScrollEnabled>
+              {grouped.map(a => { const t = advTag(a); return <Btn key={a.id} tint={GROUP_TINT[activeGroup]} small combatTone="child" icon={typeIcon(a)} corner={COST_ICON[a.cost]} badge={t.adv < 0 ? { text: 'Desventaja', color: '#e0705f' } : t.adv > 0 ? { text: 'Ventaja', color: '#7fcf8f' } : undefined} disabled={!ready} onInfo={() => choose(a, true)} onLongPress={() => choose(a, true)} primary={sel?.id === a.id || tip?.a?.id === a.id} label={a.label.toLocaleUpperCase('es-ES')} off={!!a.off} onPress={() => choose(a)} style={esc.on ? { ...st.gridBtn, width: Math.floor((controlsWidth - 28) / 3) } : st.gridBtn} />; })}
             </ScrollView>
+            </Animated.View>
             <View style={[st.fixedRow, lit('fixed')]}>
-              {dodgeAct ? <Btn small combatTone="child" tint="cobre" icon={COST_ICON[dodgeAct.cost]} disabled={!ready} onInfo={() => choose(dodgeAct, true)} onLongPress={() => choose(dodgeAct, true)} primary={tip?.a?.id === dodgeAct.id} label="ESQUIVAR" tight off={!!dodgeAct.off} onPress={() => choose(dodgeAct)} style={st.fixedBtn} /> : null}
+              {dodgeAct ? <Btn small combatTone="child" tint="neutro" icon={COST_ICON[dodgeAct.cost]} disabled={!ready} onInfo={() => choose(dodgeAct, true)} onLongPress={() => choose(dodgeAct, true)} primary={tip?.a?.id === dodgeAct.id} label="ESQUIVAR" tight off={!!dodgeAct.off} onPress={() => choose(dodgeAct)} style={st.fixedBtn} /> : null}
               <Btn small combatTone="child" tint="cobre" icon={COST_ICON.move} disabled={!ready} label="MOVER" tight off={!!moveOff} primary={moveMode} onInfo={() => explainMove()} onLongPress={() => explainMove()}
                 onPress={() => { if (moveOff) return explainMove(); if (moveMode) return close(); close(); setMoveMode(true); }} style={st.fixedBtn} />
-              <Btn small combatTone="child" label="TERMINAR TURNO" tight disabled={!ready} onPress={() => finishTurn()} style={{ ...st.fixedBtn, flex: esc.on ? 1 : 1.45, ...(tuto?.target === 'end' ? st.tutoLit : null) }} />
+              <Btn small combatTone="child" tint="oro" label="TERMINAR TURNO" tight disabled={!ready} onPress={() => finishTurn()} style={{ ...st.fixedBtn, flex: esc.on ? 1 : 1.45, ...(tuto?.target === 'end' ? st.tutoLit : null) }} />
             </View>
           </>
         ) : null}
@@ -862,8 +904,8 @@ export function Combat() {
               ))}
             </ScrollView>
             <View style={st.stripBtns}>
-              {tip.a && !tip.a.off && !auto ? <Btn small primary label="Usar" onPress={useTip} style={{ flex: 1 }} /> : null}
-              <Pressable accessibilityRole="button" accessibilityLabel="CANCELAR ACCIÓN" onPress={close} style={st.stripClose}><Text style={st.stripCloseTxt}>CERRAR</Text></Pressable>
+              {tip.a && !tip.a.off && !auto ? <Btn small combatTone="child" tint="oro" primary label="Usar" onPress={useTip} style={{ flex: 1, minHeight: 40 }} /> : null}
+              <Pressable accessibilityRole="button" accessibilityLabel="CANCELAR ACCIÓN" onPress={close} style={st.stripClose}><Text style={st.stripCloseTxt}>Cerrar</Text></Pressable>
             </View>
           </View>
         ) : null}
@@ -874,8 +916,8 @@ export function Combat() {
             <Text style={st.stripTitle}>INSPIRACIÓN HEROICA</Text>
             <Text style={st.stripTxt}>{`${me.name} ha fallado (${rerollAsk.total}). ¿Repites el dado? Te quedas con el nuevo resultado y la inspiración se gasta hasta la próxima aventura.`}</Text>
             <View style={st.stripBtns}>
-              <Btn small primary label="Repetir dado" onPress={() => reroll(true)} style={{ flex: 1 }} />
-              <Pressable accessibilityRole="button" accessibilityLabel="Conservar resultado" onPress={() => reroll(false)} style={st.stripClose}><Text style={st.stripCloseTxt}>CONSERVAR</Text></Pressable>
+              <Btn small combatTone="child" tint="oro" primary label="Repetir dado" onPress={() => reroll(true)} style={{ flex: 1, minHeight: 40 }} />
+              <Pressable accessibilityRole="button" accessibilityLabel="Conservar resultado" onPress={() => reroll(false)} style={st.stripClose}><Text style={st.stripCloseTxt}>Conservar</Text></Pressable>
             </View>
           </View>
         ) : null}
@@ -884,12 +926,16 @@ export function Combat() {
       {menuOpen ? (
         <View style={StyleSheet.absoluteFill}>
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setMenuOpen(false)} accessibilityRole="button" accessibilityLabel="Cerrar el menú" />
-          <View testID="combat-menu-panel" style={[st.menuPanel, { top: ins.top + GEAR_H + 4 }, esc.on && { right: Math.max(6, (width - boardWidth) / 2 + 6) }]}>
+          <View testID="combat-menu-panel" style={[st.menuPanel, { top: top + GEAR_H + 4 }, esc.on && { right: Math.max(6, (width - boardWidth) / 2 + 6) }]}>
             <Piel />
             {fleeAct ? menuItem('HUIR', mdiRun, tryFlee, !!fleeAct.off) : null}
             {menuItem('Registro del combate', mdiScriptTextOutline, () => setShowLog(true))}
             {menuItem('Cómo funciona el combate', mdiInformationOutline, () => setHelp(true))}
-            {Platform.OS === 'web' ? null : menuItem('Ajustes', mdiCogOutline, () => setOpts(true))}
+            {menuItem('Ajustes', mdiCogOutline, () => setOpts(true))}
+            {/* En la web, lo del menú ☰ (que se oculta en combate) también va aquí. */}
+            {Platform.OS === 'web' ? menuItem('Pantalla completa', mdiFullscreen, () => window.dispatchEvent(new Event('mazmorreo:pantalla'))) : null}
+            {Platform.OS === 'web' ? menuItem('Atajos de teclado', mdiKeyboardOutline, () => { setSel(undefined); setTip({ title: 'Atajos de teclado', text: '', parts: [{ t: 'Del 1 al 9 usan las acciones de la pestaña abierta, en el orden de los botones.' }, { t: 'Esc cancela la acción elegida.' }] }); }) : null}
+            {Platform.OS === 'web' ? menuItem('Volver al menú', mdiArrowLeft, () => window.dispatchEvent(new Event('mazmorreo:back'))) : null}
             {!auto && !cb.result && getDevOpt('ganar') ? menuItem('GANAR COMBATE', mdiTrophyOutline, devWin) : null}
           </View>
         </View>
@@ -953,6 +999,52 @@ export function Combat() {
           : <CardModal key={sheet.key} monster={sheet.mon} info={info(cb.units.find(u => u.key === sheet.key)!)} intent={intentOf(cb.units.find(u => u.key === sheet.key)!)} notes={behaviorOf(g, cb, cb.units.find(u => u.key === sheet.key)!)} others={others} onPick={pick} onClose={() => setSheet(undefined)} />;
       })() : null}
     </Bg>
+  );
+}
+
+/** Aviso breve: entra deslizándose, se queda un par de segundos y se desvanece. Con efectos reducidos, sin movimiento. */
+function ToastPill({ toast, onDone }: { toast: Toast; onDone: () => void }) {
+  const v = useRef(new Animated.Value(fxOn() ? 0 : 1)).current;
+  useEffect(() => {
+    const hold = Math.min(3200, 1600 + toast.t.length * 25);
+    if (!fxOn()) { const t = setTimeout(onDone, hold + 300); return () => clearTimeout(t); }
+    const a = Animated.sequence([
+      Animated.timing(v, { toValue: 1, duration: 220, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      Animated.delay(hold),
+      Animated.timing(v, { toValue: 2, duration: 260, easing: Easing.in(Easing.quad), useNativeDriver: true }),
+    ]);
+    a.start(({ finished }) => { if (finished) onDone(); });
+    return () => a.stop();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const look = TOAST_LOOK[toast.kind];
+  return (
+    <Animated.View accessibilityLiveRegion="polite" style={[st.toast, { borderColor: look.color, opacity: v.interpolate({ inputRange: [0, 1, 2], outputRange: [0, 1, 0] }), transform: [{ translateY: v.interpolate({ inputRange: [0, 1, 2], outputRange: [-10, 0, -6] }) }, { scale: v.interpolate({ inputRange: [0, 1, 2], outputRange: [0.96, 1, 0.98] }) }] }]}>
+      <Icon path={look.icon} size={15} color={look.color} />
+      <Text style={st.toastTxt} numberOfLines={2}>{toast.t}</Text>
+    </Animated.View>
+  );
+}
+
+/**
+ * Retrato de la barra de iniciativa. Quien juega crece con un halo dorado; los que ya han actuado se apagan y los caídos,
+ * más. El cambio de turno se anima (escala y opacidad) en vez de saltar.
+ */
+function TurnFace({ u, now, past, onPress }: { u: Unit; now: boolean; past: boolean; onPress: () => void }) {
+  const down = !!u.dead || u.hp <= 0;
+  const v = useRef(new Animated.Value(now ? 1 : 0)).current;
+  useEffect(() => {
+    if (!fxOn()) { v.setValue(now ? 1 : 0); return; }
+    Animated.spring(v, { toValue: now ? 1 : 0, friction: 7, tension: 120, useNativeDriver: true }).start();
+  }, [now]); // eslint-disable-line react-hooks/exhaustive-deps
+  const sz = 30;
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`Ver la carta de ${u.name}`} hitSlop={4}>
+      <Animated.View style={[{ width: sz, height: sz, borderRadius: sz / 2, overflow: 'hidden', borderWidth: now ? 2 : 1, backgroundColor: '#000',
+        borderColor: down ? '#555' : now ? UI.sem.active : u.side === 'enemy' ? 'rgba(224,134,111,0.75)' : UI.line.soft,
+        opacity: down ? 0.3 : past ? 0.45 : 1, transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1.15] }) }] }, now && st.turnNow]}>
+        <FaceImage img={u.img} size={sz - (now ? 4 : 2)} />
+      </Animated.View>
+    </Pressable>
   );
 }
 
@@ -1165,51 +1257,51 @@ function Projectile({ x, y, dx, dy, kind, color, t }: { x: number; y: number; dx
 }
 
 const st = StyleSheet.create({
-  turns: { height: GEAR_H, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: 'rgba(184,137,74,0.55)', borderRadius: 10, backgroundColor: 'rgba(8,6,4,0.62)', paddingHorizontal: 6 },
-  roundBox: { alignItems: 'center', marginRight: 2, minWidth: 40 },
-  roundSmall: { fontFamily: F.titleBold, color: C.textDim, fontSize: 8, letterSpacing: 1 },
-  roundNum: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 17, lineHeight: 19 },
-  turnNow: { shadowColor: C.goldHi, shadowOpacity: 0.9, shadowRadius: 6, shadowOffset: { width: 0, height: 0 }, elevation: 6 },
-  menuBtn: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: 8, borderWidth: 1, borderColor: 'rgba(184,137,74,0.5)', marginLeft: 4 },
-  menuPanel: { position: 'absolute', right: 6, width: 250, overflow: 'hidden', borderWidth: 1, borderColor: C.gold, borderRadius: 8, backgroundColor: '#17120d', paddingVertical: 4, zIndex: 30, elevation: 12 },
+  toastBox: { position: 'absolute', left: 12, right: 12, alignItems: 'center', zIndex: 12 },
+  toast: { flexDirection: 'row', alignItems: 'center', gap: 7, maxWidth: 360, paddingVertical: 6, paddingHorizontal: 12, borderRadius: UI.radius.pill, borderWidth: 1, backgroundColor: 'rgba(12,9,6,0.92)', shadowColor: '#000', shadowOpacity: 0.6, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 8 },
+  toastTxt: { flexShrink: 1, fontFamily: F.rulesBold, color: UI.ink.hi, fontSize: 12.5, lineHeight: 16 },
+  turns: { height: GEAR_H, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: UI.line.hair, borderRadius: UI.radius.lg, backgroundColor: UI.surface.glass, paddingHorizontal: 4 },
+  roundBox: { alignItems: 'center', justifyContent: 'center', marginRight: 2, minWidth: 38, paddingRight: 4, borderRightWidth: 1, borderColor: UI.line.hair },
+  roundSmall: { fontFamily: F.rules, color: UI.ink.mid, fontSize: 9, lineHeight: 11 },
+  roundNum: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 16, lineHeight: 18 },
+  turnNow: { shadowColor: UI.sem.active, shadowOpacity: 0.85, shadowRadius: 7, shadowOffset: { width: 0, height: 0 }, elevation: 6 },
+  menuBtn: { width: 34, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: UI.radius.md, borderWidth: 1, borderColor: UI.line.soft, marginLeft: 4 },
+  menuPanel: { position: 'absolute', right: 6, width: 256, overflow: 'hidden', borderWidth: 1, borderColor: UI.line.soft, borderRadius: UI.radius.lg, backgroundColor: UI.surface.raised, paddingVertical: 4, zIndex: 30, elevation: 12, shadowColor: '#000', shadowOpacity: 0.6, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } },
   menuItem: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingHorizontal: 12 },
-  menuTxt: { fontFamily: F.titleBold, color: C.text, fontSize: 13, letterSpacing: 0.5 },
-  // Zonas del campo: velos muy suaves, rojizo arriba y neutro abajo, con un rótulo horizontal pequeño.
-  band: { borderRadius: 8, paddingTop: LABEL_H, paddingBottom: 3, marginVertical: 2, borderWidth: 1, borderColor: 'transparent' },
-  bandInline: { paddingTop: 3 },
-  inlineLabelBox: { position: 'absolute', left: 0, top: 0, bottom: 0, justifyContent: 'center' },
-  zoneLabelInline: { position: 'relative', top: 0, lineHeight: 12 },
-  bandEnemy: { backgroundColor: 'rgba(60,10,5,0.22)' },
-  bandParty: { backgroundColor: 'rgba(10,14,8,0.22)' },
-  side: { alignItems: 'center', marginHorizontal: 2, backgroundColor: 'rgba(30,22,10,0.3)', gap: 4 },
-  zoneLabel: { position: 'absolute', top: 1, left: 8, fontFamily: F.titleBold, color: 'rgba(232,220,200,0.62)', fontSize: 8.5, letterSpacing: 1.5, textTransform: 'uppercase' },
-  zoneLabelEnemy: { color: 'rgba(232,149,122,0.7)' },
+  menuTxt: { fontFamily: F.rulesBold, color: UI.ink.hi, fontSize: 14 },
+  // Zonas del campo: sin paneles; un rótulo pequeño centrado entre dos líneas finas, y la zona se ilumina al mover.
+  band: { borderRadius: UI.radius.lg, paddingTop: LABEL_H, paddingBottom: 2, marginVertical: 1, borderWidth: 1, borderColor: 'transparent' },
+  side: { alignItems: 'center', marginHorizontal: 2, gap: 4 },
+  zoneLabelRow: { position: 'absolute', top: 0, left: 0, right: 0, height: LABEL_H, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  zoneRule: { width: 22, height: StyleSheet.hairlineWidth, backgroundColor: UI.line.soft },
+  zoneRuleEnemy: { backgroundColor: 'rgba(224,134,111,0.4)' },
+  zoneRuleLive: { backgroundColor: C.goldHi, width: 30 },
+  zoneLabel: { fontFamily: F.textBold, color: 'rgba(232,220,200,0.72)', fontSize: 11.5, lineHeight: LABEL_H, letterSpacing: 0.3 },
+  zoneLabelEnemy: { color: 'rgba(232,149,122,0.82)' },
   zoneLabelLive: { color: C.goldHi },
-  zoneLive: { borderColor: C.goldHi, backgroundColor: 'rgba(120,88,40,0.32)', shadowColor: C.goldHi, shadowOpacity: 0.6, shadowRadius: 8, shadowOffset: { width: 0, height: 0 } },
+  zoneLive: { borderColor: 'rgba(241,201,122,0.75)', backgroundColor: 'rgba(120,88,40,0.22)', shadowColor: C.goldHi, shadowOpacity: 0.45, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } },
   zoneOff: { opacity: 0.45 },
-  bandLedge: { backgroundColor: 'rgba(30,22,10,0.3)' },
-  ledgeHint: { position: 'absolute', top: 1, right: 8, fontFamily: F.titleBold, color: 'rgba(224,181,110,0.55)', fontSize: 8.5, letterSpacing: 1, textTransform: 'uppercase' },
-  ghost: { position: 'absolute', top: 0, bottom: 0, zIndex: 8, alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 4, borderRadius: 8, borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.goldHi, backgroundColor: 'rgba(40,28,12,0.86)' },
+  ghost: { position: 'absolute', top: 0, bottom: 0, zIndex: 8, alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 4, borderRadius: UI.radius.lg, borderWidth: 1, borderStyle: 'dashed', borderColor: C.goldHi, backgroundColor: 'rgba(30,22,12,0.88)' },
   ghostOff: { borderColor: C.border, opacity: 0.7 },
-  ghostTxt: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 12, letterSpacing: 1, textTransform: 'uppercase' },
+  ghostTxt: { fontFamily: F.textBold, color: C.goldHi, fontSize: 14 },
   ghostSub: { fontFamily: F.rules, color: C.text, fontSize: 10, textAlign: 'center' },
   divider: { height: DIVIDER, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 54 },
-  dividerLine: { flex: 1, height: 1, backgroundColor: 'rgba(184,137,74,0.45)' },
-  dividerTag: { position: 'absolute', fontFamily: F.titleBold, color: 'rgba(224,181,110,0.55)', fontSize: 8.5, letterSpacing: 1, textTransform: 'uppercase' },
+  dividerLine: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: UI.line.soft },
   // Sombra suave bajo cada carta: se separan del fondo sin marcos de más.
-  cardWrap: { marginHorizontal: 3, borderRadius: 8, shadowColor: '#000', shadowOpacity: 0.7, shadowRadius: 7, shadowOffset: { width: 0, height: 3 } },
+  cardWrap: { marginHorizontal: 3, borderRadius: 8, shadowColor: '#000', shadowOpacity: 0.75, shadowRadius: 9, shadowOffset: { width: 0, height: 4 } },
   // Franja del turno: quién juega y lo que le queda, el objetivo y lo último que ha pasado.
-  info: { backgroundColor: 'rgba(8,6,4,0.72)', borderRadius: 8, borderWidth: 1, borderColor: 'rgba(184,137,74,0.4)', paddingHorizontal: 8, paddingVertical: 3, marginVertical: 3 },
+  info: { backgroundColor: UI.surface.glass, borderRadius: UI.radius.lg, borderWidth: 1, borderColor: UI.line.hair, paddingHorizontal: 8, paddingVertical: 3, marginVertical: 3 },
   infoRow: { flexDirection: 'row', alignItems: 'center', minHeight: 26 },
-  who: { flex: 1, fontFamily: F.titleBold, color: C.goldHi, fontSize: 14 },
-  budgetUsed: { opacity: 0.4 },
-  cancel: { minHeight: 28, paddingHorizontal: 10, justifyContent: 'center', borderWidth: 1, borderColor: C.gold, borderRadius: 6, backgroundColor: 'rgba(75,55,32,0.7)' },
-  cancelTxt: { fontFamily: F.titleBold, fontSize: 11, color: C.text },
-  lastRow: { flexDirection: 'row', alignItems: 'center', minHeight: 22, borderTopWidth: 1, borderColor: 'rgba(255,255,255,0.07)' },
+  who: { flex: 1, fontFamily: F.titleBold, color: C.goldHi, fontSize: 14.5 },
+  budgetUsed: { opacity: 0.38 },
+  cancel: { minHeight: 28, paddingHorizontal: 10, justifyContent: 'center', borderWidth: 1, borderColor: UI.line.soft, borderRadius: UI.radius.md, backgroundColor: 'rgba(75,55,32,0.6)' },
+  cancelTxt: { fontFamily: F.rulesBold, fontSize: 12, color: UI.ink.hi },
+  lastRow: { flexDirection: 'row', alignItems: 'center', minHeight: 22, borderTopWidth: StyleSheet.hairlineWidth, borderColor: UI.line.hair },
   lastTxt: { flex: 1, fontFamily: F.rules, fontSize: 12.5 },
-  logPanel: { position: 'absolute', left: -1, right: -1, bottom: '100%', marginBottom: 2, backgroundColor: 'rgba(10,8,6,0.96)', borderWidth: 1, borderColor: C.gold, borderRadius: 8, padding: 8, zIndex: 15 },
-  logFull: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 34, marginTop: 4, borderTopWidth: 1, borderColor: C.border },
-  logFullTxt: { fontFamily: F.titleBold, color: C.text, fontSize: 11 },
+  logPanel: { position: 'absolute', left: -1, right: -1, bottom: '100%', marginBottom: 2, backgroundColor: 'rgba(10,8,6,0.96)', borderWidth: 1, borderColor: UI.line.soft, borderRadius: UI.radius.lg, padding: 8, zIndex: 15 },
+  logPanelDown: { bottom: undefined, top: '100%', marginBottom: 0, marginTop: 2 },
+  logFull: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 34, marginTop: 4, borderTopWidth: StyleSheet.hairlineWidth, borderColor: UI.line.soft },
+  logFullTxt: { fontFamily: F.rulesBold, color: UI.ink.hi, fontSize: 12.5 },
   helpBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.8)', paddingHorizontal: 16 },
   helpPanel: { flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center',  backgroundColor: C.panel, borderColor: C.gold, borderWidth: 1, borderRadius: 8, padding: 14 },
   helpSub: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 17, marginTop: 6, marginBottom: 8, borderBottomWidth: 1, borderColor: C.border, paddingBottom: 2 },
@@ -1234,31 +1326,32 @@ const st = StyleSheet.create({
   initVal: { fontFamily: F.text, color: C.textDim, fontSize: 16 },
   btn: { width: '31.5%' },
   // Botones fijos en una sola fila (el autor 2026-11-20).
-  fixedRow: { flexDirection: 'row', justifyContent: 'center', paddingHorizontal: 2, marginTop: 2, gap: 2 },
+  fixedRow: { flexDirection: 'row', justifyContent: 'center', paddingHorizontal: 2, marginTop: 3, gap: 4 },
   fixedBtn: { flex: 1, flexBasis: 0, minWidth: 0, marginHorizontal: 0, marginVertical: 0 },
   devText: { fontFamily: F.titleBold, fontSize: 11, color: C.textDim },
   row: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center' },
-  emptyRow: { height: EMPTY_ROW, paddingTop: 0, alignItems: 'center', justifyContent: 'center', borderStyle: 'dashed', borderColor: 'rgba(184,137,74,0.25)' },
-  emptyRowTxt: { fontFamily: F.titleBold, color: C.textDim, fontSize: 9.5, letterSpacing: 1.5, textTransform: 'uppercase' },
+  emptyRow: { height: EMPTY_ROW, paddingTop: 0, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center' },
+  emptyRowTxt: { fontFamily: F.text, color: UI.ink.low, fontSize: 11.5 },
   confirmBg: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.75)', alignItems: 'center', justifyContent: 'center' },
   // Tutorial: lo que se explica brilla en dorado y el bocadillo flota sobre el campo.
   tutoLit: { borderWidth: 2, borderColor: C.goldHi, borderRadius: 8, shadowColor: C.goldHi, shadowOpacity: 0.9, shadowRadius: 10, shadowOffset: { width: 0, height: 0 }, elevation: 8 },
   tuto: { position: 'absolute', left: 10, right: 10, zIndex: 20, backgroundColor: '#1b140d', overflow: 'hidden', borderWidth: 2, borderColor: C.goldHi, borderRadius: 10, padding: 10 },
-  budget: { flexDirection: 'row', alignItems: 'center', columnGap: 9, marginHorizontal: 4, minHeight: 28 },
-  budgetItem: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  budgetTxt: { fontFamily: F.rulesBold, color: C.text, fontSize: 12, lineHeight: 14 },
-  actionGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 4, paddingHorizontal: 2, paddingVertical: 2 },
+  budget: { flexDirection: 'row', alignItems: 'center', columnGap: 4, marginHorizontal: 4, minHeight: 28 },
+  budgetItem: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 5, height: 20, borderRadius: UI.radius.pill, borderWidth: 1, borderColor: UI.line.soft, backgroundColor: 'rgba(224,181,110,0.08)' },
+  budgetTxt: { fontFamily: F.rulesBold, color: UI.ink.hi, fontSize: 11, lineHeight: 14 },
+  budgetTxtUsed: { color: UI.ink.low, textDecorationLine: 'line-through' },
+  actionGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 5, paddingHorizontal: 2, paddingVertical: 3 },
   gridBtn: { width: '49.4%', flexGrow: 0, flexShrink: 0, minWidth: 0, marginHorizontal: 0, marginVertical: 0 },
   goal: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 20 },
   goalTxt: { flex: 1, fontFamily: F.textBold, color: C.goldHi, fontSize: 13, lineHeight: 16 },
   goalIntro: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#000a', borderColor: C.gold, borderWidth: 1, borderRadius: 6, padding: 8 },
   goalIntroTxt: { flex: 1, fontFamily: F.textBold, color: C.goldHi, fontSize: 15, lineHeight: 19 },
   logLine: { fontFamily: F.rules, color: C.text, fontSize: 12.5, lineHeight: 17 },
-  actions: { backgroundColor: 'rgba(10,9,7,0.92)', overflow: 'hidden', paddingTop: 6, paddingHorizontal: 6, borderTopWidth: 1, borderColor: C.border },
+  actions: { backgroundColor: 'rgba(10,9,7,0.94)', overflow: 'hidden', paddingTop: 6, paddingHorizontal: 6, borderTopWidth: 1, borderColor: UI.line.hair },
   btns: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
   actionFamily: { borderWidth: 1, borderColor: '#6e5431', borderRadius: 3, padding: 2, marginBottom: 2 },
   // Atacar, Habilidades y Objetos en una sola fila; sin objetos, las otras dos se reparten la fila (el autor 2026-11-13).
-  categoryRow: { flexDirection: 'row', justifyContent: 'center', gap: 4, marginBottom: 2 },
+  categoryRow: { flexDirection: 'row', justifyContent: 'center', gap: 4, marginBottom: 3 },
   categoryOrnate: { flex: 1, flexBasis: 0, minWidth: 0, marginHorizontal: 0, marginVertical: 0 },
   scrollerRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 0, borderTopWidth: 1, borderColor: '#5f4a2d', paddingTop: 2 },
   arrowSlot: { width: 20, alignItems: 'center', justifyContent: 'center' },
@@ -1270,8 +1363,8 @@ const st = StyleSheet.create({
   actionScroller: { maxHeight: 48, flex: 1 },
   actionChoices: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 2 },
   wait: { fontFamily: F.italic, color: C.textDim, fontSize: 16, textAlign: 'center', paddingVertical: 14 },
-  strip: { position: 'absolute', left: 6, right: 6, backgroundColor: 'rgba(18,15,12,0.98)', overflow: 'hidden', borderColor: C.gold, borderWidth: 1, borderRadius: 6, padding: 10 },
-  stripTitle: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 20 },
+  strip: { position: 'absolute', left: 6, right: 6, backgroundColor: 'rgba(18,15,12,0.98)', overflow: 'hidden', borderColor: UI.line.soft, borderWidth: 1, borderRadius: UI.radius.lg, padding: 10 },
+  stripTitle: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 18 },
   stripImg: { width: 40, height: 40 },
   blink: { position: 'absolute', left: -3, right: -3, top: -3, bottom: -3, borderRadius: 10, borderWidth: 3, borderColor: C.goldHi, zIndex: 3 },
   blinkActive: { left: -7, right: -7, top: -7, bottom: -7, borderRadius: 12, borderColor: '#ffffff', zIndex: 6 },
@@ -1286,8 +1379,8 @@ const st = StyleSheet.create({
   stripAsk: { fontFamily: F.italic, color: C.goldHi, fontSize: 15, marginTop: 4 },
   stripOff: { fontFamily: F.rulesBold, color: '#e8796b', fontSize: 13.5, marginTop: 4 },
   stripBtns: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 6, marginTop: 6 },
-  stripClose: { minHeight: 40, paddingHorizontal: 14, justifyContent: 'center', borderWidth: 1, borderColor: C.border, borderRadius: 6 },
-  stripCloseTxt: { fontFamily: F.titleBold, color: C.text, fontSize: 13 },
+  stripClose: { minHeight: 40, paddingHorizontal: 14, justifyContent: 'center', borderWidth: 1, borderColor: UI.line.soft, borderRadius: UI.radius.md },
+  stripCloseTxt: { fontFamily: F.rulesBold, color: UI.ink.hi, fontSize: 13 },
   bannerWrap: { position: 'absolute', left: 0, right: 0, top: '38%', height: 74, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   bannerBand: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.72)', borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.gold },
   endTxt: { fontFamily: F.titleBold, color: '#fff', fontSize: 26, textAlign: 'center', textShadowColor: '#000', textShadowRadius: 8 },
