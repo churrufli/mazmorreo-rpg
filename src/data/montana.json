@@ -3213,7 +3213,7 @@
         {
           "id": "m3_x01",
           "type": "palanca",
-          "at": "0,5",
+          "at": "-4,23",
           "name": "Palanca del contrapeso",
           "use": [
             {
@@ -3237,7 +3237,7 @@
         {
           "id": "m3_x02",
           "type": "verja",
-          "at": "-2,13",
+          "at": "-1,13",
           "name": "Verja de las válvulas",
           "texts": {
             "cerrada": "Una verja de hierro cierra el paso. No tiene cerradura: la mueve algún mecanismo de la fortaleza.",
