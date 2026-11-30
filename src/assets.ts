@@ -497,6 +497,7 @@ export const IMG = {
   plano_m4: require('../assets/img/plano_m4.webp'),
   plano_s1: require('../assets/img/plano_s1.webp'),
   plano_s2: require('../assets/img/plano_s2.webp'),
+  plano_s3: require('../assets/img/plano_s3.webp'),
   plano_z1: require('../assets/img/plano_z1.webp'),
   plano_z2: require('../assets/img/plano_z2.webp'),
   plano_z3: require('../assets/img/plano_z3.webp'),
