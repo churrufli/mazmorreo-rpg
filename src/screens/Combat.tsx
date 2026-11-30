@@ -477,7 +477,7 @@ export function Combat() {
     if (!us.length) {
       return (
         <Pressable testID={`combat-${kind}-move`} disabled={!live || !ready} onPress={() => a && go(a)} onLongPress={() => a && choose(a, true)} accessibilityRole="button"
-          accessibilityLabel={live ? a!.label : `${name} vacía`} style={[st.rowBand, st.zoneStrip, live && st.zoneStripLive, lit('enemies')]}>
+          accessibilityLabel={live ? a!.label : `${name} vacía`} style={[st.rowBand, st.zoneStrip, live && st.zoneStripLive, lit('enemies'), lit(kind)]}>
           {live ? <Icon path={COST_ICON.move} size={12} color={C.goldHi} /> : null}
           <View pointerEvents="none" style={st.zoneStripLabelBox}><Text numberOfLines={1} style={[st.rowLabel, st.zoneStripLabel, !live && { color: C.textDim }]}>{name}</Text></View>
         </Pressable>
@@ -489,7 +489,7 @@ export function Combat() {
     const btn = flank ? (me.flank ? 'VOLVER' : 'IR AL FLANCO') : me.ledge ? 'BAJAR' : 'TREPAR';
     // Zona propia, como una fila más: sin marco, con su nombre en vertical y cartas del mismo tamaño que las demás (el autor 2026-11-27).
     return (
-      <View testID={`combat-${kind}`} style={[st.rowBand, st.flank, { width: cardW + 26 }, lit('enemies')]}>
+      <View testID={`combat-${kind}`} style={[st.rowBand, st.flank, { width: cardW + 26 }, lit('enemies'), lit(kind)]}>
         <View pointerEvents="none" style={[st.rowLabelBox, { width: cardW * 1.5, left: 7 - cardW * 0.75, top: cardW * 0.75 - 6 }]}><Text numberOfLines={1} style={st.rowLabel}>{name}</Text></View>
         {flank && pieceU ? renderUnit(pieceU, cardW, tag) : null}
         {near.length ? <View style={st.flankNear}>{near.map(u => renderUnit(u, cardW))}</View> : null}
@@ -608,7 +608,7 @@ export function Combat() {
         </ScrollView>
         {shot ? <Projectile {...shot} t={fly} /> : null}
         {tuto && !tip && !sel ? (
-          <View testID="combat-tutorial" style={[st.tuto, ['turns', 'enemies', 'goal', 'flee', 'budget'].includes(tuto.target) ? { bottom: 6 } : { top: ins.top + GEAR_H + 8 }]}>
+          <View testID="combat-tutorial" style={[st.tuto, ['turns', 'enemies', 'goal', 'flee', 'budget', 'ledge', 'flank'].includes(tuto.target) ? { bottom: 6 } : { top: ins.top + GEAR_H + 8 }]}>
             <Piel />
             <Text style={st.stripTitle}>{tuto.title}</Text>
             <Text style={st.stripTxt}>{tuto.text}</Text>

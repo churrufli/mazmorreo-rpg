@@ -41,4 +41,22 @@ describe('tutorial del campo de batalla', () => {
     const seen = new Set(BASIC.map(s => tutoKey(s.id)));
     expect(tutoStep(g, cb, me, k => seen.has(k))?.id).toBe('filas');
   });
+
+  it('después de las filas explica la cornisa y el flanco, con lo que se gana y lo que se pierde', () => {
+    const { g, cb, me } = setup(['tiko']);
+    const seen = new Set([...BASIC.map(s => tutoKey(s.id)), tutoKey('filas')]);
+    const ledge = tutoStep(g, cb, me, k => seen.has(k))!;
+    expect(ledge.target).toBe('ledge');
+    expect(ledge.text).toMatch(/A favor.*En contra/);
+    seen.add(tutoKey(ledge.id));
+    const flank = tutoStep(g, cb, me, k => seen.has(k))!;
+    expect(flank.target).toBe('flank');
+    expect(flank.text).toMatch(/A favor.*En contra/);
+    seen.add(tutoKey(flank.id));
+    expect(['objetivo', 'vida', undefined]).toContain(tutoStep(g, cb, me, k => seen.has(k))?.id);
+    // En una sala angosta no hay cornisa: se salta.
+    cb.terrain = 'narrow';
+    seen.delete(tutoKey('flanco'));
+    expect(tutoStep(g, cb, me, k => seen.has(k))?.id).toBe('flanco');
+  });
 });
