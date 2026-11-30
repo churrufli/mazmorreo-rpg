@@ -14,7 +14,7 @@ import { SvgFaceImage } from '../ui/FaceImage';
 import { Escena } from '../ui/Escena';
 import { firstFoe, sceneById, sceneSpent } from '../engine/escenas';
 import { dying, medic } from '../engine/muerte';
-import { townRest, rereadAt, sceneOn, sceneFight, wonCell, itemOutside, FLOOR_PROPS, OVER_PROPS, bossEncounter, contentById, npcSpots, pendingAllies, zoneProgress, objective, Hex, KEY_ITEM, atTownRest, blockedCells, bridgedWater, keyCell, cellMap, dropKey, hkey, passable, disarmBonus, plan, previousZone, visibleCells, zoneArt, zoneById } from '../engine/dungeon';
+import { neighbors, townRest, rereadAt, sceneOn, sceneFight, wonCell, itemOutside, FLOOR_PROPS, OVER_PROPS, bossEncounter, contentById, npcSpots, pendingAllies, zoneProgress, objective, Hex, KEY_ITEM, atTownRest, blockedCells, bridgedWater, keyCell, cellMap, dropKey, hkey, passable, disarmBonus, plan, previousZone, visibleCells, zoneArt, zoneById } from '../engine/dungeon';
 import { ADVS, TOWNS, advOf } from '../engine/aventuras';
 import { CLASSES, ITEMS, SKILLS } from '../data/srd';
 import { STUDY_DC, sneakDc, studyWho } from '../engine/sorpresa';
@@ -136,6 +136,10 @@ const Ground = memo(function Ground({ zone, box, art, vis, pass, blocked, rooms,
   for (const k of vis) if (!floor(k)) walls.push(k);
   const pintado = art.plano;
   const inPlan = new Set(zp.cells.map(([q, r]) => hkey([q, r])));
+  // Las casillas del plano junto a lo visible también entran en el recorte (oscurecidas por la niebla): si no,
+  // el margen de los muros de fuera deja un pico negro sobre el suelo aún no visto (el autor 2026-11-30).
+  const clipCells = new Set(vis);
+  if (pintado) for (const k of vis) for (const n of neighbors(k.split(',').map(Number) as Hex)) if (inPlan.has(hkey(n))) clipCells.add(hkey(n));
   const outline = wallOutline(zp.cells.filter(([q, r]) => vis.has(hkey([q, r])) && floor(hkey([q, r]))).map(([q, r]) => [q, r] as Hex), new Set(walls));
   return (
     <Svg width={box.w} height={box.h}>
@@ -147,7 +151,7 @@ const Ground = memo(function Ground({ zone, box, art, vis, pass, blocked, rooms,
                 <SvgImage href={IMG[art.wall]} width={128} height={128} />
               </Pattern>
               {/* Lo de fuera del plano se recorta con más margen para no comerse el grosor de los muros pintados (el autor 2026-11-30). */}
-              {pintado ? <ClipPath id="vista">{[...vis].map(k => { const [x, y] = center(...(k.split(',').map(Number) as Hex)); return <Polygon key={k} points={hexPts(X(x), Y(y), inPlan.has(k) ? S + 0.5 : S * 1.8)} />; })}</ClipPath> : null}
+              {pintado ? <ClipPath id="vista">{[...clipCells].map(k => { const [x, y] = center(...(k.split(',').map(Number) as Hex)); return <Polygon key={k} points={hexPts(X(x), Y(y), inPlan.has(k) ? S + 0.5 : S * 1.8)} />; })}</ClipPath> : null}
               {/* Niebla de la zona pintada (el autor 2026-11-30): luz difuminada alrededor de lo pisado; lo que solo se ve queda en penumbra. */}
               {pintado ? <RadialGradient id="luz"><Stop offset="0" stopColor="#fff" stopOpacity={1} /><Stop offset="0.6" stopColor="#fff" stopOpacity={1} /><Stop offset="1" stopColor="#fff" stopOpacity={0} /></RadialGradient> : null}
               {pintado ? (
