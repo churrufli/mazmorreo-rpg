@@ -36,10 +36,10 @@ test('todos los enemigos tienen casillas exclusivas, transitables y sin objetos 
 
 test('la pasarela cruza el agua sin bloquear el paso a la escena', () => {
   const g = game(); enterZone(g, 'z4');
-  const water = plan('z4').marks.find(m => m.id === 'water' && m.q === 4 && m.r === -2)!;
+  const water = plan('z4').marks.find(m => m.id === 'water' && m.q === 13 && m.r === 3)!;
   expect(bridgedWater('z4', water)).toBe(true);
-  expect(passable(g, 'z4').has('4,-2')).toBe(true);
-  expect(passable(g, 'z4').has('7,-4')).toBe(true);
+  expect(passable(g, 'z4').has('13,3')).toBe(true);
+  expect(passable(g, 'z4').has('15,3')).toBe(true);
 });
 
 test('el lazo concede su beneficio desactivando la trampa sin crear botín', () => {

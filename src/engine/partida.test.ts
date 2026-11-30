@@ -158,7 +158,8 @@ function play(cls: ClassId, sp: SpeciesId, seed?: number, start = 'z1', xp = 0, 
     const bump = BUMP.on ? bumpable(g) : new Set<string>();
     // Cada estado del elemento se intenta una vez (una puerta desbloqueada aún hay que empujarla).
     const bk = (k: string) => `${g.zone}:${k}:${elemState(g, elemAt(g.zone, k)!)}`;
-    targets.push(...[...bump].filter(k => vis.has(k) && !knocked.has(bk(k))));
+    // Como haría un jugador, a igual distancia prueba antes lo que cierra el paso.
+    targets.unshift(...[...bump].filter(k => vis.has(k) && !knocked.has(bk(k))));
     // Con la llave de la zona en la mochila, vuelve a la salida cerrada.
     const key = g.party.some(c => c.items.some(i => KEYS.includes(i.id)));
     if (key) targets.push(...plan(g.zone).marks.filter(m => m.kind === 'exit').map(m => `${m.q},${m.r}`));
@@ -166,7 +167,8 @@ function play(cls: ClassId, sp: SpeciesId, seed?: number, start = 'z1', xp = 0, 
     let best: ReturnType<typeof findPath> = null;
     for (const k of targets) {
       const p = findPath(g, k.split(',').map(Number) as [number, number]);
-      if (p && (!best || p.length < best.length)) best = p;
+      // Ya en la salida (avisó de un aliado sin encontrar): sigue explorando en vez de quedarse quieto.
+      if (p && p.length && (!best || p.length < best.length)) best = p;
     }
     if (!best) throw new Error(`atascado en ${g.zone} ${hkey(g.pos)} items=${g.party.map(c => c.name + ':' + c.items.map(i => i.id).join('/')).join(' ')} bench=${(g.bench ?? []).map(c => c.name + ':' + c.items.map(i => i.id).join('/')).join(' ')} drops=${JSON.stringify(g.drops)} done=${g.done.filter(d => /key|open/.test(d)).join(',')} tras ${log.join(' ')}`);
     for (const h of best) {

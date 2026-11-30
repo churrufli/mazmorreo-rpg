@@ -120,7 +120,7 @@ export const NOVEDADES: { version: string; items: string[] }[] = [
     'La victoria enseña los objetos ganados con su dibujo y una barra de PX hasta el siguiente nivel. En el pueblo se ve cuánto lleva cada mochila.',
     'Cuero más sobrio: el fondo oscuro mucho más apagado, y casi negro alrededor del mapa, marcos dorados más finos y los botones generales de un solo color. Los botones que llevan a un lugar o hablan de un personaje lo enseñan dentro, a la izquierda.',
     'La mina de Hondaroca, pintada entera: el mapa de la primera zona es ahora una ilustración con sus salas redibujadas. Si teníais una partida guardada dentro, el grupo vuelve a la entrada de la zona con las salas ya vistas.',
-    'Las ruinas enanas, pintadas enteras: la segunda zona de Hondaroca también tiene su ilustración y sus salas redibujadas, con el mismo arreglo para las partidas guardadas dentro.',
+    'Las ruinas, la cripta y el monasterio, pintados enteros: las demás zonas de Hondaroca también tienen su ilustración y sus salas redibujadas, con el mismo arreglo para las partidas guardadas dentro. El Corazón Hueco y la montaña enteros, y la tumba falsa, la superior y las salas del sacrificio, también.',
   ] },
   { version: 'v0.148', items: [
     'Los finales de Hondaroca y de El Corazón Hueco vuelven a ser largos, y el texto del final se puede desplazar con el botón siempre a la vista.',

@@ -119,7 +119,12 @@ describe('obstáculos cerrados no se cruzan', () => {
       const m = plan('b4').marks.find((x: { id: string }) => x.id === id)!;
       expect(findPath(g, [m.q, m.r])).not.toBeNull();
     }
+    // La linde con sus obstáculos cerrados: la salida sigue a vuestro alcance.
     g.zone = 'b1';
-    expect([...closedDoors(g).values()]).not.toContain('b1_o02');
+    g.pos = plan('b1').start;
+    g.visited = plan('b1').cells.map(([q, r]: number[]) => `${q},${r}`);
+    expect(closedDoors(g).size).toBeGreaterThan(0);
+    const exit = plan('b1').marks.find((x: { kind: string }) => x.kind === 'exit')!;
+    expect(findPath(g, [exit.q, exit.r])).not.toBeNull();
   });
 });

@@ -241,7 +241,7 @@ describe('guardado y partidas antiguas', () => {
     // Y en otra zona guardada (la fortaleza recorrida hasta la cámara de las válvulas).
     const h = enterAt('z1');
     delete (h as any).elems;
-    h.saved = { m3: { visited: ['-9,6'], pos: [-9, 6], prev: [-9, 6] } };
+    h.saved = { m3: { visited: ['-4,14'], pos: [-4, 14], prev: [-4, 14] } };
     migrateElements(h);
     expect(elemState(h, el('m3_x02'))).toBe('abierta');
     expect(elemState(h, el('z1_x01'))).toBe('intactos');
