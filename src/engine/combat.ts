@@ -429,8 +429,14 @@ export function validTargets(cb: Combat, attacker: Unit, kind: 'melee' | 'ranged
   if (kind === 'melee') {
     // La cornisa: desde arriba, cuerpo a cuerpo solo se alcanza a quien también está arriba.
     if (attacker.ledge) return foes.filter(u => u.ledge);
-    // El flanco: lo que hay en el flanco y, para un personaje que ha rodeado la línea, la retaguardia enemiga (2026-11-30).
-    if (attacker.flank) return foes.filter(u => u.flank || (attacker.side === 'party' && u.row === 'back' && !u.ledge && !u.rear && !u.flying));
+    // El flanco: lo que hay en el flanco y, para un personaje que ha rodeado la línea, la retaguardia enemiga (2026-11-30);
+    // si allí no queda nadie, su vanguardia, de costado (el autor 2026-11-30: se puede ir y atacar desde allí siempre).
+    if (attacker.flank) {
+      if (attacker.side !== 'party') return foes.filter(u => u.flank);
+      const ground = (r: Row) => foes.filter(u => u.row === r && !u.flank && !u.ledge && !u.rear && !u.flying);
+      const side = ground('back').length ? ground('back') : ground('front');
+      return [...foes.filter(u => u.flank), ...side];
+    }
     // La espalda: desde la retaguardia se alcanza cuerpo a cuerpo a los que han llegado por detrás.
     if (attacker.row !== 'front') return attacker.side === 'party' ? foes.filter(u => u.rear) : [];
     // Vharzûl en vuelo: solo se le alcanza a distancia o con conjuros. A los de la espalda, solo si la retaguardia está vacía.
@@ -1603,8 +1609,6 @@ function uselessWhy(g: Game, cb: Combat, a: Action): string | undefined {
   if (a.detail === CURE && !targetsFor(cb, a).length) return 'No es necesario: nadie está envenenado.';
   if (a.detail === ELIXIR && !targetsFor(cb, a).length) return 'No es necesario: nadie está envenenado ni paralizado.';
   if (a.id.startsWith('dust:') && cb.units.filter(x => x.side === 'party' && conscious(x)).every(x => x.invisible)) return 'No es necesario: ya sois invisibles.';
-  if (a.id === 'flank' && !u.flank && !livePiece(cb) && !cb.units.some(x => x.side === 'enemy' && conscious(x) && x.row === 'back' && !x.ledge && !x.rear && !x.flank))
-    return 'No hay nadie en la retaguardia enemiga a quien atacar por el flanco.';
   if (a.target !== 'none' && !targetsFor(cb, a).length) {
     if (a.target === 'enemy-melee' && u.ledge) return 'Desde la cornisa solo alcanzas cuerpo a cuerpo a quien también esté arriba.';
     return a.target === 'enemy-melee' && u.row !== 'front' ? 'Desde la retaguardia no alcanzas cuerpo a cuerpo: pasa delante primero.' : 'No hay ningún objetivo a tu alcance.';
@@ -1730,7 +1734,7 @@ export function actionsFor(g: Game, cb: Combat): Action[] {
   else if (u.ledge) A.push({ id: 'ledge', label: 'Bajar de la cornisa', cost: 'move', target: 'none', detail: `vuelve a la ${u.row === 'front' ? 'vanguardia' : 'retaguardia'}` });
   else {
     if (ledgeOpen(cb)) A.push({ id: 'ledge', label: 'Trepar a la cornisa', cost: 'move', target: 'none', detail: `Atletismo CD ${LEDGE_DC}` });
-    if (u.row === 'front') A.push({ id: 'flank', label: 'Ir al flanco', cost: 'move', target: 'none', detail: livePiece(cb) ? `junto a ${livePiece(cb)!.name}` : 'ataca a su retaguardia' });
+    A.push({ id: 'flank', label: 'Ir al flanco', cost: 'move', target: 'none', detail: livePiece(cb) ? `junto a ${livePiece(cb)!.name}` : 'ataca de costado' });
     // Asustado por una momia de la vanguardia: no puede acercarse a ella.
     if (u.row === 'front' || fearOf(cb, u)?.row !== 'front') A.push({ id: 'row', label: u.row === 'front' ? 'Ir atrás' : 'Ir delante', cost: 'move', target: 'none' });
   }
@@ -2164,6 +2168,8 @@ export function perform(g: Game, cb: Combat, a: Action, targetKey?: string) {
         break;
       }
       u.flank = true;
+      // Desde cualquier fila: en el flanco está junto a la línea enemiga y, al volver, vuelve a la vanguardia.
+      u.row = 'front';
       if (u.hidden) u.hidden = undefined;
       say(cb, livePiece(cb) ? `${u.name} corre al flanco, junto a ${livePiece(cb)!.name}.` : `${u.name} rodea la línea enemiga por el flanco: queda solo entre ellos.`, 'info');
       break;
