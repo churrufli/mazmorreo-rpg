@@ -175,24 +175,31 @@ function CombatPlate({ tone, width: w, height: h, selected, dim }: { tone: strin
   </Svg>;
 }
 /** Placa de oro bruñido de los botones generales: degradado dorado, textura ámbar suave, filo oscuro y brillo interior. */
+/**
+ * Botones generales (sin color propio): cuero casi negro con filo y letra de oro, el de más contraste
+ * (el autor 2026-12-01, tras ver que el oro bruñido no se leía bien).
+ */
+const GOLD_BTN = { stops: ['#2a2016', '#1a130d', '#100c08'], tex: 'fondo_cuero' as ImgKey, texOp: 0.5, edge: '#d9ad5c', inner: '#e0b56e', innerOp: 0.35, ink: '#f1c97a', inkShadow: '#000000e0', sub: '#e4d6bb' };
+/** Placa de los botones generales: degradado oscuro, grano de cuero, filo de oro y brillo interior. */
 function GoldPlate({ width: w, height: h }: { width: number; height: number }) {
   const id = useRef(`gp${SEAM++}`).current;
   const c = Math.min(14, h * 0.28);
+  const g = GOLD_BTN;
   return <Svg width={w} height={h} style={StyleSheet.absoluteFill} pointerEvents="none">
     <Defs>
       <LinearGradient id={`${id}f`} x1="0" y1="0" x2="0" y2="1">
-        <Stop offset="0" stopColor="#f0cf7e" />
-        <Stop offset="0.45" stopColor="#c89a45" />
-        <Stop offset="1" stopColor="#7d5620" />
+        <Stop offset="0" stopColor={g.stops[0]} />
+        <Stop offset="0.45" stopColor={g.stops[1]} />
+        <Stop offset="1" stopColor={g.stops[2]} />
       </LinearGradient>
       <ClipPath id={`${id}c`}><Path d={oct(0, 0, w, h, c)} /></ClipPath>
     </Defs>
     <G clipPath={`url(#${id}c)`}>
       <Rect x={0} y={0} width={w} height={h} fill={`url(#${id}f)`} />
-      <SvgImage href={IMG.textura_ambar} x={0} y={0} width={w} height={h} opacity={0.28} preserveAspectRatio="xMidYMid slice" />
+      <SvgImage href={IMG[g.tex]} x={0} y={0} width={w} height={h} opacity={g.texOp} preserveAspectRatio="xMidYMid slice" />
     </G>
-    <Path d={oct(0.75, 0.75, w - 1.5, h - 1.5, c - 0.3)} fill="none" stroke="#4a3010" strokeWidth={1.5} />
-    <Path d={oct(3.5, 3.5, w - 7, h - 7, c - 1.4)} fill="none" stroke="#fff1c4" strokeOpacity={0.55} strokeWidth={0.8} />
+    <Path d={oct(0.75, 0.75, w - 1.5, h - 1.5, c - 0.3)} fill="none" stroke={g.edge} strokeWidth={1.5} />
+    <Path d={oct(3.5, 3.5, w - 7, h - 7, c - 1.4)} fill="none" stroke={g.inner} strokeOpacity={g.innerOp} strokeWidth={0.8} />
   </Svg>;
 }
 /** Piel de color de cada botón del combate: la textura de cuero de su familia (rediseño del 2026-11-30, a petición del autor). */
@@ -279,8 +286,9 @@ export function Btn({ img, tint, label, onPress, onLongPress, disabled, off, sma
   const light = false;
   // Botones generales (sin color propio): placa de oro bruñido con letra oscura (el autor 2026-11-30, en vez del cobre).
   const gold = !combatTone && !dim && !danger && !(tint && PLATE[tint]);
-  const shade: TextStyle = gold ? { textShadowColor: '#ffe9b0', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 1 } : light ? {} : { textShadowColor: '#000000d0', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 };
-  const ink = combatTone ? (dim ? UI.ink.low : UI.ink.hi) : gold ? '#2a1807' : dim ? '#a29c90' : light ? '#1f1408' : C.goldHi;
+  const gs = GOLD_BTN;
+  const shade: TextStyle = gold ? { textShadowColor: gs.inkShadow, textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 2 } : light ? {} : { textShadowColor: '#000000d0', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 };
+  const ink = combatTone ? (dim ? UI.ink.low : UI.ink.hi) : gold ? gs.ink : dim ? '#a29c90' : light ? '#1f1408' : C.goldHi;
   // Texto largo: en dos líneas con letra algo menor, sin que el botón crezca. Interlineado 1,3: con menos, Android
   // recortaba por abajo la segunda línea de la fuente de título.
   const fs = combatTone ? combatFont : small ? 13 : 17;
@@ -331,7 +339,7 @@ export function Btn({ img, tint, label, onPress, onLongPress, disabled, off, sma
             ? <Text style={[s.btnText, { ...shade, color: ink, fontSize: fs2, lineHeight: fs2 * 1.3, letterSpacing: 0, textAlign: 'center' }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={combatTone ? 1 : 0.75}>{halves[1] ? `${halves[0]}\n${halves[1]}` : caption}</Text>
             : <Text style={[s.btnText, small && s.btnTextSmall, { ...shade, color: ink, ...(combatTone ? { fontSize: combatFont, letterSpacing: 0 } : {}) }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={combatTone ? 1 : 0.7}>{caption}</Text>}
           {onInfo ? <Pressable accessibilityRole="button" accessibilityLabel={`Información sobre ${label}`} onPress={e => { e.stopPropagation(); onInfo(); }} style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: tight ? 28 : 36, minHeight: combatTone ? 36 : 40 }} /> : null}
-          {sub ? <Text style={[s.btnSub, (light || gold) && { color: '#3a2410', textShadowColor: 'transparent' }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{sub}</Text> : null}
+          {sub ? <Text style={[s.btnSub, light && { color: '#3a2410', textShadowColor: 'transparent' }, gold && { fontFamily: F.rulesBold, fontSize: 12, color: gs.sub, textShadowColor: gs.inkShadow }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{sub}</Text> : null}
           {badge ? <View pointerEvents="none" style={[s.badge, { borderColor: badge.color }]}><Text style={[s.badgeTxt, { color: badge.color }]} numberOfLines={1}>{badge.text}</Text></View> : null}
         </>
       )}
