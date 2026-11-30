@@ -37,7 +37,7 @@ export function tutoStep(g: Game, cb: Combat, me: Unit, seen: (k: string) => boo
   if (party.length > 1 && cb.terrain !== 'narrow' && !seen(key('cornisa')))
     return { id: 'cornisa', target: 'ledge', title: 'La cornisa', text: 'Toca la franja CORNISA para trepar (Atletismo CD 12, gasta el movimiento). A favor: disparas y lanzas conjuros con +2 a la CA, y cuerpo a cuerpo tienen que trepar para llegarte. En contra: no pegas cuerpo a cuerpo ni proteges a nadie.' };
   if (party.length > 1 && !seen(key('flanco')))
-    return { id: 'flanco', target: 'flank', title: 'El flanco', text: 'Toca la franja FLANCO para rodear la línea enemiga (gasta el movimiento). A favor: pegas cuerpo a cuerpo a su retaguardia, o de costado a su vanguardia si detrás no hay nadie. En contra: si vas solo te atacan con ventaja, y dejas un hueco delante.' };
+    return { id: 'flanco', target: 'flank', title: 'El flanco', text: 'Toca una franja FLANCO, a la izquierda o a la derecha, para rodear la línea enemiga (gasta el movimiento). A favor: pegas cuerpo a cuerpo a su retaguardia (o de costado a su vanguardia si detrás no hay nadie), y cuerpo a cuerpo solo te alcanza el enemigo del extremo de cada fila. En contra: te siguen disparando, si vas solo te atacan con ventaja, y dejas un hueco delante.' };
   if (cb.goal?.status === 'open' && !seen(key('objetivo')))
     return { id: 'objetivo', target: 'goal', title: 'Objetivo del combate', text: 'Este combate tiene un objetivo opcional. Cumplirlo da un premio y a veces cambia lo que viene después.' };
   if (me.hp > 0 && me.hp < me.maxHp / 2 && !seen(key('vida'))) {

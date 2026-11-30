@@ -1,7 +1,7 @@
 // La cornisa y el flanco como zonas libres del campo (el autor 2026-11-30): el grupo puede mover allí a sus personajes.
 import { newGame, Game } from './game';
 import { enterZone, zoneById, bossEncounter } from './dungeon';
-import { actionsFor, Combat, enemyTurn, perform, planAll, preview, startCombat, targetsFor, Unit } from './combat';
+import { actionsFor, Combat, enemyTurn, flankSideOf, perform, planAll, preview, startCombat, targetsFor, Unit } from './combat';
 import { createAlly } from './rules';
 import { GOALS } from '../data/objetivos';
 import { MONSTERS } from '../data/srd';
@@ -101,17 +101,40 @@ describe('cornisa y flanco, zonas libres', () => {
     const t = targetsFor(cb, melee());
     expect(t.some(u => u.row === 'back')).toBe(true);
     expect(t.some(u => u.row === 'front')).toBe(false);
-    // Los de la retaguardia enemiga se vuelven contra él.
+    // De cada fila, solo el del extremo de su lado le ve: el de su retaguardia se vuelve contra él.
+    const edge = (r: string) => { const l = foes(cb).filter(u => u.row === r && !u.flank && !u.ledge && !u.rear); return flankSideOf(cb, h) === 'left' ? l[0] : l[l.length - 1]; };
     planAll(g, cb);
-    const backMelee = foes(cb).filter(u => u.row === 'back' && MONSTERS[u.mon!].attacks.some(a => !a.ranged && !a.save) && MONSTERS[u.mon!].ai !== 'caster' && !MONSTERS[u.mon!].reach);
-    for (const u of backMelee) expect(u.plan?.targets).toEqual(Array(u.plan!.targets.length).fill(h.key));
-    // Un enemigo que le ataca lo hace con ventaja («solo en el flanco»).
-    const brute = foes(cb).find(u => u.row === 'front')!;
+    const backEdge = edge('back');
+    if (MONSTERS[backEdge.mon!].attacks.some(a => !a.ranged && !a.save) && MONSTERS[backEdge.mon!].ai !== 'caster' && !MONSTERS[backEdge.mon!].reach)
+      expect(backEdge.plan?.targets).toEqual(Array(backEdge.plan!.targets.length).fill(h.key));
+    // Un enemigo del extremo que le ataca lo hace con ventaja («solo en el flanco»).
+    const brute = edge('front');
     brute.plan = { kind: 'melee', targets: [h.key] };
     h.hp = 999;
     cb.turn = cb.order.indexOf(brute.key);
     enemyTurn(g, cb);
     expect(cb.log.some(l => l.t.includes('solo en el flanco'))).toBe(true);
+  });
+
+  it('hay flanco izquierdo y derecho: cuerpo a cuerpo solo le alcanza el enemigo del extremo de cada fila', () => {
+    const { g, cb } = find();
+    const h = hero(cb);
+    h.row = 'front';
+    turnOf(cb, h);
+    expect(actionsFor(g, cb).filter(a => a.id.startsWith('flank:')).map(a => a.id)).toEqual(expect.arrayContaining(['flank:left', 'flank:right']));
+    perform(g, cb, act(g, cb, 'disengage')!);
+    perform(g, cb, actionsFor(g, cb).find(a => a.id === 'flank:left')!);
+    expect(flankSideOf(cb, h)).toBe('left');
+    // Otro enemigo al final de la fila delantera: tapado por los de su izquierda, no le pega cuerpo a cuerpo.
+    const front = foes(cb).filter(u => u.row === 'front' && !u.flank && !u.ledge && !u.rear);
+    const blocked: Unit = { ...front[0], key: 'extra', name: 'Otro', plan: undefined };
+    cb.units.push(blocked);
+    for (const u of cb.units) if (u.side === 'party' && u !== h) { u.hp = 0; u.dead = true; }
+    planAll(g, cb);
+    expect(blocked.plan?.targets ?? []).not.toContain(h.key);
+    // El del extremo izquierdo sí le alcanza.
+    const first = foes(cb).find(u => u.row === 'front' && !u.flank && !u.ledge && !u.rear)!;
+    expect(first.plan?.targets).toContain(h.key);
   });
 
   it('se va al flanco siempre, también desde la retaguardia; sin nadie detrás de su línea, se pega de costado a su vanguardia', () => {
