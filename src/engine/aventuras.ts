@@ -75,7 +75,7 @@ export const ADVS: Record<AdvId, Adv> = {
     victoryText: 'El Corazón Hueco cae y sus raíces liberan a los desaparecidos. Los caminos vuelven a abrirse.\nLos cautivos despiertan y regresan a Vegaumbría. Sin Brezna, nadie volverá a alimentarse de ellos.\nEntre los restos encontráis 75 monedas de oro y la Astilla del Corazón.',
     defeatText: 'El Corazón Hueco derrota al grupo. Los desaparecidos siguen presos entre sus raíces.',
     reward: { gold: 75, item: 'heart_fragment' },
-    art: { b1: { ...art('linde'), plano: { img: 'plano_b1', w: 1254, h: 1254 } }, b2: art('bosque_profundo'), b3: art('cienaga'), b4: { ...art('claro_maldito'), bg: 'ambiente_interior_corazon', combat: 'combate_interior_corazon' } },
+    art: { b1: { ...art('linde'), plano: { img: 'plano_b1', w: 1254, h: 1254 } }, b2: { ...art('bosque_profundo'), plano: { img: 'plano_b2', w: 1254, h: 1254 } }, b3: art('cienaga'), b4: { ...art('claro_maldito'), bg: 'ambiente_interior_corazon', combat: 'combate_interior_corazon' } },
     allyImg: { maren: 'ally_maren', anselmo: 'ally_kallux', ivelle: 'ally_ivelle', telmo: 'ally_telmo' },
     speakers: {
       ...Object.fromEntries(BD.allies.map(a => [a.id, a.name])), [BD.traitor.id]: BD.traitor.name, corazon: BD.boss.name,
