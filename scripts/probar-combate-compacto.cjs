@@ -45,7 +45,9 @@ const { chromium } = require('playwright');
       const controls=await page.getByTestId('combat-controls').boundingBox();
       const field=await page.getByTestId('combat-field').boundingBox();
       if(width<height) {
-        assert.ok(field.height>=height*.6,'El campo conserva la mayor parte del alto');
+        // La franja del turno (antes el registro dentro del campo) va ahora entre el campo y los botones.
+        const info=await page.getByTestId('combat-info').boundingBox();
+        assert.ok(field.height+info.height>=height*.6,'El campo y su franja conservan la mayor parte del alto');
         assert.ok(field.y+field.height<=controls.y+2,'El campo no se solapa con los controles');
       }
       await page.screenshot({path:`/tmp/mazmorreo-compacto-${width}x${height}.png`});
@@ -56,10 +58,12 @@ const { chromium } = require('playwright');
       const mace=await page.getByRole('button',{name:'MAZA',exact:true}).boundingBox();
       const bow=await page.getByRole('button',{name:'ARCO CORTO',exact:true}).boundingBox();
       assert.ok(Math.abs(mace.y-bow.y)<2 && bow.x+bow.width<=controls.x+controls.width+1,'Dos acciones hijas completas en una fila');
-      const dev=await page.getByRole('button',{name:'GANAR COMBATE',exact:true}).boundingBox();
-      assert.ok(dev.height<=28,'El control de desarrollador no ocupa una fila de botones grandes');
-      const flee=await page.getByRole('button',{name:'HUIR',exact:true}).boundingBox();
-      assert.ok(flee && flee.y<field.y+60,'HUIR arriba, lejos de TERMINAR TURNO');
+      // HUIR y el control de desarrollador van en el menú de la cabecera, lejos de TERMINAR TURNO (rediseño 2026-11-30).
+      const menu=await page.getByRole('button',{name:'Menú del combate',exact:true}).boundingBox();
+      assert.ok(menu && menu.y<field.y+60,'Menú arriba, lejos de TERMINAR TURNO');
+      await page.getByRole('button',{name:'Menú del combate',exact:true}).click();
+      for(const name of ['HUIR','GANAR COMBATE']) await page.getByRole('menuitem',{name,exact:true}).waitFor();
+      await page.getByRole('button',{name:'Cerrar el menú',exact:true}).click({position:{x:10,y:height-10}});
       for(const name of ['ESQUIVAR','TERMINAR TURNO']) {
         const b=await page.getByRole('button',{name,exact:true}).boundingBox();
         assert.ok(b.y>=controls.y && b.y+b.height<=controls.y+controls.height+1,`${name} visible sin desplazar controles`);

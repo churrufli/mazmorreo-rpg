@@ -60,7 +60,9 @@ const {chromium}=require('playwright');
         assert.ok(result.overflowX<=1&&result.overflowY<=1,`${name}: texto completo sin recortes`);
         assert.equal(result.text.replace(/\s/g,''),name.replace(/\s/g,''));
       };
-      const flee=async()=>{await button('HUIR').click();await button('Huir').click();};
+      // HUIR está en el menú del combate (rediseño 2026-11-30).
+      const huir=async()=>{await button('Menú del combate').click();await page.getByRole('menuitem',{name:'HUIR',exact:true}).click();};
+      const flee=async()=>{await huir();await button('Huir').click();};
       const visibleOnScreen=async name=>{
         const a=await button(name).boundingBox();
         assert.ok(a&&a.y>=0&&a.y+a.height<=height+1&&a.x>=0&&a.x+a.width<=width+1,`${name} visible en pantalla`);
@@ -68,11 +70,11 @@ const {chromium}=require('playwright');
       // Una sola arma: ATACAR viene abierto y nada se ejecuta sin tocar.
       await prepare({potion:true,noSkills:true});
       let before=await snapshot();
-      await visibleOnScreen('HUIR');await button('ATACAR').click();
+      await visibleOnScreen('Menú del combate');await button('ATACAR').click();
       assert.equal(await snapshot(),before);
       await centeredText('ATACAR');await centeredText('TERMINAR TURNO');await centeredText('ESQUIVAR');await centeredText('MAZA');
       const dodge=await button('ESQUIVAR').boundingBox(),end=await button('TERMINAR TURNO').boundingBox();
-      assert.ok(Math.abs(dodge.width-(await button('IR ATRÁS').boundingBox()).width)<1,'Defensa y movimiento del mismo ancho');
+      assert.ok(Math.abs(dodge.width-(await button('MOVER').boundingBox()).width)<1,'Defensa y movimiento del mismo ancho');
       // Tres categorías en una fila.
       const cats=await page.getByTestId('combat-categories').locator(':scope > [role="button"]').evaluateAll(n=>n.map(x=>x.getBoundingClientRect().y));
       assert.ok(cats.every(y=>Math.abs(y-cats[0])<2),'Tres categorías en una sola fila');
@@ -81,7 +83,7 @@ const {chromium}=require('playwright');
       assert.equal((await data()).acted,true);assert.equal((await data()).roll,rollBefore+1,'Doble toque no ejecuta dos ataques');
       // Tras gastar la acción, HUIR y el arma explican el coste sin ejecutarse.
       if(await button('CANCELAR ACCIÓN').count())await button('CANCELAR ACCIÓN').click();
-      before=await snapshot();await button('HUIR').click();
+      before=await snapshot();await huir();
       await page.getByText(/Ya has utilizado la acción de este turno/).waitFor();
       assert.equal(await snapshot(),before);assert.equal(await button('Huir').count(),0,'Sin acción no se ofrece huir');
       await button('CANCELAR ACCIÓN').click();
@@ -89,13 +91,13 @@ const {chromium}=require('playwright');
       await button('CANCELAR ACCIÓN').click();
       // Varios enemigos distintos: elegir arma pide objetivo, permite cambiar o cancelar.
       await prepare({many:true});before=await snapshot();await button('MAZA').click();
-      await button('CANCELAR ACCIÓN').waitFor();await visibleOnScreen('HUIR');assert.equal(await snapshot(),before);
+      await button('CANCELAR ACCIÓN').waitFor();await visibleOnScreen('Menú del combate');assert.equal(await snapshot(),before);
       await button('HABILIDADES').click();assert.equal(await button('CANCELAR ACCIÓN').count(),0);assert.equal(await snapshot(),before);
       await button('ATACAR').click();await button('MAZA').click();await button('CANCELAR ACCIÓN').click();assert.equal(await snapshot(),before);
-      await button('MAZA').click();await visibleOnScreen('HUIR');
+      await button('MAZA').click();await visibleOnScreen('Menú del combate');
       await page.screenshot({path:`/tmp/mazmorreo-flujo-objetivos-${width}x${height}.png`});
       // HUIR pide confirmación: «Seguir luchando» no gasta nada.
-      await button('HUIR').click();await button('Seguir luchando').click();assert.equal(await snapshot(),before);
+      await huir();await button('Seguir luchando').click();assert.equal(await snapshot(),before);
       await flee();assert.equal((await data()).result,'fled','Se puede huir antes de confirmar el objetivo del ataque');
       // Terminar el turno durante la elección tampoco ejecuta el ataque, ni se duplica por doble toque.
       await prepare({many:true});await button('MAZA').click();
@@ -106,7 +108,7 @@ const {chromium}=require('playwright');
       assert.deepEqual(ended.units.filter(u=>u.side==='enemy').map(u=>u.hp),pendingData.units.filter(u=>u.side==='enemy').map(u=>u.hp));
       // Leer una explicación detiene el cierre automático de un turno sin opciones útiles.
       await prepare({full:true,noSkills:true});await page.evaluate(()=>window.flow.spendAll());await page.waitForTimeout(50);
-      const readingActor=(await data()).actor;await button('HUIR').click();await button('CANCELAR ACCIÓN').waitFor();
+      const readingActor=(await data()).actor;await huir();await button('CANCELAR ACCIÓN').waitFor();
       await page.waitForTimeout(1300);assert.equal((await data()).actor,readingActor);
       await button('CANCELAR ACCIÓN').click();await page.waitForTimeout(1300);assert.notEqual((await data()).actor,readingActor);
       // Primer toque explica, segundo ejecuta: la Oleada de acción devuelve la acción y vuelve a habilitar HUIR.
@@ -115,10 +117,10 @@ const {chromium}=require('playwright');
       await button('Usar').click();
       assert.equal((await data()).acted,false);await page.waitForTimeout(350);await flee();assert.equal((await data()).result,'fled');
       if(width===390) {
-        // Gastar la acción no debe cerrar el turno si todavía queda un cambio de fila útil; se cambia con su botón.
+        // Gastar la acción no debe cerrar el turno si todavía queda un cambio de fila útil; se cambia con MOVER y tocando la fila.
         await prepare({many:true,full:true,noSkills:true});await page.evaluate(()=>window.flow.spendAction());
         const movingActor=(await data()).actor;await page.waitForTimeout(1300);assert.equal((await data()).actor,movingActor);
-        await button('IR ATRÁS').click();
+        await button('MOVER').click();await page.getByTestId(/^combat-(row-back|zone-party-back)$/).click();
         const moved=(await data()).units.find(u=>u.key===movingActor);assert.equal(moved.row,'back');
       }
       // Retaguardia y vida completa: las acciones inútiles explican su motivo.

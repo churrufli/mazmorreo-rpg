@@ -15,7 +15,7 @@ export const BASIC: TutoStep[] = [
   { id: 'presupuesto', target: 'budget', title: 'Tu turno', text: 'Cada turno tienes una acción, una acción adicional y un movimiento. Lo que gastas se tacha.' },
   { id: 'atacar', target: 'enemies', title: 'Atacar', text: 'Toca a un enemigo para atacarle con tu arma. Mantén pulsada su carta para ver su ficha.' },
   { id: 'acciones', target: 'categories', title: 'Tus acciones', text: 'Aquí están tus ataques, habilidades y objetos. Mantén pulsado cualquier botón para leer qué hace sin usarlo.' },
-  { id: 'fijos', target: 'fixed', title: 'Defenderse y moverse', text: 'ESQUIVAR hace que a los enemigos les cueste más acertarte hasta tu próximo turno. IR ATRÁS o IR DELANTE te cambia de fila y gasta el movimiento.' },
+  { id: 'fijos', target: 'fixed', title: 'Defenderse y moverse', text: 'ESQUIVAR hace que a los enemigos les cueste más acertarte hasta tu próximo turno. MOVER ilumina las zonas a las que puedes ir; toca una para cambiar de fila, trepar a la cornisa o ir a un flanco. Gasta el movimiento.' },
   { id: 'terminar', target: 'end', title: 'Terminar el turno', text: 'Cuando acabes, toca TERMINAR TURNO y actuará el siguiente.' },
 ].map(s => ({ ...s, basic: true } as TutoStep));
 
@@ -35,9 +35,9 @@ export function tutoStep(g: Game, cb: Combat, me: Unit, seen: (k: string) => boo
     return { id: 'filas', target: 'partyRows', title: 'Vanguardia y retaguardia', text: 'Delante luchan los de cuerpo a cuerpo. Detrás, magos y arqueros están a salvo mientras alguien aguante delante.' };
   // La cornisa y el flanco (el autor 2026-11-30): con compañeros, después de las filas, cómo se llega y qué se gana y se pierde.
   if (party.length > 1 && cb.terrain !== 'narrow' && !seen(key('cornisa')))
-    return { id: 'cornisa', target: 'ledge', title: 'La cornisa', text: 'Toca la franja CORNISA para trepar (Atletismo CD 12, gasta el movimiento). A favor: disparas y lanzas conjuros con +2 a la CA, y cuerpo a cuerpo tienen que trepar para llegarte. En contra: no pegas cuerpo a cuerpo ni proteges a nadie.' };
+    return { id: 'cornisa', target: 'ledge', title: 'La cornisa', text: 'Pulsa MOVER y toca la zona CORNISA, encima de los enemigos, para trepar (Atletismo CD 12, gasta el movimiento). A favor: disparas y lanzas conjuros con +2 a la CA, y cuerpo a cuerpo tienen que trepar para llegarte. En contra: no pegas cuerpo a cuerpo ni proteges a nadie.' };
   if (party.length > 1 && !seen(key('flanco')))
-    return { id: 'flanco', target: 'flank', title: 'El flanco', text: 'Toca una franja FLANCO, a la izquierda o a la derecha, para rodear la línea enemiga (gasta el movimiento). A favor: pegas cuerpo a cuerpo a su retaguardia (o de costado a su vanguardia si detrás no hay nadie), y cuerpo a cuerpo solo te alcanza el enemigo del extremo de cada fila. En contra: te siguen disparando, si vas solo te atacan con ventaja, y dejas un hueco delante.' };
+    return { id: 'flanco', target: 'flank', title: 'El flanco', text: 'Pulsa MOVER y toca un FLANCO, a la izquierda o a la derecha de los enemigos, para rodear su línea (gasta el movimiento). A favor: pegas cuerpo a cuerpo a su retaguardia (o de costado a su vanguardia si detrás no hay nadie), y cuerpo a cuerpo solo te alcanza el enemigo del extremo de cada fila. En contra: te siguen disparando, si vas solo te atacan con ventaja, y dejas un hueco delante.' };
   if (cb.goal?.status === 'open' && !seen(key('objetivo')))
     return { id: 'objetivo', target: 'goal', title: 'Objetivo del combate', text: 'Este combate tiene un objetivo opcional. Cumplirlo da un premio y a veces cambia lo que viene después.' };
   if (me.hp > 0 && me.hp < me.maxHp / 2 && !seen(key('vida'))) {
@@ -45,7 +45,7 @@ export function tutoStep(g: Game, cb: Combat, me: Unit, seen: (k: string) => boo
     const potion = !!c?.items.some(i => ITEMS[i.id]?.kind === 'potion' && ITEMS[i.id]?.heal);
     return potion
       ? { id: 'vida', target: 'items', title: 'Vas mal de vida', text: 'En OBJETOS puedes beber una poción de curación.' }
-      : { id: 'vida', target: 'flee', title: 'Vas mal de vida', text: 'No llevas pociones de curación. Si el combate se pone feo, con HUIR el grupo se retira una casilla.' };
+      : { id: 'vida', target: 'flee', title: 'Vas mal de vida', text: 'No llevas pociones de curación. Si el combate se pone feo, con HUIR (en el menú de arriba) el grupo se retira una casilla.' };
   }
   return undefined;
 }

@@ -46,8 +46,8 @@ const {chromium}=require('playwright');
       };
       const footer=async()=>{
         const c=await page.getByTestId('combat-controls').boundingBox();
-        for(const name of ['ESQUIVAR','IR ATRÁS','TERMINAR TURNO']){const r=await button(name).boundingBox();assert.ok(r&&r.y>=c.y&&r.y+r.height<=c.y+c.height+1,`${name}: pie visible`);}
-        const flee=await button('HUIR').boundingBox();assert.ok(flee&&flee.y>=0&&flee.y+flee.height<=height,'Huir visible arriba');
+        for(const name of ['ESQUIVAR','MOVER','TERMINAR TURNO']){const r=await button(name).boundingBox();assert.ok(r&&r.y>=c.y&&r.y+r.height<=c.y+c.height+1,`${name}: pie visible`);}
+        const menu=await button('Menú del combate').boundingBox();assert.ok(menu&&menu.y>=0&&menu.y+menu.height<=height,'Menú (con HUIR) visible arriba');
       };
       await prepare(true);
       const beforeCategory=(await data()).snapshot;
@@ -74,7 +74,7 @@ const {chromium}=require('playwright');
       await page.getByText(/Ya has utilizado la acción de este turno/).waitFor();
       await page.waitForTimeout(1300);assert.equal((await data()).snapshot,spent);
       await footer();await page.screenshot({path:`/tmp/mazmorreo-usabilidad-movimiento-${width}x${height}.png`});
-      await button('CANCELAR ACCIÓN').click();await page.evaluate(()=>window.ux.sturdy());await button('IR ATRÁS').click();
+      await button('CANCELAR ACCIÓN').click();await page.evaluate(()=>window.ux.sturdy());await button('MOVER').click();await page.getByTestId(/^combat-(row-back|zone-party-back)$/).click();
       assert.equal((await data()).actor.row,'back');assert.ok(!(await data()).actor.dodge);
       await prepare(true);await page.evaluate(()=>window.ux.flags({bonus:true}));
       const beforeInfo=(await data()).snapshot;await button('Información sobre ESQUIVAR').click();assert.equal((await data()).snapshot,beforeInfo);
@@ -93,6 +93,7 @@ const {chromium}=require('playwright');
           await prepare(false);await button('ESQUIVAR').click();await page.waitForTimeout(350);
           await button('TERMINAR TURNO').click();await page.waitForTimeout(250);
           if(modal==='ficha'){const u=(await data()).cb.units.find(u=>u.side==='enemy');await page.getByTestId(`combat-unit-${u.key}`).locator('[aria-label]').first().click();}
+          else if(modal==='Registro del combate'){await button('Desplegar el registro').click();await button(modal).click();}
           else await button(modal).click();
           await button('Cerrar').waitFor();assert.equal((await data()).cb.units.find(u=>u.side==='party').dodge,true);
           if(modal==='Registro del combate')await page.getByText(/Prueba se pone a la defensiva/).last().waitFor();
