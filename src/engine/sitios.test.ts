@@ -60,16 +60,16 @@ describe('sitios especiales del campo', () => {
 
   it('la cornisa: tiradores del propio encuentro arriba, con media cobertura y solo a distancia desde abajo', () => {
     const { g, cb } = find('ledge');
-    const up = cb.units.filter(u => u.side === 'enemy' && u.flank);
+    const up = cb.units.filter(u => u.side === 'enemy' && u.ledge);
     expect(up.length).toBeGreaterThanOrEqual(1);
-    expect(cb.units.some(u => u.side === 'enemy' && !u.flank)).toBe(true);
+    expect(cb.units.some(u => u.side === 'enemy' && !u.ledge)).toBe(true);
     expect(cb.log.some(l => l.t.includes('Atletismo CD 12'))).toBe(true);
     const h = hero(cb);
     h.row = 'front';
     turnOf(cb, h);
     const melee = actionsFor(g, cb).find(a => a.id.startsWith('atk:') && a.target === 'enemy-melee')!;
-    expect(targetsFor(cb, melee).some(u => u.flank)).toBe(false);
-    expect(act(g, cb, 'flank')!.label).toBe('Trepar a la cornisa');
+    expect(targetsFor(cb, melee).some(u => u.ledge)).toBe(false);
+    expect(act(g, cb, 'ledge')!.label).toBe('Trepar a la cornisa');
     // A distancia sí, con +2 a la CA por el parapeto.
     const t = up[0];
     const archer = cb.units.find(u => u.side === 'party' && (turnOf(cb, u), actionsFor(g, cb).some(a => a.id.startsWith('atk:') && a.target === 'enemy')))!;
@@ -77,32 +77,35 @@ describe('sitios especiales del campo', () => {
     const shot = actionsFor(g, cb).find(a => a.id.startsWith('atk:') && a.target === 'enemy')!;
     expect(targetsFor(cb, shot)).toContain(t);
     const high = preview(g, cb, shot, t)!.pct;
-    t.flank = false;
+    t.ledge = false;
     const low = preview(g, cb, shot, t)!.pct;
-    t.flank = true;
+    t.ledge = true;
     expect(high).toBeLessThan(low);
   });
 
-  it('trepar pide Atletismo: si sale, se pega a los tiradores y ellos se vuelven contra él; vacía la cornisa, se baja', () => {
+  it('trepar pide Atletismo: si sale, se pega a los tiradores y ellos se vuelven contra él; vacía la cornisa, sigue arriba', () => {
     const { g, cb } = find('ledge');
     const h = hero(cb);
     h.row = 'front';
     g.party[0].abil.str = 30; // siempre supera la CD 12
     turnOf(cb, h);
     perform(g, cb, act(g, cb, 'disengage')!);
-    perform(g, cb, act(g, cb, 'flank')!);
-    expect(h.flank).toBe(true);
+    perform(g, cb, act(g, cb, 'ledge')!);
+    expect(h.ledge).toBe(true);
     expect(cb.log.some(l => l.t.includes('trepa a la cornisa'))).toBe(true);
     const melee = actionsFor(g, cb).find(a => a.id.startsWith('atk:') && a.target === 'enemy-melee');
     cb.acted = false;
     const targets = targetsFor(cb, melee ?? { id: 'help', label: '', cost: 'action', target: 'enemy-melee' });
     expect(targets.length).toBeGreaterThan(0);
-    expect(targets.every(u => u.flank && u.side === 'enemy')).toBe(true);
+    expect(targets.every(u => u.ledge && u.side === 'enemy')).toBe(true);
     planAll(g, cb);
-    for (const u of cb.units.filter(x => x.side === 'enemy' && x.flank && x.plan?.kind === 'melee')) expect(u.plan!.targets).toEqual([h.key]);
-    for (const u of cb.units.filter(x => x.side === 'enemy' && x.flank)) { u.hp = 0; u.dead = true; }
+    for (const u of cb.units.filter(x => x.side === 'enemy' && x.ledge && x.plan?.kind === 'melee')) expect(u.plan!.targets).toEqual([h.key]);
+    for (const u of cb.units.filter(x => x.side === 'enemy' && x.ledge)) { u.hp = 0; u.dead = true; }
     checkEnd(g, cb);
-    expect(h.flank).toBe(false);
+    // La cornisa es una zona libre (2026-11-30): baja cuando quiere.
+    expect(h.ledge).toBe(true);
+    cb.moved = false;
+    expect(act(g, cb, 'ledge')!.label).toBe('Bajar de la cornisa');
   });
 
   it('trepar fallando la prueba deja al personaje abajo', () => {
@@ -115,8 +118,8 @@ describe('sitios especiales del campo', () => {
       g.party[0].abil.str = 1;
       turnOf(cb, h);
       perform(g, cb, act(g, cb, 'disengage')!);
-      perform(g, cb, act(g, cb, 'flank')!);
-      if (cb.log.some(l => l.t.includes('resbala'))) { failed++; expect(h.flank).toBeFalsy(); }
+      perform(g, cb, act(g, cb, 'ledge')!);
+      if (cb.log.some(l => l.t.includes('resbala'))) { failed++; expect(h.ledge).toBeFalsy(); }
     }
     expect(failed).toBe(1);
   });

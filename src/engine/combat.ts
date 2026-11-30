@@ -155,6 +155,12 @@ export interface Unit {
    * La pieza y el enemigo que corre a ella solo se alcanzan cuerpo a cuerpo desde el flanco; a distancia, siempre.
    */
   flank?: boolean;
+  /**
+   * En la cornisa (2026-11-28; zona libre del grupo desde 2026-11-30): en alto, fuera de las filas. Los tiradores del sitio
+   * especial empiezan allí; cualquier personaje puede trepar (Atletismo CD 12) y los enemigos cuerpo a cuerpo también.
+   * Allí arriba solo se lucha cuerpo a cuerpo con quien también está arriba, y contra los de abajo hay media cobertura.
+   */
+  ledge?: boolean;
   /** En la espalda (2026-11-28): enemigo que ha llegado por detrás del grupo y lucha cuerpo a cuerpo con su retaguardia. */
   rear?: boolean;
 }
@@ -256,13 +262,17 @@ export const SITE: Record<Site, { name: string; desc: string }> = {
 };
 /** Zona de una unidad en el campo: su fila, la cornisa o la espalda. */
 type Zone = Row | 'ledge' | 'rear';
-const zoneOf = (cb: Combat, u: Unit): Zone => (u.rear ? 'rear' : u.flank && cb.site === 'ledge' ? 'ledge' : u.row);
+const zoneOf = (cb: Combat, u: Unit): Zone => (u.rear ? 'rear' : u.ledge ? 'ledge' : u.row);
 const sameZone = (cb: Combat, a: Unit, b: Unit) => zoneOf(cb, a) === zoneOf(cb, b);
 const ZONE_NAME: Record<Zone, string> = { front: 'la fila delantera', back: 'la fila trasera', ledge: 'la cornisa', rear: 'la espalda' };
 /** Atletismo para trepar a la cornisa. */
 const LEDGE_DC = 12;
-/** Tiradores que siguen en la cornisa. */
-const ledgeFoes = (cb: Combat) => (cb.site === 'ledge' ? cb.units.filter(u => u.side === 'enemy' && u.flank && conscious(u)) : []);
+/** Quienes siguen en pie en la cornisa, de un bando. */
+const onLedge = (cb: Combat, s: Side) => cb.units.filter(u => u.side === s && u.ledge && conscious(u));
+/** La cornisa como zona libre (el autor 2026-11-30): en todos los combates salvo en una sala angosta. */
+const ledgeOpen = (cb: Combat) => cb.terrain !== 'narrow' || onLedge(cb, 'enemy').length > 0;
+/** Personaje solo en el flanco: los enemigos le atacan con ventaja. */
+const aloneFlank = (cb: Combat, t: Unit) => t.side === 'party' && !!t.flank && !cb.units.some(x => x !== t && x.side === 'party' && x.flank && conscious(x));
 /** Tiradores: atacan a distancia, sin conjuros de área ni alcance, y no son jefes ni líderes de su grupo. */
 const shooter = (u: Unit) => { const m = MONSTERS[u.mon!]; return !!m && m.ai !== 'caster' && !m.reach && !m.piece && !isBoss(u) && !isLeader(u) && m.attacks.some(a => a.ranged) && !m.attacks.some(a => a.save); };
 /** Cuerpo a cuerpo puro (los que llegan por la espalda). */
@@ -293,7 +303,7 @@ function startSite(g: Game, cb: Combat, site: Site) {
   // Los enemigos salen del mismo encuentro (no se añaden): así el escalado no cambia.
   const pick2 = foes.filter(site === 'ledge' ? shooter : brawler).sort((a, b) => (a.row === 'back' ? 0 : 1) - (b.row === 'back' ? 0 : 1)).slice(0, n);
   cb.site = site;
-  if (site === 'ledge') for (const u of pick2) { u.flank = true; u.row = 'back'; }
+  if (site === 'ledge') for (const u of pick2) { u.ledge = true; u.row = 'back'; }
   else {
     cb.behind = pick2;
     cb.units = cb.units.filter(x => !pick2.includes(x));
@@ -312,12 +322,16 @@ function arriveBehind(g: Game, cb: Combat) {
   planAll(g, cb);
 }
 
-/** La cornisa ha quedado vacía: quien trepó vuelve a la vanguardia. */
+/**
+ * Ya no queda nadie del grupo en la cornisa: los enemigos que treparon a por él y no tienen con qué disparar
+ * bajan a su vanguardia (o a su retaguardia si no caben). Los personajes se quedan arriba hasta que bajen ellos.
+ */
 function ledgeClear(cb: Combat) {
-  if (cb.site !== 'ledge' || ledgeFoes(cb).length) return;
-  for (const u of cb.units.filter(x => x.side === 'party' && x.flank)) {
-    u.flank = false;
-    if (conscious(u)) say(cb, `${u.name} baja de la cornisa y vuelve a la vanguardia.`, 'info');
+  if (onLedge(cb, 'party').length) return;
+  for (const u of cb.units.filter(x => x.side === 'enemy' && x.ledge && conscious(x) && !MONSTERS[x.mon!].attacks.some(a => a.ranged))) {
+    u.ledge = false;
+    u.row = rowSpace(cb, 'enemy', 'front') ? 'front' : 'back';
+    say(cb, `${u.name} baja de la cornisa.`, 'info');
   }
 }
 export type Terrain = 'narrow' | 'slippery' | 'smoke';
@@ -404,21 +418,23 @@ export const conscious = (u: Unit) => alive(u) && u.hp > 0;
 const sideUnits = (cb: Combat, s: Side) => cb.units.filter(u => u.side === s && alive(u));
 
 /** Fila delantera "ocupada": protege a la retaguardia mientras haya alguien en pie. */
-const frontHeld = (cb: Combat, s: Side) => cb.units.some(u => u.side === s && u.row === 'front' && !u.flank && !u.rear && conscious(u));
+const frontHeld = (cb: Combat, s: Side) => cb.units.some(u => u.side === s && u.row === 'front' && !u.flank && !u.ledge && !u.rear && conscious(u));
 /** Alguien del grupo en pie en su retaguardia: los de la espalda chocan con él antes de llegar a la vanguardia. */
-const backHeld = (cb: Combat) => cb.units.some(u => u.side === 'party' && u.row === 'back' && conscious(u));
+const backHeld = (cb: Combat) => cb.units.some(u => u.side === 'party' && u.row === 'back' && !u.ledge && conscious(u));
 
 export function validTargets(cb: Combat, attacker: Unit, kind: 'melee' | 'ranged' | 'ally' | 'any'): Unit[] {
   if (kind === 'ally') return cb.units.filter(u => u.side === attacker.side && alive(u));
   const foe: Side = attacker.side === 'party' ? 'enemy' : 'party';
   const foes = sideUnits(cb, foe).filter(u => attacker.side === 'party' ? u.hp > 0 : true);
   if (kind === 'melee') {
+    // La cornisa: desde arriba, cuerpo a cuerpo solo se alcanza a quien también está arriba.
+    if (attacker.ledge) return foes.filter(u => u.ledge);
+    // El flanco: lo que hay en el flanco y, para un personaje que ha rodeado la línea, la retaguardia enemiga (2026-11-30).
+    if (attacker.flank) return foes.filter(u => u.flank || (attacker.side === 'party' && u.row === 'back' && !u.ledge && !u.rear && !u.flying));
     // La espalda: desde la retaguardia se alcanza cuerpo a cuerpo a los que han llegado por detrás.
     if (attacker.row !== 'front') return attacker.side === 'party' ? foes.filter(u => u.rear) : [];
-    // El flanco: desde allí solo se alcanza lo que hay en el flanco; desde la vanguardia, todo menos el flanco.
-    if (attacker.flank) return foes.filter(u => u.flank);
     // Vharzûl en vuelo: solo se le alcanza a distancia o con conjuros. A los de la espalda, solo si la retaguardia está vacía.
-    const near = foes.filter(u => !u.flying && !u.flank && (!u.rear || !backHeld(cb)));
+    const near = foes.filter(u => !u.flying && !u.flank && !u.ledge && (!u.rear || !backHeld(cb)));
     return frontHeld(cb, foe) ? near.filter(u => u.row === 'front') : near;
   }
   return foes;
@@ -645,12 +661,12 @@ function startPiece(cb: Combat, pc: Piece) {
   }
 }
 
-/** Ya no hay pieza (rota, gastada o sin nadie que la use): quien estaba en el flanco vuelve a su fila. */
+/**
+ * Ya no hay pieza (rota, gastada o sin nadie que la use): el enemigo que corría a ella vuelve a su fila. Los personajes
+ * siguen en el flanco, que ya es una zona libre (2026-11-30), desde donde alcanzan a la retaguardia enemiga.
+ */
 function pieceGone(cb: Combat) {
-  for (const u of cb.units.filter(x => x.flank && !isPiece(x))) {
-    u.flank = false;
-    if (u.side === 'party' && conscious(u)) say(cb, `${u.name} vuelve a la vanguardia.`, 'info');
-  }
+  for (const u of cb.units.filter(x => x.flank && x.side === 'enemy' && !isPiece(x))) u.flank = false;
 }
 
 /** Quita la pieza del campo sin romperla (ya se ha activado o ya nadie puede usarla). */
@@ -910,7 +926,7 @@ const canReact = (cb: Combat, x: Unit) => conscious(x) && !x.asleep && !x.paraly
 /** Quién del otro bando, en su vanguardia, puede dar un ataque de oportunidad a quien sale de la vanguardia. */
 function oppFoe(cb: Combat, u: Unit): Unit | undefined {
   // Con la espalda: quien sale de la retaguardia se aleja de los de detrás, y estos se alejan de la retaguardia.
-  const near = (x: Unit) => (u.side === 'party' && u.row === 'back' ? !!x.rear : u.rear ? x.row === 'back' && !x.flank : x.row === 'front' && !x.flank && !x.rear);
+  const near = (x: Unit) => (u.side === 'party' && u.row === 'back' ? !!x.rear : u.rear ? x.row === 'back' && !x.flank && !x.ledge : x.row === 'front' && !x.flank && !x.ledge && !x.rear);
   if (u.side === 'party' && u.row === 'back' && !cb.units.some(x => x.rear)) return undefined;
   return cb.units.find(x => x.side !== u.side && near(x) && !x.fled && canReact(cb, x) && (x.side === 'enemy' ? !!meleeOf(x) && !MONSTERS[x.mon!].reach : true));
 }
@@ -986,13 +1002,16 @@ interface AtkOpts { name: string; toHit: number; dice: string; bonus: number; ty
 
 /** Un enemigo grande en la vanguardia cubre a su tirador de detrás: media cobertura, +2 a la CA (SRD). */
 const coverOf = (cb: Combat, a: Unit, t: Unit) =>
-  a.side === 'party' && t.side === 'enemy' && t.row === 'back' && !t.flank && cb.units.some(x => x.side === 'enemy' && conscious(x) && x.plan?.guard) ? 2
-    // La cornisa: el parapeto da media cobertura (SRD) contra quien no ha trepado.
-    : a.side === 'party' && cb.site === 'ledge' && t.flank && !a.flank ? 2 : 0;
+  a.side === 'party' && t.side === 'enemy' && t.row === 'back' && !t.flank && !t.ledge && cb.units.some(x => x.side === 'enemy' && conscious(x) && x.plan?.guard) ? 2
+    // La cornisa: el parapeto da media cobertura (SRD) contra quien no ha trepado, a los dos bandos.
+    : t.ledge && !a.ledge ? 2 : 0;
 /** Disparar con un enemigo encima da desventaja (SRD): en la vanguardia, en la cornisa o con los de la espalda. */
 function engaged(cb: Combat, a: Unit, t: Unit): boolean {
   const up = (f: (x: Unit) => boolean) => cb.units.some(x => x.side !== a.side && conscious(x) && !isPiece(x) && f(x));
-  if (a.flank && cb.site === 'ledge') return up(x => !!x.flank);
+  if (a.ledge) return up(x => !!x.ledge);
+  // En el flanco, el personaje está metido entre los enemigos; y los de su retaguardia le tienen encima.
+  if (a.side === 'party' && a.flank) return up(x => !x.ledge && !x.rear);
+  if (a.side === 'enemy' && a.row === 'back' && !a.flank && !a.rear) return up(x => !!x.flank);
   if (a.side === 'party' && a.row === 'back') return up(x => !!x.rear);
   if (a.rear) return up(x => x.row === 'back');
   return a.row === 'front' && frontHeld(cb, t.side) && t.side !== a.side;
@@ -1017,6 +1036,7 @@ function advFor(cb: Combat, a: Unit, t: Unit, ranged: boolean): { up: string[]; 
   if (a.sapped) down.push('debilitado');
   if (a.reckless && !ranged) up.push('Ataque temerario');
   if (t.reckless && t.side !== a.side) up.push('objetivo temerario');
+  if (a.side === 'enemy' && aloneFlank(cb, t)) up.push('solo en el flanco');
   if (a.steady) up.push('Puntería firme');
   if (a.vex && a.vex === t.key) up.push('Hostigar');
   if (t.prone) { if (ranged) down.push('derribado'); else up.push('objetivo derribado'); }
@@ -1583,7 +1603,10 @@ function uselessWhy(g: Game, cb: Combat, a: Action): string | undefined {
   if (a.detail === CURE && !targetsFor(cb, a).length) return 'No es necesario: nadie está envenenado.';
   if (a.detail === ELIXIR && !targetsFor(cb, a).length) return 'No es necesario: nadie está envenenado ni paralizado.';
   if (a.id.startsWith('dust:') && cb.units.filter(x => x.side === 'party' && conscious(x)).every(x => x.invisible)) return 'No es necesario: ya sois invisibles.';
+  if (a.id === 'flank' && !u.flank && !livePiece(cb) && !cb.units.some(x => x.side === 'enemy' && conscious(x) && x.row === 'back' && !x.ledge && !x.rear && !x.flank))
+    return 'No hay nadie en la retaguardia enemiga a quien atacar por el flanco.';
   if (a.target !== 'none' && !targetsFor(cb, a).length) {
+    if (a.target === 'enemy-melee' && u.ledge) return 'Desde la cornisa solo alcanzas cuerpo a cuerpo a quien también esté arriba.';
     return a.target === 'enemy-melee' && u.row !== 'front' ? 'Desde la retaguardia no alcanzas cuerpo a cuerpo: pasa delante primero.' : 'No hay ningún objetivo a tu alcance.';
   }
   return undefined;
@@ -1591,7 +1614,7 @@ function uselessWhy(g: Game, cb: Combat, a: Action): string | undefined {
 
 /** ¿Le queda al personaje algo útil que hacer (cambiar de fila también cuenta)? Si no, su turno acaba solo. */
 // Ir atrás no cuenta: si es lo único que queda, el turno acaba solo.
-export const hasUseful = (g: Game, cb: Combat) => actionsFor(g, cb).some(a => !a.off && a.id !== 'flank' && !(a.id === 'row' && current(cb).row === 'front'));
+export const hasUseful = (g: Game, cb: Combat) => actionsFor(g, cb).some(a => !a.off && a.id !== 'flank' && a.id !== 'ledge' && !(a.id === 'row' && current(cb).row === 'front'));
 
 export function actionsFor(g: Game, cb: Combat): Action[] {
   const u = current(cb);
@@ -1702,12 +1725,12 @@ export function actionsFor(g: Game, cb: Combat): Action[] {
   const bow = weapons(c).find(w => ITEMS[w.id].weapon?.ranged);
   if (bow) A.push({ id: `watch:${bow.id}`, label: 'Vigilar', cost: 'action', target: 'ally', detail: 'dispara a quien le ataque' });
   A.push({ id: 'dodge', label: 'Esquivar', cost: 'action', target: 'none' });
-  // El flanco (2026-11-27): desde la vanguardia se va junto a la pieza; desde allí se vuelve. La cornisa (2026-11-28): se trepa.
-  const ledge = cb.site === 'ledge' && ledgeFoes(cb).length > 0;
-  if (u.flank) A.push({ id: 'flank', label: ledge ? 'Bajar de la cornisa' : 'Volver a la vanguardia', cost: 'move', target: 'none', detail: ledge ? 'vuelve a la vanguardia' : 'deja el flanco' });
+  // Zonas libres (el autor 2026-11-30): el flanco, desde la vanguardia, y la cornisa, desde cualquier fila. Desde allí se vuelve.
+  if (u.flank) A.push({ id: 'flank', label: 'Volver a la vanguardia', cost: 'move', target: 'none', detail: 'deja el flanco' });
+  else if (u.ledge) A.push({ id: 'ledge', label: 'Bajar de la cornisa', cost: 'move', target: 'none', detail: `vuelve a la ${u.row === 'front' ? 'vanguardia' : 'retaguardia'}` });
   else {
-    if (u.row === 'front' && ledge) A.push({ id: 'flank', label: 'Trepar a la cornisa', cost: 'move', target: 'none', detail: `Atletismo CD ${LEDGE_DC}` });
-    else if (u.row === 'front' && livePiece(cb)) A.push({ id: 'flank', label: 'Ir al flanco', cost: 'move', target: 'none', detail: `junto a ${livePiece(cb)!.name}` });
+    if (ledgeOpen(cb)) A.push({ id: 'ledge', label: 'Trepar a la cornisa', cost: 'move', target: 'none', detail: `Atletismo CD ${LEDGE_DC}` });
+    if (u.row === 'front') A.push({ id: 'flank', label: 'Ir al flanco', cost: 'move', target: 'none', detail: livePiece(cb) ? `junto a ${livePiece(cb)!.name}` : 'ataca a su retaguardia' });
     // Asustado por una momia de la vanguardia: no puede acercarse a ella.
     if (u.row === 'front' || fearOf(cb, u)?.row !== 'front') A.push({ id: 'row', label: u.row === 'front' ? 'Ir atrás' : 'Ir delante', cost: 'move', target: 'none' });
   }
@@ -1719,7 +1742,7 @@ export function actionsFor(g: Game, cb: Combat): Action[] {
 }
 
 // El grupo cabe entero en una fila (hasta 4); los enemigos, 3 por fila como mucho. En una sala angosta, dos.
-const rowSpace = (cb: Combat, s: Side, r: Row) => cb.units.filter(u => u.side === s && alive(u) && u.row === r && !u.flank && !u.rear).length < (cb.terrain === 'narrow' ? 2 : s === 'enemy' ? MAX_ROW : MAX_ROW + 1);
+const rowSpace = (cb: Combat, s: Side, r: Row) => cb.units.filter(u => u.side === s && alive(u) && u.row === r && !u.flank && !u.ledge && !u.rear).length < (cb.terrain === 'narrow' ? 2 : s === 'enemy' ? MAX_ROW : MAX_ROW + 1);
 /** Suelo resbaladizo: cambiar de fila pide una salvación de Destreza CD 10; quien la falla cae al suelo y no se mueve. */
 function slip(g: Game, cb: Combat, u: Unit): boolean {
   if (cb.terrain !== 'slippery' || saveRoll(g, cb, u, 'dex', 10, 'Destreza')) return false;
@@ -1728,7 +1751,7 @@ function slip(g: Game, cb: Combat, u: Unit): boolean {
   return true;
 }
 
-const KEEP_INVISIBLE = ['dodge', 'help', 'row', 'flank', 'potion', 'dust', 'surge', 'second_wind', 'rage', 'hide', 'adrenaline'];
+const KEEP_INVISIBLE = ['dodge', 'help', 'row', 'flank', 'ledge', 'potion', 'dust', 'surge', 'second_wind', 'rage', 'hide', 'adrenaline'];
 const CURE = 'cura el veneno';
 const COLD = 'resiste el frío';
 const ELIXIR = 'quita veneno y parálisis';
@@ -1752,7 +1775,7 @@ export function targetsFor(cb: Combat, a: Action): Unit[] {
   // Las curaciones solo se ofrecen a quien le falta vida.
   if (a.detail === ELIXIR) return cb.units.filter(x => x.side === 'party' && alive(x) && (x.poisoned || x.paralyzed));
   if (a.target === 'ally' && (HEALS.includes(a.id) || a.heal)) return hurt(cb);
-  if (a.id === 'rescue') return cb.units.filter(x => x.side === 'party' && x !== u && alive(x) && x.hp <= 0 && x.row === 'front');
+  if (a.id === 'rescue') return cb.units.filter(x => x.side === 'party' && x !== u && alive(x) && x.hp <= 0 && x.row === 'front' && !x.ledge && !x.flank);
   if (a.id.startsWith('watch:')) return cb.units.filter(x => x.side === 'party' && x !== u && conscious(x));
   if (a.target === 'ally' || a.target === 'ally-down') return validTargets(cb, u, 'ally');
   return [];
@@ -2113,8 +2136,15 @@ export function perform(g: Game, cb: Combat, a: Action, targetKey?: string) {
     }
     case 'help': t!.helped = u.key; say(cb, `${u.name} distrae a ${t!.name}: el próximo ataque de un aliado contra él tendrá ventaja.`, 'info'); break;
     case 'flank':
+    case 'ledge':
       if (u.flank) { u.flank = false; say(cb, `${u.name} vuelve a la vanguardia.`, 'info'); break; }
-      // Ir al flanco es salir del alcance de los enemigos de delante: ataque de oportunidad, salvo Destrabarse.
+      if (u.ledge) {
+        u.ledge = false;
+        say(cb, `${u.name} baja de la cornisa a la ${u.row === 'front' ? 'vanguardia' : 'retaguardia'}.`, 'info');
+        ledgeClear(cb);
+        break;
+      }
+      // Ir al flanco o trepar es salir del alcance de los enemigos de delante: ataque de oportunidad, salvo Destrabarse.
       if (!u.disengaged) {
         const foe = oppFoe(cb, u);
         if (foe) opportunity(g, cb, foe, u);
@@ -2122,17 +2152,20 @@ export function perform(g: Game, cb: Combat, a: Action, targetKey?: string) {
       }
       for (const x of cb.units) if (x.grappled === u.key) { x.grappled = undefined; say(cb, `${u.name} suelta a ${x.name}.`, 'info'); }
       if (slip(g, cb, u)) break;
-      if (cb.site === 'ledge') {
+      if (kind === 'ledge') {
         // Trepar: prueba de Atletismo; si falla, se queda abajo (ha gastado el movimiento).
         const d = die(g.rng, 20), b = skillBonus(c, 'athletics'), ok = d + b >= LEDGE_DC;
         setRoll(cb, { d20: d, total: d + b, label: `Atletismo (${u.name})`, ok });
         if (!ok) { say(cb, `${u.name} intenta trepar a la cornisa y resbala (Atletismo ${d + b} contra CD ${LEDGE_DC}).`, 'miss'); break; }
-        u.flank = true;
-        say(cb, `${u.name} trepa a la cornisa (Atletismo ${d + b} contra CD ${LEDGE_DC}): los tiradores le tienen encima.`, 'big');
+        u.ledge = true;
+        if (u.hidden) u.hidden = undefined;
+        const foes = onLedge(cb, 'enemy');
+        say(cb, `${u.name} trepa a la cornisa (Atletismo ${d + b} contra CD ${LEDGE_DC}): ${foes.length ? 'los tiradores le tienen encima' : 'desde arriba dispara con media cobertura'}.`, 'big');
         break;
       }
       u.flank = true;
-      say(cb, `${u.name} corre al flanco, junto a ${livePiece(cb)?.name ?? 'la pieza'}.`, 'info');
+      if (u.hidden) u.hidden = undefined;
+      say(cb, livePiece(cb) ? `${u.name} corre al flanco, junto a ${livePiece(cb)!.name}.` : `${u.name} rodea la línea enemiga por el flanco: queda solo entre ellos.`, 'info');
       break;
     case 'row':
       // Salir de la vanguardia con un enemigo cuerpo a cuerpo delante provoca un ataque de oportunidad (salvo Destrabarse).
@@ -2261,6 +2294,24 @@ export function enemyTurn(g: Game, cb: Combat) {
   // Cuerpo a cuerpo detrás con la fila delantera llena: espera su hueco (y se dice, para que no parezca que no hace nada).
   else if (!p && u.row === 'back' && m.attacks.some(a => !a.ranged && !a.save)) say(cb, `${u.name} espera detrás a que se abra un hueco.`, 'info');
   if (!p) { endTurn(g, cb); return; }
+  // Trepar a la cornisa: es su movimiento. Ralentizado o agarrado no puede; saliendo de la vanguardia, ataque de oportunidad.
+  if (p.climb) {
+    if (u.slowed || u.grappled) {
+      u.slowed = undefined;
+      say(cb, `${u.name} quiere trepar a la cornisa, pero no puede moverse.`, 'info');
+      endTurn(g, cb);
+      return;
+    }
+    if (u.row === 'front') {
+      const opp = oppFoe(cb, u);
+      if (opp) { opportunity(g, cb, opp, u); if (checkEnd(g, cb)) return; if (!conscious(u)) { endTurn(g, cb); return; } }
+    }
+    const d = die(g.rng, 20), b = m.saves.str ?? 0, ok = d + b >= LEDGE_DC;
+    setRoll(cb, { d20: d, total: d + b, label: `Atletismo (${u.name}) · CD ${LEDGE_DC}`, ok, enemy: true, who: u.name, save: true });
+    if (!ok) { say(cb, `${u.name} intenta trepar a la cornisa y resbala (Atletismo ${d + b} contra CD ${LEDGE_DC}).`, 'miss'); endTurn(g, cb); return; }
+    u.ledge = true;
+    say(cb, `${u.name} trepa a la cornisa (Atletismo ${d + b} contra CD ${LEDGE_DC}).`, 'big');
+  }
   if (u.slowed) {
     u.slowed = undefined;
     if (p.move && p.move !== u.row) {
@@ -2306,7 +2357,7 @@ export function enemyTurn(g: Game, cb: Combat) {
     if (u.mon === 'Xiximanter') u.cool = true;
     let dmg = roll(g.rng, area.dice);
     if (u.mon === DRAGON && u.weakBreath) { u.weakBreath = false; dmg = Math.floor(dmg / 2); say(cb, 'El aire templado de las válvulas debilita el aliento: hace la mitad de daño.', 'info'); }
-    const hit = u.mon === DRAGON ? cb.units.filter(x => p.targets.includes(x.key) && conscious(x)) : cb.units.filter(x => x.side === 'party' && conscious(x) && x.row === 'front');
+    const hit = u.mon === DRAGON ? cb.units.filter(x => p.targets.includes(x.key) && conscious(x)) : cb.units.filter(x => x.side === 'party' && conscious(x) && x.row === 'front' && !x.ledge);
     if (!hit.length) say(cb, 'El golpe no alcanza a nadie: os habíais apartado a tiempo.', 'info');
     if (area.petrify) {
       for (const t of hit.filter(x => !x.stoning)) {
@@ -2355,7 +2406,7 @@ export function enemyTurn(g: Game, cb: Combat) {
     if (!t) t = chooseTarget(g, cb, u, pool.filter(x => !lost.includes(x.key)), ranged);
     // Jefe: a veces remata a un caído a su alcance (cuerpo a cuerpo contra un caído es crítico: dos fallos; el autor 2026-11-25).
     const down = !ranged && i === 0 && pool.length && bossUnit(g, cb, u)
-      ? cb.units.find(x => x.side === 'party' && alive(x) && x.hp <= 0 && (x.row === 'front' || !frontHeld(cb, 'party'))) : undefined;
+      ? cb.units.find(x => x.side === 'party' && alive(x) && x.hp <= 0 && !x.ledge && (x.row === 'front' || !frontHeld(cb, 'party'))) : undefined;
     if (down && rand(g.rng) < 1 / 3) { t = down; say(cb, `${u.name} se vuelve hacia ${down.name}, que está en el suelo.`, 'big'); }
     if (!t) break;
     // Quien está escondido solo recibe el golpe si el enemigo le encuentra; si no, busca otro objetivo.
@@ -2400,30 +2451,36 @@ export function enemyTurn(g: Game, cb: Combat) {
 /** Lo que va a hacer un enemigo en su turno: se anuncia sobre su carta. */
 export interface Plan { kind: 'melee' | 'ranged' | 'area' | 'magic'; targets: string[]; move?: Row; guard?: boolean;
   /** Compañero de delante con arma a distancia que le cede el sitio. */
-  swap?: string }
+  swap?: string;
+  /** Trepa a la cornisa (Atletismo CD 12) a por quien está arriba. */
+  climb?: boolean }
 
 /** A quién alcanza un enemigo (cuerpo a cuerpo o a distancia), en la fila en que está. */
 function reach(cb: Combat, u: Unit, ranged: boolean, row: Row = u.row): Unit[] {
   const m = MONSTERS[u.mon!];
-  const up = cb.units.filter(x => x.side === 'party' && conscious(x));
+  const all = cb.units.filter(x => x.side === 'party' && conscious(x));
+  if (ranged) return all;
+  // La cornisa: cuerpo a cuerpo, desde arriba solo a quien está arriba, y desde abajo a nadie de arriba (salvo Vharzûl, que vuela).
+  if (u.ledge) return all.filter(x => x.ledge);
+  const up = u.mon === DRAGON ? all : all.filter(x => !x.ledge);
   if (m.reach) { const front = up.filter(x => x.row === 'front'); return front.length ? front : up; }
-  if (ranged) return up;
-  // La cornisa: cuerpo a cuerpo solo llegan a quien ha trepado. La espalda: a la retaguardia y, si está vacía, a todos.
-  if (u.flank && cb.site === 'ledge') return up.filter(x => x.flank);
-  if (u.rear) { const back = up.filter(x => x.row === 'back'); return back.length ? back : up; }
-  if (row !== 'front') return [];
+  // La espalda: a la retaguardia y, si está vacía, a todos.
+  if (u.rear) { const back = up.filter(x => x.row === 'back' && !x.flank); return back.length ? back : up; }
+  // Desde su retaguardia solo alcanzan a quien les ha rodeado por el flanco.
+  if (row !== 'front') return up.filter(x => x.flank);
   return frontHeld(cb, 'party') ? up.filter(x => x.row === 'front') : up;
 }
 
 /** Enemigo grande delante con un tirador suyo detrás: le cubre. */
 const isGuard = (cb: Combat, u: Unit, row: Row) => row === 'front' && !u.rear && u.maxHp >= 30 && !MONSTERS[u.mon!].reach &&
-  cb.units.some(x => x.side === 'enemy' && x !== u && conscious(x) && x.row === 'back' && !x.flank && MONSTERS[x.mon!].attacks.some(a => a.ranged));
+  cb.units.some(x => x.side === 'enemy' && x !== u && conscious(x) && x.row === 'back' && !x.flank && !x.ledge && MONSTERS[x.mon!].attacks.some(a => a.ranged));
 
 const planOk = (cb: Combat, u: Unit, p: Plan) => {
   if (u.mon === DRAGON && (p.kind === 'area') !== breathNow(cb, u)) return false;
   // El golpe anunciado de un jefe sale aunque ya no alcance a nadie (apartarse era la respuesta).
   if (p.kind === 'area' && isBoss(u) && u.warn) return true;
-  if (p.kind === 'area') return cb.units.some(x => x.side === 'party' && conscious(x) && (x.row === 'front' || u.mon === DRAGON));
+  if (p.kind === 'area') return cb.units.some(x => x.side === 'party' && conscious(x) && !x.ledge && (x.row === 'front' || u.mon === DRAGON));
+  if (p.climb) return !u.ledge && p.targets.length > 0 && p.targets.every(k => onLedge(cb, 'party').some(x => x.key === k));
   if (p.move && p.move !== u.row && !rowSpace(cb, 'enemy', p.move) && !(p.swap && cb.units.some(x => x.key === p.swap && conscious(x) && x.row === p.move))) return false;
   const pool = p.kind === 'magic' ? cb.units.filter(x => x.side === 'party' && conscious(x)) : reach(cb, u, p.kind === 'ranged', p.move ?? u.row);
   return p.targets.length > 0 && p.targets.every(k => pool.some(x => x.key === k));
@@ -2454,7 +2511,8 @@ function decide(g: Game, cb: Combat, u: Unit): Plan | undefined {
     // Aliento en asaltos fijos (o al aterrizar) contra la fila anunciada; quien está escondido no es objetivo.
     if (breathNow(cb, u)) {
       const row = u.aim ?? breathAim(cb);
-      return { kind: 'area', targets: up.filter(x => x.row === row && !x.hidden).slice(0, 3).map(x => x.key) };
+      // El aliento en cono también barre la cornisa (Vharzûl vuela: allí arriba nadie se libra).
+      return { kind: 'area', targets: up.filter(x => (x.row === row || x.ledge) && !x.hidden).slice(0, 3).map(x => x.key) };
     }
     // Mientras su vanguardia aguante, espera detrás; cuando cae, avanza.
     if (u.row === 'back' && cb.units.some(x => x.side === 'enemy' && x !== u && conscious(x) && x.row === 'front')) return undefined;
@@ -2462,7 +2520,7 @@ function decide(g: Game, cb: Combat, u: Unit): Plan | undefined {
     return targets.length ? { kind: 'melee', targets, move: u.row === 'back' ? 'front' : undefined } : undefined;
   }
   const area = m.attacks.find(a => a.save);
-  const partyFront = up.filter(x => x.row === 'front');
+  const partyFront = up.filter(x => x.row === 'front' && !x.ledge);
   // Los jefes solo usan su golpe grande después de anunciarlo (ver bossWarn).
   if (area && isBoss(u)) { if (u.warn === area.name) return { kind: 'area', targets: partyFront.map(x => x.key) }; }
   else if (area && u.recharge![area.name] !== false && (partyFront.length >= 2 || m.ai !== 'caster') && partyFront.length)
@@ -2477,12 +2535,18 @@ function decide(g: Game, cb: Combat, u: Unit): Plan | undefined {
   const melee = m.attacks.filter(a => !a.ranged && !a.save);
   const ranged = m.attacks.filter(a => a.ranged);
   // Cornisa y espalda: no cambian de fila. En la cornisa disparan, salvo que alguien haya trepado y tengan con qué pegarle.
-  if ((u.flank && cb.site === 'ledge') || u.rear) {
-    const climbers = u.flank ? reach(cb, u, false) : [];
-    const useRanged = u.flank ? !(climbers.length && melee.length) && !!ranged.length : !melee.length && !!ranged.length;
+  if (u.ledge || u.rear) {
+    const climbers = u.ledge ? reach(cb, u, false) : [];
+    const useRanged = u.ledge ? !(climbers.length && melee.length) && !!ranged.length : !melee.length && !!ranged.length;
     const targets = picks(reach(cb, u, useRanged), useRanged);
     return targets.length ? { kind: useRanged ? 'ranged' : 'melee', targets } : undefined;
   }
+  // Alguien del grupo les ha rodeado por el flanco: los de la retaguardia con arma cuerpo a cuerpo se vuelven contra él.
+  const flankers = u.row === 'back' ? reach(cb, u, false) : [];
+  if (flankers.length && melee.length) return { kind: 'melee', targets: picks(flankers, false) };
+  // Trepar a la cornisa (2026-11-30): cuerpo a cuerpo sin nadie a quien llegar abajo (o esperando hueco detrás).
+  const upLedge = onLedge(cb, 'party');
+  const climb = (): Plan | undefined => (upLedge.length && melee.length && u.mon !== DRAGON ? { kind: 'melee', targets: picks(upLedge, false), climb: true } : undefined);
   let row = u.row;
   // Tirador malherido: se retira detrás si otro aguanta delante.
   const holds = cb.units.some(x => x.side === 'enemy' && x !== u && conscious(x) && x.row === 'front');
@@ -2494,14 +2558,15 @@ function decide(g: Game, cb: Combat, u: Unit): Plan | undefined {
   if (!prefersRanged && row === 'back' && melee.length) {
     if (rowSpace(cb, 'enemy', 'front')) row = 'front';
     else {
-      swap = cb.units.find(x => x.side === 'enemy' && x !== u && conscious(x) && x.row === 'front' && !x.rear && x.mon !== DRAGON && !MONSTERS[x.mon!].reach && MONSTERS[x.mon!].attacks.some(a => a.ranged))?.key;
+      swap = cb.units.find(x => x.side === 'enemy' && x !== u && conscious(x) && x.row === 'front' && !x.rear && !x.ledge && x.mon !== DRAGON && !MONSTERS[x.mon!].reach && MONSTERS[x.mon!].attacks.some(a => a.ranged))?.key;
       if (swap) row = 'front';
+      else { const c = climb(); if (c) return c; }
     }
   }
   const useRanged = prefersRanged || row === 'back';
   if (useRanged ? !ranged.length : !melee.length) return undefined;
   const targets = picks(reach(cb, u, useRanged, row), useRanged);
-  if (!targets.length) return undefined;
+  if (!targets.length) return climb();
   return { kind: useRanged ? 'ranged' : 'melee', targets, move: row !== u.row ? row : undefined, guard: isGuard(cb, u, row), swap: row !== u.row ? swap : undefined };
 }
 
@@ -2522,7 +2587,7 @@ export function behaviorOf(g: Game, cb: Combat, u: Unit): string[] {
   if (u.warn) out.push(u.mon === 'Treant' ? 'Prepara un golpe de raíz contra la retaguardia.'
     : `Prepara ${m.attacks.find(a => a.name === u.warn)?.name ?? u.warn} contra la ${u.mon === DRAGON && u.aim === 'back' ? 'retaguardia' : 'vanguardia'}.`);
   if (u.flying) out.push('En vuelo: solo se le alcanza a distancia o con conjuros.');
-  if (u.flank && cb.site === 'ledge') out.push(`En la cornisa: media cobertura (+2 CA) contra disparos. Cuerpo a cuerpo hay que trepar (Atletismo CD ${LEDGE_DC}).`);
+  if (u.ledge) out.push(`En la cornisa: media cobertura (+2 CA) contra disparos. Cuerpo a cuerpo hay que trepar (Atletismo CD ${LEDGE_DC}).`);
   if (u.rear) out.push('Ha llegado por la espalda: lucha cuerpo a cuerpo con vuestra retaguardia.');
   if (isBoss(u)) {
     if (u.mon === 'Treant') out.push(u.half ? 'Sus raíces apresan a quien golpean.' : 'Cada pocos asaltos brota un arbusto despertado.');
@@ -2569,7 +2634,7 @@ function bossWarn(g: Game, cb: Combat, u: Unit) {
       say(cb, 'Xiximanter traza runas de fuego: el próximo turno, bola de fuego contra la vanguardia.', 'big');
     }
   } else if (u.mon === DRAGON && !u.flying) {
-    if (breathRound({ ...cb, round: cb.round + 1 })) { u.warn = area!.name; u.aim = breathAim(cb); say(cb, `Vharzûl toma aire: su aliento irá contra la ${u.aim === 'front' ? 'vanguardia' : 'retaguardia'}.`, 'big'); }
+    if (breathRound({ ...cb, round: cb.round + 1 })) { u.warn = area!.name; u.aim = breathAim(cb); say(cb, `Vharzûl toma aire: su aliento irá contra la ${u.aim === 'front' ? 'vanguardia' : 'retaguardia'}${onLedge(cb, 'party').length ? ' y la cornisa' : ''}.`, 'big'); }
   } else if (u.mon === DRAGON && u.flying) {
     u.warn = area!.name; u.aim = breathAim(cb);
     say(cb, `Vharzûl vuela en círculos y toma aire: al bajar, su aliento irá contra la ${u.aim === 'front' ? 'vanguardia' : 'retaguardia'}.`, 'big');
@@ -2582,7 +2647,7 @@ function bossWarn(g: Game, cb: Combat, u: Unit) {
 /** Anuncia (o corrige) lo que harán los enemigos: se llama al empezar cada turno y tras cada acción. */
 export function planAll(g: Game, cb: Combat) {
   for (const u of cb.units) {
-    if (u.side !== 'enemy' || !conscious(u) || u.asleep || u.paralyzed || u.restrained || (u.flank && cb.site !== 'ledge') || runsNow(cb, u)) { u.plan = undefined; continue; }
+    if (u.side !== 'enemy' || !conscious(u) || u.asleep || u.paralyzed || u.restrained || u.flank || runsNow(cb, u)) { u.plan = undefined; continue; }
     if (!u.plan || !planOk(cb, u, u.plan)) u.plan = decide(g, cb, u);
     else if (u.plan.kind === 'melee' || u.plan.kind === 'ranged') u.plan.guard = isGuard(cb, u, u.plan.move ?? u.row);
   }

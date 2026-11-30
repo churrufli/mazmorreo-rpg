@@ -1,6 +1,6 @@
 // Estudio con el bot (solo informativo): victorias, dónde cae, nivel del grupo ante cada jefe y PX al empezar cada zona.
-// Ejecutar con: NIVELES=1 N=10 npx jest niveles --runInBand (ONLY=montana para una sola; XP2/XP3 cambian los PX iniciales).
-import { play, REC, TOWN } from './partida.test';
+// Ejecutar con: NIVELES=1 N=10 npx jest niveles --runInBand (ONLY=montana para una sola; XP2/XP3 cambian los PX iniciales; ZONAS=1 hace que el bot use la cornisa y el flanco).
+import { play, REC, TOWN, ZONES } from './partida.test';
 import * as combat from './combat';
 import { HERO_CLASSES } from '../data/srd';
 declare const process: { env: Record<string, string | undefined> };
@@ -9,6 +9,7 @@ const run = process.env.NIVELES ? test : test.skip;
 const ESC: Record<string, string> = { fighter: 'edmund', cleric: 'brunna', rogue: 'brunna', wizard: 'brunna', ranger: 'brunna', paladin: 'liss' };
 run('niveles', () => {
   TOWN.on = true;
+  ZONES.on = !!process.env.ZONAS;
   const orig = combat.startCombat;
   let atBoss: number[] | undefined;
   let zl: Record<string, number[]> = {};
@@ -36,6 +37,7 @@ run('niveles', () => {
       const k = r.result === 'win' && atBoss ? (atBoss as number[]).join('').split('').sort().join('') : 'no llega';
       lv[k] = (lv[k] ?? 0) + 1;
     }
+    if (ZONES.on) console.log(name, 'veces en la cornisa', ZONES.ledge, 'en el flanco', ZONES.flank), (ZONES.ledge = ZONES.flank = 0);
     console.log(name, 'xp inicial', xp, 'victorias', wins, '/', n, 'cae', JSON.stringify(where), 'niveles ante el jefe (partidas ganadas)', JSON.stringify(lv));
     if (REC.cur) {
       const by: Record<string, { n: number; lost: number }> = {};
