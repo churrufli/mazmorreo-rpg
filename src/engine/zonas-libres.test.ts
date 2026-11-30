@@ -114,13 +114,27 @@ describe('cornisa y flanco, zonas libres', () => {
     expect(cb.log.some(l => l.t.includes('solo en el flanco'))).toBe(true);
   });
 
-  it('sin nadie en la retaguardia enemiga, ir al flanco no sirve', () => {
+  it('se va al flanco siempre, también desde la retaguardia; sin nadie detrás de su línea, se pega de costado a su vanguardia', () => {
     const { g, cb } = find();
     const h = hero(cb);
-    h.row = 'front';
+    h.row = 'back';
     for (const u of foes(cb)) if (u.row === 'back') { u.hp = 0; u.dead = true; }
     turnOf(cb, h);
-    expect(act(g, cb, 'flank')!.off).toBeTruthy();
+    const fl = act(g, cb, 'flank')!;
+    expect(fl.off).toBeFalsy();
+    perform(g, cb, fl);
+    expect(h.flank).toBe(true);
+    expect(h.row).toBe('front');
+    cb.acted = false;
+    const melee = actionsFor(g, cb).find(a => a.id.startsWith('atk:') && a.target === 'enemy-melee')!;
+    const t = targetsFor(cb, melee);
+    expect(t.length).toBeGreaterThan(0);
+    expect(t.every(u => u.row === 'front')).toBe(true);
+    // Volver le deja en la vanguardia.
+    cb.moved = false;
+    perform(g, cb, act(g, cb, 'flank')!);
+    expect(h.flank).toBe(false);
+    expect(h.row).toBe('front');
   });
 
   it('quien está en la cornisa tiene media cobertura contra los disparos de abajo', () => {

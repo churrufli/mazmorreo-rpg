@@ -62,7 +62,8 @@ describe('la pieza del flanco', () => {
     perform(g, cb, act(g, cb, 'flank')!);
     expect(h.flank).toBe(true);
     expect(cb.log.some(l => l.t.includes('ataque de oportunidad'))).toBe(true);
-    expect(targetsFor(cb, atk).map(u => u.key)).toEqual(['piece']);
+    // La pieza y, como detrás de su línea no hay nadie, su vanguardia de costado (2026-11-30).
+    expect(targetsFor(cb, atk).map(u => u.key)[0]).toBe('piece');
     // Desde el flanco solo se vuelve: no se puede ir atrás de golpe.
     cb.moved = false;
     expect(act(g, cb, 'row')).toBeUndefined();
