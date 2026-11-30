@@ -487,6 +487,7 @@ export const IMG = {
   pino_caido: require('../assets/img/pino_caido.webp'),
   pino_nevado: require('../assets/img/pino_nevado.webp'),
   plebeyo: require('../assets/img/plebeyo.webp'),
+  plano_b1: require('../assets/img/plano_b1.webp'),
   plano_z1: require('../assets/img/plano_z1.webp'),
   plano_z2: require('../assets/img/plano_z2.webp'),
   plano_z3: require('../assets/img/plano_z3.webp'),
