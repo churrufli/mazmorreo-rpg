@@ -90,7 +90,7 @@ export const ADVS: Record<AdvId, Adv> = {
     victoryText: 'Vharzûl cae sobre el oro del tributo. El hielo de la cumbre empieza a quebrarse y el paso podrá abrirse de nuevo.\nCumbrenieve ya no tendrá que pagar al dragón. Entre el botín hay 120 monedas de oro y el Sello del Deshielo.',
     defeatText: 'Todo el grupo ha caído en el hielo de la montaña.',
     reward: { gold: 120, item: 'relic_dwarf' },
-    art: { m1: { ...art('paso_nevado'), plano: { img: 'plano_m1', w: 1024, h: 1536 } }, m2: { ...art('pinos_helados'), plano: { img: 'plano_m2', w: 1024, h: 1536 } }, m3: art('fortaleza_enana'), m4: art('cueva_glaciar') },
+    art: { m1: { ...art('paso_nevado'), plano: { img: 'plano_m1', w: 1024, h: 1536 } }, m2: { ...art('pinos_helados'), plano: { img: 'plano_m2', w: 1024, h: 1536 } }, m3: { ...art('fortaleza_enana'), plano: { img: 'plano_m3', w: 1024, h: 1536 } }, m4: { ...art('cueva_glaciar'), plano: { img: 'plano_m4', w: 1024, h: 1536 } } },
     allyImg: { vurka: 'ally_vurka', durnok: 'ally_durnok', syrael: 'ally_ghaldra', aldric: 'ally_aldric' },
     speakers: { ...Object.fromEntries(MD.allies.map(a => [a.id, a.name])), sabio: MD.sage.name, dragon: MD.boss.name },
     faces: { vurka: 'ally_vurka', durnok: 'ally_durnok', syrael: 'ally_ghaldra', aldric: 'ally_aldric', sabio: 'ally_telmo', dragon: 'dragon_blanco_joven' },
@@ -105,7 +105,7 @@ export const ADVS: Record<AdvId, Adv> = {
     defeatText: 'Todo el grupo ha caído en la tumba. Xiximanter añade nuevos frascos a su colección.',
     reward: { gold: 150, item: 'serpent_crown' },
     // Paredes más oscuras en todas las zonas para distinguirlas del suelo (el autor 2026-11-19 y 2026-11-20).
-    art: { s1: { ...art('tumba_falsa'), wallDim: 0.6 }, s2: { ...art('tumba_superior'), wallDim: 0.45 }, s3: { ...art('salas_sacrificio'), wallDim: 0.5 }, s4: { ...art('madrigueras'), wallDim: 0.5 } },
+    art: { s1: { ...art('tumba_falsa'), wallDim: 0.6, plano: { img: 'plano_s1', w: 1024, h: 1536 } }, s2: { ...art('tumba_superior'), wallDim: 0.45 }, s3: { ...art('salas_sacrificio'), wallDim: 0.5 }, s4: { ...art('madrigueras'), wallDim: 0.5 } },
     allyImg: { zeyna: 'ally_zeyna', hassim: 'ally_hassim', yara: 'ally_iskarra', teodor: 'ally_teodor' },
     speakers: { ...Object.fromEntries(TD.allies.map(a => [a.id, a.name])), [TD.npc.id]: TD.npc.name, xiximanter: TD.boss.name },
     faces: { zeyna: 'ally_zeyna', hassim: 'ally_hassim', yara: 'ally_iskarra', teodor: 'ally_teodor', baltoplat: 'baltoplat', xiximanter: 'xiximanter' },
