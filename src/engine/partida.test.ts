@@ -3,7 +3,7 @@
 import { newGame, Game } from './game';
 import { bumpable, bossEncounter, closedDoors, enterZone, step, findPath, plan, doRest, Ev, hkey, visibleCells, passable, trap } from './dungeon';
 import { startCombat, autoTurn, enemyTurn, actionsFor, targetsFor, perform, endTurn, current, Combat, hasUseful } from './combat';
-import { HERO_CLASSES, ITEMS, SPECIES, ClassId, SpeciesId } from '../data/srd';
+import { HERO_CLASSES, ITEMS, MONSTERS, SPECIES, ClassId, SpeciesId } from '../data/srd';
 import { elemAt, elemState } from './elementos';
 import { chooseFeat, FeatId, gainXp, longRest, MAX_ITEMS } from './rules';
 
@@ -14,6 +14,8 @@ export const REC: { cur?: Rec } = {};
 export const TOWN = { on: false, trips: 0 };
 /** El bot topa con los elementos dinámicos cerrados (derrumbe, puerta...) para resolverlos, solo si se activa. */
 export const BUMP = { on: false, bumps: 0 };
+/** El bot usa la cornisa y el flanco como zonas libres (2026-11-30), solo si se activa: así se mide su efecto. */
+export const ZONES = { on: false, ledge: 0, flank: 0 };
 
 /** Llaves de zona de las aventuras (hierro, amuleto de corteza y llave serpiente). */
 const KEYS = ['zone_key', 'bark_amulet', 'serpent_key'];
@@ -36,6 +38,16 @@ function fight(g: Game, id: string): Combat {
     if (u.row === 'front' && !['fighter', 'paladin', 'barbarian'].includes(g.party.find(c => c.id === u.charId)!.cls)) {
       const mv = actionsFor(g, cb).find(a => a.id === 'row');
       if (mv) perform_(g, cb, mv);
+    }
+    if (ZONES.on && !cb.moved) {
+      const foes = cb.units.filter(x => x.side === 'enemy' && x.hp > 0 && !x.dead && !x.fled && x.mon && !MONSTERS[x.mon].piece);
+      // Quien dispara desde atrás trepa a la cornisa si el enemigo tiene tiradores o lanzadores.
+      const climb = actionsFor(g, cb).find(a => a.id === 'ledge' && !a.off && !u.ledge);
+      if (climb && u.row === 'back' && foes.some(x => MONSTERS[x.mon!].ai === 'caster' || MONSTERS[x.mon!].attacks.some(a => a.ranged))) { perform_(g, cb, climb); if (u.ledge) ZONES.ledge++; }
+      // Un luchador sano rodea la línea si queda otro delante y hay alguien en la retaguardia enemiga.
+      const fl = actionsFor(g, cb).find(a => a.id === 'flank' && !a.off && !u.flank);
+      const others = cb.units.filter(x => x !== u && x.side === 'party' && x.hp > 0 && x.row === 'front' && !x.flank && !x.ledge);
+      if (fl && u.hp > u.maxHp * 0.6 && others.length && foes.some(x => x.row === 'back' && !x.ledge && !x.rear)) { perform_(g, cb, fl); if (u.flank) ZONES.flank++; }
     }
     const heal = acts.find(a => ((a.id.startsWith('potion') && a.heal) || a.id === 'second_wind') && u.hp < u.maxHp / 2);
     if (heal) perform_(g, cb, heal);

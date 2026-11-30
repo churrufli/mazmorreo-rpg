@@ -80,7 +80,7 @@ describe('la pieza del flanco', () => {
     expect(cb.log.some(l => l.t.includes('ataque de oportunidad'))).toBe(false);
   });
 
-  it('romper la pieza cumple el objetivo y devuelve a la vanguardia a quien estaba en el flanco', () => {
+  it('romper la pieza cumple el objetivo y quien estaba en el flanco sigue allí (zona libre)', () => {
     const g = party('m2');
     const cb = startCombat(g, 'm2_e06');
     const h = hero(cb);
@@ -88,7 +88,7 @@ describe('la pieza del flanco', () => {
     h.flank = true;
     applyDamage(g, cb, piece(cb)!, 99, 'contundente', h);
     expect(cb.goal?.status).toBe('ok');
-    expect(h.flank).toBe(false);
+    expect(h.flank).toBe(true);
     expect(checkEnd(g, cb)).toBe(false);
   });
 

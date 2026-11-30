@@ -53,6 +53,8 @@ const GROUP_TINT: Record<string, string> = { attack: P.rojo, skills: P.azul, ite
 const GEAR_H = 44;
 /** Alto de una fila vacía del grupo (se ve para poder tocarla y moverse allí). */
 const EMPTY_ROW = 28;
+/** Ancho de la franja de una zona lateral vacía (flanco o cornisa). */
+const STRIP = 26;
 
 export function Combat() {
   const { game, combat, act, endTurn, enemyStep, closeCombat, devWin, reroll, edit } = useStore();
@@ -237,6 +239,7 @@ export function Combat() {
   const fleeAct = menu.find(a => a.id === 'flee');
   const rowAct = menu.find(a => a.id === 'row');
   const flankAct = menu.find(a => a.id === 'flank');
+  const ledgeAct = menu.find(a => a.id === 'ledge');
   const dodgeAct = menu.find(a => a.id === 'dodge');
   const groups = CATEGORIES.map(([id]) => id).filter(id => menu.some(a => groupOf(a) === id));
   const activeGroup = groups.includes(actionGroup as typeof groups[number]) ? actionGroup : groups[0];
@@ -255,12 +258,14 @@ export function Combat() {
   }, [idle, cb, endTurn]);
   const targets = pending ? targetsFor(cb, pending).map(u => u.key) : [];
   const shown = (u: Unit) => !u.fled && !(u.side === 'enemy' && u.dead && gone.includes(u.key));
-  const rowOf = (side: Unit['side'], row: Unit['row']) => cb.units.filter(u => u.side === side && u.row === row && !u.flank && !u.rear && !u.fled && !(u.side === 'enemy' && u.dead && gone.includes(u.key)));
-  // El flanco (2026-11-27): una columna aparte, a la izquierda o a la derecha, con la pieza y quien esté junto a ella.
+  const rowOf = (side: Unit['side'], row: Unit['row']) => cb.units.filter(u => u.side === side && u.row === row && !u.flank && !u.ledge && !u.rear && !u.fled && !(u.side === 'enemy' && u.dead && gone.includes(u.key)));
+  // El flanco (2026-11-27) y la cornisa (2026-11-28): columnas a los lados de las filas enemigas. Desde el 2026-11-30
+  // son zonas libres: vacías se ven como una franja estrecha que se toca para ir allí.
   const flankUs = cb.units.filter(u => u.flank && shown(u));
+  const ledgeUs = cb.units.filter(u => u.ledge && shown(u));
+  const ledgeZone = cb.terrain !== 'narrow' || ledgeUs.length > 0;
   // La espalda (2026-11-28): los que llegan por detrás, en una fila debajo de vuestra retaguardia.
   const rearUs = cb.units.filter(u => u.rear && shown(u));
-  const ledge = cb.site === 'ledge';
   const pieceU = flankUs.find(u => u.key === 'piece');
   const flankSide = cb.goal?.g.piece?.side ?? 'right';
   // Las filas enemigas vacías apenas ocupan sitio; las del grupo se ven siempre (se puede tocar para moverse allí).
@@ -268,13 +273,18 @@ export function Combat() {
   const emptyH = (['front', 'back'] as const).reduce((n, r) => n + (rowOf('enemy', r).length ? 0 : 14) + (rowOf('party', r).length ? 0 : EMPTY_ROW + 4), 0);
   // Alto real libre para las cartas: zona superior menos el registro (los botones de abajo ya se restan solos).
   const free = area && logH ? area - logH - 8 - GEAR_H - 4 * counts.length - emptyH : height - ins.top - ins.bottom - 320;
-  // La columna del flanco puede ser más alta que las filas enemigas: la pieza, quien esté junto a ella y el botón.
-  // En la cornisa, arriba los tiradores y debajo quien haya trepado.
-  const flankNear = flankUs.filter(u => u !== pieceU).sort((a, b) => (a.side === 'enemy' ? 0 : 1) - (b.side === 'enemy' ? 0 : 1));
+  // Las columnas pueden ser más altas que las filas enemigas: la pieza, quien esté junto a ella y el botón.
+  // En la cornisa, arriba los enemigos y debajo los personajes.
+  const enemiesFirst = (l: Unit[]) => [...l].sort((a, b) => (a.side === 'enemy' ? 0 : 1) - (b.side === 'enemy' ? 0 : 1));
+  const flankNear = enemiesFirst(flankUs.filter(u => u !== pieceU));
+  const ledgeNear = enemiesFirst(ledgeUs);
   const enemyRows = (['front', 'back'] as const).filter(r => rowOf('enemy', r).length).length;
-  const flankRows = flankUs.length ? (pieceU ? 1 : 0) + flankNear.length : 0;
-  const flankPx = flankUs.length ? 8 + (flankAct && !flankAct.off ? 38 : 0) : 0;
-  const byWidth = (boardWidth - 12) / (Math.max(2.2, ...counts) + (flankUs.length ? 1 : 0)) - 6;
+  const flankRows = Math.max(flankUs.length ? (pieceU ? 1 : 0) + flankNear.length : 0, ledgeNear.length);
+  const sideBtn = (us: Unit[], a?: Action) => (us.length && a && !a.off ? 38 : 0);
+  const flankPx = flankUs.length || ledgeUs.length ? 8 + Math.max(sideBtn(flankUs, flankAct), sideBtn(ledgeUs, ledgeAct)) : 0;
+  // Franjas de las zonas vacías: restan su ancho a las filas enemigas.
+  const strips = (flankUs.length ? 0 : STRIP) + (ledgeZone && !ledgeUs.length ? STRIP : 0);
+  const byWidth = (boardWidth - 12 - strips) / (Math.max(2.2, ...counts) + (flankUs.length ? 1 : 0) + (ledgeUs.length ? 1 : 0)) - 6;
   const byHeight = free / Math.max(2, counts.length) / 1.5;
   // Con el flanco, las cartas encogen para que quepa la columna, pero nunca por debajo del 80 %: si no cabe, el campo se desliza.
   const cardW = Math.max(30, Math.min(byWidth, Math.max(byHeight * 0.8, (free - flankPx) / (Math.max(2, counts.length) + Math.max(0, flankRows - enemyRows)) / 1.5)));
@@ -456,21 +466,37 @@ export function Combat() {
     );
   };
 
-  // El flanco: la pieza arriba (con el asalto en que se activa) y, debajo, quien esté junto a ella.
-  const renderFlank = () => {
+  // Una zona lateral: el flanco (la pieza arriba, con el asalto en que se activa, y debajo quien esté junto a ella) o la cornisa.
+  // Vacía, es una franja con su nombre que se toca para ir allí (el autor 2026-11-30).
+  const renderSide = (kind: 'flank' | 'ledge') => {
+    const flank = kind === 'flank';
+    const us = flank ? flankUs : ledgeUs;
+    const a = flank ? flankAct : ledgeAct;
+    const live = !!a && !a.off;
+    const name = flank ? 'Flanco' : 'Cornisa';
+    if (!us.length) {
+      return (
+        <Pressable testID={`combat-${kind}-move`} disabled={!live || !ready} onPress={() => a && go(a)} onLongPress={() => a && choose(a, true)} accessibilityRole="button"
+          accessibilityLabel={live ? a!.label : `${name} vacía`} style={[st.rowBand, st.zoneStrip, live && st.zoneStripLive, lit('enemies')]}>
+          {live ? <Icon path={COST_ICON.move} size={12} color={C.goldHi} /> : null}
+          <View pointerEvents="none" style={st.zoneStripLabelBox}><Text numberOfLines={1} style={[st.rowLabel, st.zoneStripLabel, !live && { color: C.textDim }]}>{name}</Text></View>
+        </Pressable>
+      );
+    }
     const by = cb.goal?.g.by;
-    const tag = pieceU && !pieceU.dead && by ? (cb.fired ? '¡Activa!' : `⌛ ${by}`) : undefined;
-    const near = flankNear;
+    const tag = flank && pieceU && !pieceU.dead && by ? (cb.fired ? '¡Activa!' : `⌛ ${by}`) : undefined;
+    const near = flank ? flankNear : ledgeNear;
+    const btn = flank ? (me.flank ? 'VOLVER' : 'IR AL FLANCO') : me.ledge ? 'BAJAR' : 'TREPAR';
     // Zona propia, como una fila más: sin marco, con su nombre en vertical y cartas del mismo tamaño que las demás (el autor 2026-11-27).
     return (
-      <View testID="combat-flank" style={[st.rowBand, st.flank, { width: cardW + 26 }, lit('enemies')]}>
-        <View pointerEvents="none" style={[st.rowLabelBox, { width: cardW * 1.5, left: 7 - cardW * 0.75, top: cardW * 0.75 - 6 }]}><Text numberOfLines={1} style={st.rowLabel}>{ledge ? 'Cornisa' : 'Flanco'}</Text></View>
-        {pieceU ? renderUnit(pieceU, cardW, tag) : null}
+      <View testID={`combat-${kind}`} style={[st.rowBand, st.flank, { width: cardW + 26 }, lit('enemies')]}>
+        <View pointerEvents="none" style={[st.rowLabelBox, { width: cardW * 1.5, left: 7 - cardW * 0.75, top: cardW * 0.75 - 6 }]}><Text numberOfLines={1} style={st.rowLabel}>{name}</Text></View>
+        {flank && pieceU ? renderUnit(pieceU, cardW, tag) : null}
         {near.length ? <View style={st.flankNear}>{near.map(u => renderUnit(u, cardW))}</View> : null}
-        {flankAct && !flankAct.off ? (
-          <Pressable testID="combat-flank-move" disabled={!ready} onPress={() => go(flankAct)} onLongPress={() => choose(flankAct, true)} accessibilityRole="button" accessibilityLabel={flankAct.label} style={[st.flankBtn, { width: cardW + 4 }]}>
+        {live ? (
+          <Pressable testID={`combat-${kind}-move`} disabled={!ready} onPress={() => go(a!)} onLongPress={() => choose(a!, true)} accessibilityRole="button" accessibilityLabel={a!.label} style={[st.flankBtn, { width: cardW + 4 }]}>
             <Icon path={COST_ICON.move} size={12} color={C.goldHi} />
-            <Text numberOfLines={2} style={st.flankBtnTxt}>{ledge ? (me.flank ? 'BAJAR' : 'TREPAR') : me.flank ? 'VOLVER' : 'IR AL FLANCO'}</Text>
+            <Text numberOfLines={2} style={st.flankBtnTxt}>{btn}</Text>
           </Pressable>
         ) : null}
       </View>
@@ -540,20 +566,15 @@ export function Combat() {
             </Pressable>
           )}
         </View>
-        {flankUs.length ? (
-          <View style={{ flexDirection: flankSide === 'left' ? 'row' : 'row-reverse', alignItems: 'stretch' }}>
-            {renderFlank()}
-            <View style={{ flex: 1, minWidth: 0 }}>
-              {renderRow('enemy', 'back')}
-              {renderRow('enemy', 'front')}
-            </View>
-          </View>
-        ) : (
-          <>
+        {/* El flanco a su lado (el de la pieza, o la derecha) y la cornisa al otro. */}
+        <View style={{ flexDirection: flankSide === 'left' ? 'row' : 'row-reverse', alignItems: 'stretch' }}>
+          {renderSide('flank')}
+          <View style={{ flex: 1, minWidth: 0 }}>
             {renderRow('enemy', 'back')}
             {renderRow('enemy', 'front')}
-          </>
-        )}
+          </View>
+          {ledgeZone ? renderSide('ledge') : null}
+        </View>
         <View style={[st.log, height < 700 && { paddingVertical: 3 }]} onLayout={e => setLogH(e.nativeEvent.layout.height)}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <Text accessibilityLiveRegion="polite" style={[st.round, { flex: 1 }, !!sel && { color: C.goldHi }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{!sel ? `Turno de ${me.name}`
@@ -723,7 +744,7 @@ export function Combat() {
       ) : null}
       {sheet ? (() => {
         // En el orden del campo de batalla, de arriba abajo y de izquierda a derecha.
-        const order = [...rowOf('enemy', 'back'), ...rowOf('enemy', 'front'), ...flankUs, ...rowOf('party', 'front'), ...rowOf('party', 'back')];
+        const order = [...rowOf('enemy', 'back'), ...rowOf('enemy', 'front'), ...flankUs, ...ledgeUs, ...rowOf('party', 'front'), ...rowOf('party', 'back')];
         const others = order.filter(u => u.key !== sheet.key && u.side === sheet.side).map(u => ({ key: u.key, info: info(u) }));
         const pick = (key: string) => setSheet(cb.units.find(u => u.key === key));
         return sheet.side === 'party'
@@ -979,6 +1000,10 @@ const st = StyleSheet.create({
   rowBand: { borderRadius: 6, backgroundColor: 'rgba(0,0,0,0.18)' },
   rowEnemy: { backgroundColor: 'rgba(40,8,4,0.2)' },
   flank: { alignItems: 'center', paddingTop: 4, paddingBottom: 4, paddingLeft: 14, marginHorizontal: 2 },
+  zoneStrip: { width: STRIP - 4, marginHorizontal: 2, alignItems: 'center', paddingTop: 4, borderWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(201,162,90,0.35)', borderRadius: 6 },
+  zoneStripLive: { borderStyle: 'solid', borderColor: C.gold, backgroundColor: 'rgba(75,55,32,0.55)' },
+  zoneStripLabelBox: { position: 'absolute', top: '50%', left: '50%', width: 90, height: 14, marginLeft: -45, marginTop: -7, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-90deg' }] },
+  zoneStripLabel: { width: 90 },
   flankBtn: { marginTop: 4, minHeight: 32, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3, borderWidth: 1, borderColor: C.gold, borderRadius: 6, backgroundColor: 'rgba(75,55,32,0.9)', paddingHorizontal: 2 },
   flankBtnTxt: { fontFamily: F.titleBold, color: C.text, fontSize: 10, textAlign: 'center', flexShrink: 1 },
   flankNear: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', marginTop: 4 },

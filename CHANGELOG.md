@@ -2,6 +2,12 @@
 
 Este documento resume hitos funcionales comprobados en el código y en las PR recientes. **No sustituye las notas de versión de cada APK**, cuyo número depende de la ejecución de GitHub Actions.
 
+## 30 de noviembre de 2026 — Cornisa y flanco, zonas libres
+
+- **Cornisa** (`Unit.ledge` en `src/engine/combat.ts`): en todos los combates salvo en salas angostas. Se trepa desde cualquier fila con Atletismo CD 12 (movimiento). Arriba hay media cobertura contra los ataques de abajo, no se pega cuerpo a cuerpo (salvo a quien también esté arriba) ni se protege a nadie. Los enemigos cuerpo a cuerpo sin nadie a quien llegar abajo trepan con la misma prueba y bajan cuando el grupo deja la cornisa. El aliento de Vharzûl también la barre. Los tiradores del sitio especial siguen saliendo allí.
+- **Flanco**: siempre disponible desde la vanguardia. Alcanza cuerpo a cuerpo a la retaguardia enemiga (y a la pieza, si la hay); solo en el flanco, los enemigos le atacan con ventaja y los de su retaguardia se vuelven contra él. Ya no se vuelve solo cuando se rompe la pieza.
+- En combate, las dos zonas se ven vacías como franjas a los lados de las filas enemigas y se tocan para ir allí. El bot del estudio de niveles las usa con `ZONAS=1`.
+
 ## 28 de noviembre de 2026 — Presentación en la raíz
 
 - La página de presentación pasa a la raíz de la web y el juego a `/jugar/`. Las partidas guardadas se conservan (van por dominio). `/presentacion/` redirige a la raíz; la app instalada desde el navegador abre el juego.

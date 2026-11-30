@@ -23,6 +23,7 @@ export const COMO_FUNCIONA: { icon: string; title: string; sub: string; img?: Im
     '(4) **Acciones**: ATACAR, HABILIDADES y OBJETOS. Elige una y toca el objetivo.',
     '(5) **Esquivar**, **cambiar de fila** y **terminar turno**. Si no queda nada útil, el turno acaba solo.',
     '**Filas**: la vanguardia recibe los golpes cuerpo a cuerpo y protege a los de detrás.',
+    '**Cornisa y flanco**: las franjas a los lados de los enemigos. Tócalas para trepar a la cornisa (disparas a cubierto) o rodear la línea por el flanco (pegas a su retaguardia, pero solo).',
     '**Mantén pulsado un botón** (o toca su pestaña dorada) para leer qué hace sin usarlo.',
     'Al elegir objetivo verás la **probabilidad de impactar**. Decide el dado.',
     '**HUIR** está arriba y pide confirmación.',
@@ -121,6 +122,7 @@ export const NOVEDADES: { version: string; items: string[] }[] = [
     'Cuero más sobrio: el fondo oscuro mucho más apagado, y casi negro alrededor del mapa, marcos dorados más finos y los botones generales de un solo color. Los botones que llevan a un lugar o hablan de un personaje lo enseñan dentro, a la izquierda.',
     'La mina de Hondaroca, pintada entera: el mapa de la primera zona es ahora una ilustración con sus salas redibujadas. Si teníais una partida guardada dentro, el grupo vuelve a la entrada de la zona con las salas ya vistas.',
     'Las ruinas, la cripta y el monasterio, pintados enteros: las demás zonas de Hondaroca también tienen su ilustración y sus salas redibujadas, con el mismo arreglo para las partidas guardadas dentro. El Corazón Hueco, la montaña y la tumba, enteros también.',
+    'La cornisa y el flanco, zonas libres en todos los combates: tocad la franja vacía para mover allí a un personaje. A la cornisa se trepa con Atletismo CD 12 (no en salas angostas): arriba disparáis con media cobertura y los enemigos cuerpo a cuerpo tienen que trepar, pero no pegáis cuerpo a cuerpo ni protegéis a nadie. Por el flanco, un luchador rodea la línea y alcanza a la retaguardia enemiga, pero solo allí le atacan con ventaja y deja un hueco en la vanguardia.',
   ] },
   { version: 'v0.148', items: [
     'Los finales de Hondaroca y de El Corazón Hueco vuelven a ser largos, y el texto del final se puede desplazar con el botón siempre a la vista.',
