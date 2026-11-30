@@ -50,14 +50,18 @@ export const resetFx = () => PLAYED.clear();
  * Carta: ilustración bajo el marco, nombre en la franja de arriba y PG/CA en la de abajo.
  * Los personajes se ven de la cabeza a la cintura; con full, la ilustración entera.
  */
-export function Card({ info, width, active, target, help, dim, onPress, onLongPress, tag, fx, fxKey, fxDelay = 0, full, onBroken, pop, intent, minTouchSize = 0, selecting, interactionHint, miss, boss }: {
+export function Card({ info, width, active, target, help, support, tagColor, dim, onPress, onLongPress, tag, fx, fxKey, fxDelay = 0, full, onBroken, pop, intent, minTouchSize = 0, selecting, interactionHint, miss, boss }: {
   /** Un ataque contra esta carta acaba de fallar: se aparta y sale «Fallo». */
   miss?: number;
   /** Jefe: al romperse, más esquirlas y una onda. */
   boss?: boolean;
   info: CardInfo; width: number; active?: boolean; target?: boolean; dim?: boolean; tag?: string; fxDelay?: number; fxKey?: string;
-  /** Objetivo de una ayuda (curar, bendecir…): borde verde en vez de rojo. */
+  /** Objetivo de una curación: borde verde en vez de rojo. */
   help?: boolean;
+  /** Objetivo de otra ayuda (vigilar, pociones de resistencia…): borde azul. */
+  support?: boolean;
+  /** Color de la etiqueta (verde con ventaja, rojo con desventaja). */
+  tagColor?: string;
   onPress?: () => void; onLongPress?: () => void; fx?: { id: number; kind: FxKind; type?: DmgType }; full?: boolean;
   /** Cifra del daño o la curación que acaba de recibir: aparece un momento y se va. */
   pop?: { id: number; n: number; kind: 'dmg' | 'heal' | 'crit' };
@@ -106,7 +110,7 @@ export function Card({ info, width, active, target, help, dim, onPress, onLongPr
     return () => pulse.stop();
   }, [active, fxm]); // eslint-disable-line react-hooks/exhaustive-deps
   // La carta del turno se eleva un poco; los objetivos válidos, apenas. El cambio se anima en vez de saltar.
-  const liftTo = active ? 1.06 : (target || help) && !down ? 1.025 : 1;
+  const liftTo = active ? 1.06 : (target || help || support) && !down ? 1.025 : 1;
   const lift = useRef(new Animated.Value(liftTo)).current;
   useEffect(() => {
     if (!fxOn()) { lift.setValue(liftTo); return; }
@@ -204,7 +208,7 @@ export function Card({ info, width, active, target, help, dim, onPress, onLongPr
   const fxScale = anim.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1.25] });
   const fxOpacity = anim.interpolate({ inputRange: [0, 0.15, 0.6, 1], outputRange: [0, 1, 0.9, 0] });
   return (
-    <Pressable onPress={onPress} onLongPress={onLongPress} delayLongPress={350} style={minTouchSize ? { width: Math.max(w, minTouchSize), height: Math.max(h, minTouchSize), alignItems: 'center', justifyContent: 'center' } : undefined} accessibilityHint={selecting ? target || help ? 'Objetivo válido: toca para seleccionarlo.' : 'No es un objetivo válido para esta acción.' : interactionHint ?? 'Toca para ver la ficha.'} accessibilityLabel={`${info.name}, ${info.hp} de ${info.maxHp} puntos de golpe, CA ${info.ac}${selecting && (target || help) ? ', objetivo válido' : ''}`}>
+    <Pressable onPress={onPress} onLongPress={onLongPress} delayLongPress={350} style={minTouchSize ? { width: Math.max(w, minTouchSize), height: Math.max(h, minTouchSize), alignItems: 'center', justifyContent: 'center' } : undefined} accessibilityHint={selecting ? target || help || support ? 'Objetivo válido: toca para seleccionarlo.' : 'No es un objetivo válido para esta acción.' : interactionHint ?? 'Toca para ver la ficha.'} accessibilityLabel={`${info.name}, ${info.hp} de ${info.maxHp} puntos de golpe, CA ${info.ac}${selecting && (target || help || support) ? ', objetivo válido' : ''}`}>
       <View style={{ width: w, height: h }}>
       <Animated.View style={[st.card, { width: w, height: h, transform: [{ translateX: Animated.add(shake, dodgeX) }, { scale: lift }] }, (dim || down) && !breaking && { opacity: info.dead ? 0.45 : down ? 0.62 : 0.45 },
         breaking && { opacity: crack.interpolate({ inputRange: [0, 1, 2], outputRange: [1, 1, 0] }), transform: [{ scale: crack.interpolate({ inputRange: [0, 1, 1.15, 2], outputRange: [1, 1, 1.04, 0.8] }) }, { rotate: crack.interpolate({ inputRange: [0, 1, 2], outputRange: ['0deg', '0deg', '8deg'] }) }] }]}>
@@ -297,7 +301,7 @@ export function Card({ info, width, active, target, help, dim, onPress, onLongPr
             <Text style={[st.missTxt, { fontSize: Math.max(12, w * 0.15) }]}>Fallo</Text>
           </Animated.View>
         ) : null}
-        {tag ? <Text style={[st.tag, { top: h * 0.12, width: w - 12 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{tag}</Text> : null}
+        {tag ? <Text style={[st.tag, { top: h * 0.12, width: w - 12 }, tagColor ? { color: tagColor } : null]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{tag}</Text> : null}
         {down ? <Text style={[st.downTxt, { fontSize: Math.max(14, w * 0.14) }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{info.dead ? 'MUERTO' : 'CAÍDO'}</Text> : null}
         {intent ? (
           // Intención del enemigo abajo de la ilustración, encima de los estados (si los hay) y de la barra de vida.
@@ -307,7 +311,7 @@ export function Card({ info, width, active, target, help, dim, onPress, onLongPr
           </View>
         ) : null}
         {/* El borde va encima: si fuese de la propia carta, el marco (w x h) quedaría recortado a la derecha y abajo. */}
-        <View pointerEvents="none" style={[st.edge, active && st.active, target && st.target, help && st.help]} />
+        <View pointerEvents="none" style={[st.edge, active && st.active, target && st.target, help && st.help, support && st.support]} />
       </Animated.View>
       {/* Chispas y esquirlas por fuera de la carta: no tapan la ilustración ni los números. */}
       {fx && fx.kind !== 'heal' && fx.kind !== 'magic' && fxFull() ? <ImpactFx key={`i${fx.id}`} w={w} h={h} t={anim} crit={fx.kind === 'crit'} strong={isStrong(fx, pop, info.maxHp)} /> : null}
@@ -702,6 +706,7 @@ const st = StyleSheet.create({
   active: { borderColor: C.goldHi },
   target: { borderColor: C.damage },
   help: { borderColor: '#5fbf72' },
+  support: { borderColor: '#6fa8dc' },
   stateRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 4 },
   stateName: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 15 },
   stateDesc: { fontFamily: F.rules, color: C.text, fontSize: 12.5, lineHeight: 17 },

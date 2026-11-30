@@ -120,6 +120,8 @@ function split2(t: string): [string, string] {
 const PLATE: Record<string, ImgKey> = {
   [P.rojo]: 'cuero_rojo', [P.verde]: 'cuero_verde', [P.azul]: 'cuero_azul', [P.turquesa]: 'cuero_turquesa',
   [P.ciruela]: 'cuero_ciruela', [P.piedra]: 'cuero_gris', [P.morado]: 'cuero_morado', [P.oliva]: 'cuero_oliva',
+  // Marrón para moverse y defenderse en combate (rediseño del 2026-11-30).
+  cobre: 'cuero_cobre',
 };
 const PW = 720, PH = 168, CAP = 60;
 

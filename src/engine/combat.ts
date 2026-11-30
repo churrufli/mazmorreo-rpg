@@ -1588,7 +1588,7 @@ export interface Action {
   off?: string;
 }
 
-const HEALS = ['cure', 'healing_word', 'spark', 'lay', 'mass_heal'];
+export const HEALS = ['cure', 'healing_word', 'spark', 'lay', 'mass_heal'];
 const isHeal = (c: Char, a: Action) => HEALS.includes(a.id) || !!a.heal;
 /** Aliados a los que les falta vida (también los caídos que aún no han muerto). */
 const hurt = (cb: Combat) => cb.units.filter(u => u.side === 'party' && alive(u) && u.hp < u.maxHp);
