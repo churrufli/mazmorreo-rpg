@@ -6,7 +6,7 @@ import type { Game } from '../engine/game';
 import { ITEMS } from '../data/srd';
 
 /** Zona de la pantalla que se ilumina. */
-export type TutoTarget = 'turns' | 'budget' | 'enemies' | 'categories' | 'fixed' | 'end' | 'items' | 'flee' | 'partyRows' | 'goal';
+export type TutoTarget = 'turns' | 'budget' | 'enemies' | 'categories' | 'fixed' | 'end' | 'items' | 'flee' | 'partyRows' | 'goal' | 'ledge' | 'flank';
 export interface TutoStep { id: string; target: TutoTarget; title: string; text: string; /** Paso del recorrido inicial del primer combate. */ basic?: boolean }
 
 /** Recorrido del primer combate, en orden. */
@@ -19,7 +19,7 @@ export const BASIC: TutoStep[] = [
   { id: 'terminar', target: 'end', title: 'Terminar el turno', text: 'Cuando acabes, toca TERMINAR TURNO y actuará el siguiente.' },
 ].map(s => ({ ...s, basic: true } as TutoStep));
 
-export const TUTO_IDS = [...BASIC.map(s => s.id), 'filas', 'objetivo', 'vida'];
+export const TUTO_IDS = [...BASIC.map(s => s.id), 'filas', 'cornisa', 'flanco', 'objetivo', 'vida'];
 export const TUTO_KEYS = TUTO_IDS.map(k => `tuto:${k}`);
 const key = (id: string) => `tuto:${id}`;
 
@@ -33,6 +33,11 @@ export function tutoStep(g: Game, cb: Combat, me: Unit, seen: (k: string) => boo
   const party = cb.units.filter(u => u.side === 'party' && !u.dead);
   if (party.length > 1 && !seen(key('filas')))
     return { id: 'filas', target: 'partyRows', title: 'Vanguardia y retaguardia', text: 'Delante luchan los de cuerpo a cuerpo. Detrás, magos y arqueros están a salvo mientras alguien aguante delante.' };
+  // La cornisa y el flanco (el autor 2026-11-30): con compañeros, después de las filas, cómo se llega y qué se gana y se pierde.
+  if (party.length > 1 && cb.terrain !== 'narrow' && !seen(key('cornisa')))
+    return { id: 'cornisa', target: 'ledge', title: 'La cornisa', text: 'Toca la franja CORNISA para trepar (Atletismo CD 12, gasta el movimiento). A favor: disparas y lanzas conjuros con +2 a la CA, y cuerpo a cuerpo tienen que trepar para llegarte. En contra: no pegas cuerpo a cuerpo ni proteges a nadie.' };
+  if (party.length > 1 && !seen(key('flanco')))
+    return { id: 'flanco', target: 'flank', title: 'El flanco', text: 'Toca una franja FLANCO, a la izquierda o a la derecha, para rodear la línea enemiga (gasta el movimiento). A favor: pegas cuerpo a cuerpo a su retaguardia (o de costado a su vanguardia si detrás no hay nadie), y cuerpo a cuerpo solo te alcanza el enemigo del extremo de cada fila. En contra: te siguen disparando, si vas solo te atacan con ventaja, y dejas un hueco delante.' };
   if (cb.goal?.status === 'open' && !seen(key('objetivo')))
     return { id: 'objetivo', target: 'goal', title: 'Objetivo del combate', text: 'Este combate tiene un objetivo opcional. Cumplirlo da un premio y a veces cambia lo que viene después.' };
   if (me.hp > 0 && me.hp < me.maxHp / 2 && !seen(key('vida'))) {

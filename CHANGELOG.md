@@ -6,7 +6,8 @@ Este documento resume hitos funcionales comprobados en el código y en las PR re
 
 - **Cornisa** (`Unit.ledge` en `src/engine/combat.ts`): en todos los combates salvo en salas angostas. Se trepa desde cualquier fila con Atletismo CD 12 (movimiento). Arriba hay media cobertura contra los ataques de abajo, no se pega cuerpo a cuerpo (salvo a quien también esté arriba) ni se protege a nadie. Los enemigos cuerpo a cuerpo sin nadie a quien llegar abajo trepan con la misma prueba y bajan cuando el grupo deja la cornisa. El aliento de Vharzûl también la barre. Los tiradores del sitio especial siguen saliendo allí.
 - **Flanco**: siempre disponible, desde cualquier fila. Alcanza cuerpo a cuerpo a la retaguardia enemiga (y a la pieza, si la hay), o de costado a su vanguardia si detrás no queda nadie; solo en el flanco, los enemigos le atacan con ventaja y los de su retaguardia se vuelven contra él. Ya no se vuelve solo cuando se rompe la pieza.
-- En combate, las dos zonas se ven vacías como franjas a los lados de las filas enemigas y se tocan para ir allí. El bot del estudio de niveles las usa con `ZONAS=1`.
+- Flanco izquierdo y derecho (`flankAt`, `seesFlank`): cuerpo a cuerpo solo alcanza a quien está en un flanco el enemigo del extremo de ese lado en cada fila; a distancia, todos.
+- En combate, vacías se ven como franjas (la cornisa encima de los enemigos y un flanco a cada lado) y se tocan para ir allí. El tutorial del combate explica las dos zonas. El bot del estudio de niveles las usa con `ZONAS=1`.
 
 ## 28 de noviembre de 2026 — Presentación en la raíz
 
