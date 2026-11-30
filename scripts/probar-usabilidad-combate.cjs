@@ -68,8 +68,8 @@ const {chromium}=require('playwright');
         assert.ok(r.y>=field.y-1&&r.y+r.height<=field.y+field.height+1,`${u.name}: dentro del campo`);minimum=Math.min(minimum,r.width,r.height);
       }
       await page.evaluate(()=>window.ux.flags({acted:true}));
-      assert.equal(await page.getByTestId('budget-action').innerText(),'0');
-      assert.equal(await page.getByTestId('budget-move').innerText(),'1');
+      assert.match(await page.getByTestId('budget-action').getAttribute('aria-label'),/gastada/);
+      assert.match(await page.getByTestId('budget-move').getAttribute('aria-label'),/disponible/);
       const spent=(await data()).snapshot;await button('ESQUIVAR').click();
       await page.getByText(/Ya has utilizado la acción de este turno/).waitFor();
       await page.waitForTimeout(1300);assert.equal((await data()).snapshot,spent);

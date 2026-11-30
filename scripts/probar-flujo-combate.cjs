@@ -58,7 +58,7 @@ const {chromium}=require('playwright');
         const result=await t.evaluate(n=>{const r=n.getBoundingClientRect(),b=n.parentElement.getBoundingClientRect();return {center:Math.abs(r.x+r.width/2-b.x-b.width/2),overflowX:n.scrollWidth-n.clientWidth,overflowY:n.scrollHeight-n.clientHeight,text:n.textContent};});
         assert.ok(result.center<2,`${name}: texto centrado`);
         assert.ok(result.overflowX<=1&&result.overflowY<=1,`${name}: texto completo sin recortes`);
-        assert.equal(result.text.replace(/\s/g,''),name.replace(/\s/g,''));
+        assert.equal(result.text.replace(/\s/g,'').toLocaleUpperCase('es-ES'),name.replace(/\s/g,''));
       };
       // HUIR está en el menú del combate (rediseño 2026-11-30).
       const huir=async()=>{await button('Menú del combate').click();await page.getByRole('menuitem',{name:'HUIR',exact:true}).click();};

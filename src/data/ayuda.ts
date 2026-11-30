@@ -92,6 +92,9 @@ export const AYUDA_COMBATE: { title: string; text: string }[] = [
 
 export const NOVEDADES: { version: string; items: string[] }[] = [
   { version: 'v0.149', items: [
+    'Combate más limpio: botones con marco fino y letra más legible, cada familia de su color (atacar rojo, habilidades azul, objetos verde, mover marrón, esquivar neutro, terminar turno en oro viejo), con un icono según lo que hacen y el símbolo de lo que gastan a la derecha.',
+    'Cartas: nombres más grandes (en dos líneas si son largos), PG con su máximo y una barra que pasa de verde a amarillo, naranja y rojo, y late cuando queda poca vida. Quien juega tiene un halo dorado que respira y los objetivos válidos laten.',
+    'Rótulos de cada formación centrados encima de las cartas, avisos breves de lo importante (objetivo cumplido, críticos, enemigos derrotados) y, en la web, el menú ☰ dentro del menú ⋮ del combate.',
     'Combate rediseñado: un solo tablero con los enemigos arriba, la línea de combate en medio y vuestro grupo abajo, sin el registro en mitad. Las cartas crecen cuando hay pocos combatientes y los rótulos de cada zona van en horizontal.',
     'Debajo del campo, una franja con quién juega, lo que le queda (tócalo para saber qué es cada símbolo), el objetivo y lo último que ha pasado; tocándola se despliega el registro.',
     'Un solo botón MOVER: ilumina las zonas a las que podéis ir (la otra fila, la cornisa o un flanco) y se toca la que queráis. La carta se desliza hasta allí. La cornisa y los flancos vacíos ya no ocupan sitio.',
