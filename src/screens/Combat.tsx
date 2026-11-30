@@ -63,6 +63,8 @@ const EMPTY_ROW = 20;
 const LABEL_H = 11;
 /** Alto de la línea de combate entre los dos bandos. */
 const DIVIDER = 16;
+/** Alto que añade cada banda de zona además de sus cartas (márgenes, borde y relleno de abajo). */
+const BAND_PAD = 9;
 /** Zonas del campo a las que lleva cada opción de movimiento. */
 type Zone = 'party-front' | 'party-back' | 'flank-left' | 'flank-right' | 'ledge';
 const MOVE_IDS = ['row', 'flank', 'ledge'];
@@ -325,7 +327,7 @@ export function Combat() {
   // Tamaño de las cartas: el campo entero se reparte entre las filas ocupadas; las vacías apenas ocupan una línea.
   const partyEmpty = (['front', 'back'] as const).filter(r => !rowOf('party', r).length).length;
   const counts = [...(['enemy', 'party'] as const).flatMap(sd => (['front', 'back'] as const).map(r => rowOf(sd, r).length)), rearUs.length, ledgeUs.length].filter(n => n > 0);
-  const free = (area || height - ins.top - ins.bottom - 330) - DIVIDER - partyEmpty * EMPTY_ROW - counts.length * (LABEL_H + 6);
+  const base = (area || height - ins.top - ins.bottom - 330) - DIVIDER - partyEmpty * EMPTY_ROW - counts.length * BAND_PAD;
   // En la columna de una zona lateral pueden ir más cartas que filas enemigas haya: la pieza y quien esté junto a ella.
   const enemiesFirst = (l: Unit[]) => [...l].sort((a, b) => (a.side === 'enemy' ? 0 : 1) - (b.side === 'enemy' ? 0 : 1));
   const ledgeNear = enemiesFirst(ledgeUs);
@@ -333,8 +335,22 @@ export function Combat() {
   const sideCols = SIDES.filter(sd => flankOf(sd).length).length;
   const flankRows = Math.max(...SIDES.map(sd => flankOf(sd).length));
   const byWidth = (boardWidth - 12 - sideCols * 8) / (Math.max(1.7, ...counts) + sideCols) - 6;
-  const byHeight = free / Math.max(2, counts.length + Math.max(0, flankRows - Math.max(1, enemyRows))) / 1.5;
-  const cardW = Math.max(30, Math.min(esc.on ? 190 : 170, byWidth, byHeight));
+  const rowsEq = Math.max(2, counts.length + Math.max(0, flankRows - Math.max(1, enemyRows)));
+  const sizeFor = (free: number) => Math.max(30, Math.min(esc.on ? 190 : 170, byWidth, free / rowsEq / 1.5));
+  // Rótulo de cada fila: a la izquierda de las cartas si queda hueco; si no, en una línea fina encima.
+  // Se calcula en dos pasos: primero sin líneas de rótulo y luego restando las que no caben al lado.
+  const rowSpecs: { n: number; text: string; full?: boolean }[] = [
+    { n: rowOf('enemy', 'back').length, text: 'Retaguardia\nenemiga' }, { n: rowOf('enemy', 'front').length, text: 'Vanguardia\nenemiga' },
+    { n: rowOf('party', 'front').length, text: 'Vanguardia' }, { n: rowOf('party', 'back').length, text: 'Retaguardia' },
+    { n: rearUs.length, text: 'Espalda', full: true }, { n: ledgeUs.length, text: 'Cornisa', full: true },
+  ];
+  const inlineAt = (n: number, text: string, w: number, full?: boolean) => {
+    const room = boardWidth - 12 - (full ? 0 : sideCols * (w + 18));
+    return (room - n * (w + 6)) / 2 >= Math.max(...text.split('\n').map(x => x.length)) * 6.4 + 12;
+  };
+  const card0 = sizeFor(base);
+  const padded = rowSpecs.filter(r => r.n && !inlineAt(r.n, r.text, card0, r.full)).length;
+  const cardW = sizeFor(base - padded * LABEL_H);
 
   const close = () => { setTip(undefined); setTargetFeedback(undefined); setSel(undefined); setMoveMode(false); };
   const go = (a: Action, t?: string) => {
@@ -531,7 +547,7 @@ export function Combat() {
           target={isT && pending?.target !== 'ally'}
           help={isT && pending?.target === 'ally' && healing}
           support={isT && pending?.target === 'ally' && !healing}
-          dim={u.dead || (!!pending && !pending.off && pending.target !== 'none' && !isT) || (moveMode && u.key !== me.key && !(zone && moveTo(zone)))}
+          dim={u.dead || (!!pending && !pending.off && pending.target !== 'none' && !isT && u.key !== me.key) || (moveMode && u.key !== me.key && !(zone && moveTo(zone)))}
           fx={cb.fx?.[u.key]}
           pop={cb.pops?.[u.key]}
           miss={misses[u.key]}
@@ -559,8 +575,12 @@ export function Combat() {
   };
 
   // Rótulo horizontal pequeño de cada zona, arriba a la izquierda (sustituye a los textos en vertical).
-  const label = (text: string, enemy?: boolean, live?: boolean) => (
-    <Text pointerEvents="none" numberOfLines={1} style={[st.zoneLabel, enemy && st.zoneLabelEnemy, live && st.zoneLabelLive]}>{text}</Text>
+  const label = (text: string, enemy?: boolean, live?: boolean, inline?: boolean) => (
+    inline ? (
+      <View pointerEvents="none" style={st.inlineLabelBox}>
+        <Text style={[st.zoneLabel, st.zoneLabelInline, enemy && st.zoneLabelEnemy, live && st.zoneLabelLive]}>{text}</Text>
+      </View>
+    ) : <Text pointerEvents="none" numberOfLines={1} style={[st.zoneLabel, enemy && st.zoneLabelEnemy, live && st.zoneLabelLive]}>{text.replace('\n', ' ')}</Text>
   );
   // Banda de una zona: se ilumina si se puede ir allí con Mover y se apaga si no.
   const zoneStyle = (z?: Zone) => {
@@ -591,8 +611,8 @@ export function Combat() {
     if (!ledgeUs.length) return null;
     const live = !!moveTo('ledge') && !moveTo('ledge')!.a.off;
     return (
-      <Pressable testID="combat-ledge" disabled={!moveMode} onPress={() => pressZone('ledge')} style={[st.band, st.bandLedge, zoneStyle('ledge'), lit('enemies'), lit('ledge')]}>
-        {label('Cornisa', false, live)}
+      <Pressable testID="combat-ledge" disabled={!moveMode} onPress={() => pressZone('ledge')} style={[st.band, st.bandLedge, inlineAt(ledgeUs.length, 'Cornisa', cardW, true) && st.bandInline, zoneStyle('ledge'), lit('enemies'), lit('ledge')]}>
+        {label('Cornisa', false, live, inlineAt(ledgeUs.length, 'Cornisa', cardW, true))}
         <View style={[st.row, { minHeight: cardW * 1.5 }]}>{ledgeNear.map(u => renderUnit(u, cardW, undefined, 'ledge'))}</View>
       </Pressable>
     );
@@ -622,6 +642,8 @@ export function Combat() {
     const name = row === 'front' ? 'Vanguardia' : 'Retaguardia';
     if (enemy && !us.length) return null;
     const live = !!z && !!moveTo(z) && !moveTo(z)!.a.off;
+    const text = enemy ? `${name}\nenemiga` : name;
+    const inline = inlineAt(us.length, text, cardW);
     if (!us.length) {
       return (
         <Pressable testID={`combat-row-${row}`} disabled={!moveMode} onPress={() => pressZone(z)} accessibilityRole={live ? 'button' : undefined} accessibilityLabel={live ? moveTo(z!)!.a.label : `${name} vacía`}
@@ -632,16 +654,16 @@ export function Combat() {
     }
     return (
       <Pressable testID={`combat-zone-${side}-${row}`} disabled={!moveMode || enemy} onPress={() => pressZone(z)}
-        style={[st.band, enemy ? st.bandEnemy : st.bandParty, zoneStyle(z), lit(enemy ? 'enemies' : 'partyRows')]}>
-        {label(enemy ? `${name} enemiga` : name, enemy, live)}
+        style={[st.band, enemy ? st.bandEnemy : st.bandParty, inline && st.bandInline, zoneStyle(z), lit(enemy ? 'enemies' : 'partyRows')]}>
+        {label(text, enemy, live, inline)}
         <View style={[st.row, { minHeight: cardW * 1.5 }]}>{us.map(u => renderUnit(u, cardW, undefined, z))}</View>
       </Pressable>
     );
   };
 
   const renderRear = () => (
-    <View testID="combat-rear" style={[st.band, st.bandEnemy, lit('enemies')]}>
-      {label('Espalda', true)}
+    <View testID="combat-rear" style={[st.band, st.bandEnemy, inlineAt(rearUs.length, 'Espalda', cardW, true) && st.bandInline, lit('enemies')]}>
+      {label('Espalda', true, false, inlineAt(rearUs.length, 'Espalda', cardW, true))}
       <View style={[st.row, { minHeight: cardW * 1.5 }]}>{rearUs.map(u => renderUnit(u, cardW))}</View>
     </View>
   );
@@ -649,7 +671,7 @@ export function Combat() {
   // Último acontecimiento: la línea más reciente que ya se ha visto en el dado.
   const lastLine = cb.log.slice(0, logN).slice(-1)[0];
   const lineColor = (c?: string) => (c === 'dmg' ? '#e8796b' : c === 'heal' ? '#7fcf8f' : c === 'big' ? C.goldHi : c === 'miss' ? C.textDim : C.text);
-  const prompt = moveMode ? `Mover: ${targetFeedback ?? 'toca una zona resaltada'}` : sel ? `${sel.label}: ${targetFeedback ?? `toca ${sel.target === 'ally' ? 'un aliado' : 'un objetivo'}`}` : undefined;
+  const prompt = moveMode ? `Mover: ${targetFeedback ?? 'toca una zona'}` : sel ? `${sel.label}: ${targetFeedback ?? `toca ${sel.target === 'ally' ? 'un aliado' : 'un objetivo'}`}` : undefined;
 
   // Menú del combate: huir (con sus restricciones), registro, ayuda, ajustes y, en modo desarrollador, ganar.
   const menuItem = (labelTxt: string, icon: string, onPress: () => void, off?: boolean) => (
@@ -746,12 +768,14 @@ export function Combat() {
         </Pressable>
       </View>
       {cb.goal ? (
-        <View style={[st.goal, lit('goal')]}>
+        // El objetivo en una línea; tocándolo se lee entero.
+        <Pressable onPress={() => { setSel(undefined); setMoveMode(false); setTip({ title: 'OBJETIVO DEL COMBATE', text: `${cb.goal!.status === 'ok' ? 'Cumplido. ' : cb.goal!.status === 'fail' ? 'Ya no se puede cumplir. ' : ''}${cb.goal!.g.text}` }); }}
+          accessibilityRole="button" accessibilityLabel={`Objetivo: ${cb.goal.g.text}`} style={[st.goal, lit('goal')]}>
           <Icon path={mdiBullseyeArrow} size={14} color={cb.goal.status === 'ok' ? '#7fcf8f' : cb.goal.status === 'fail' ? C.textDim : C.goldHi} />
-          <Text style={[st.goalTxt, cb.goal.status === 'ok' && { color: '#7fcf8f' }, cb.goal.status === 'fail' && { color: C.textDim, textDecorationLine: 'line-through' }]} numberOfLines={2}>
+          <Text style={[st.goalTxt, cb.goal.status === 'ok' && { color: '#7fcf8f' }, cb.goal.status === 'fail' && { color: C.textDim, textDecorationLine: 'line-through' }]} numberOfLines={1}>
             {cb.goal.status === 'ok' ? '✓ ' : ''}{cb.goal.g.text}
           </Text>
-        </View>
+        </Pressable>
       ) : null}
       <Pressable onPress={() => setLogOpen(o => !o)} accessibilityRole="button" accessibilityLabel={logOpen ? 'Plegar el registro' : 'Desplegar el registro'} style={st.lastRow}>
         <Text style={[st.lastTxt, { color: lineColor(lastLine?.c) }]} numberOfLines={1}>{lastLine?.t ?? ''}</Text>
@@ -807,7 +831,7 @@ export function Combat() {
               {dodgeAct ? <Btn small combatTone="child" tint="cobre" icon={COST_ICON[dodgeAct.cost]} disabled={!ready} onInfo={() => choose(dodgeAct, true)} onLongPress={() => choose(dodgeAct, true)} primary={tip?.a?.id === dodgeAct.id} label="ESQUIVAR" tight off={!!dodgeAct.off} onPress={() => choose(dodgeAct)} style={st.fixedBtn} /> : null}
               <Btn small combatTone="child" tint="cobre" icon={COST_ICON.move} disabled={!ready} label="MOVER" tight off={!!moveOff} primary={moveMode} onInfo={() => explainMove()} onLongPress={() => explainMove()}
                 onPress={() => { if (moveOff) return explainMove(); if (moveMode) return close(); close(); setMoveMode(true); }} style={st.fixedBtn} />
-              <Btn small combatTone="child" label="TERMINAR TURNO" tight disabled={!ready} onPress={() => finishTurn()} style={{ ...st.fixedBtn, flex: 1.45, ...(tuto?.target === 'end' ? st.tutoLit : null) }} />
+              <Btn small combatTone="child" label="TERMINAR TURNO" tight disabled={!ready} onPress={() => finishTurn()} style={{ ...st.fixedBtn, flex: esc.on ? 1 : 1.45, ...(tuto?.target === 'end' ? st.tutoLit : null) }} />
             </View>
           </>
         ) : null}
@@ -1150,6 +1174,9 @@ const st = StyleSheet.create({
   menuTxt: { fontFamily: F.titleBold, color: C.text, fontSize: 13, letterSpacing: 0.5 },
   // Zonas del campo: velos muy suaves, rojizo arriba y neutro abajo, con un rótulo horizontal pequeño.
   band: { borderRadius: 8, paddingTop: LABEL_H, paddingBottom: 3, marginVertical: 2, borderWidth: 1, borderColor: 'transparent' },
+  bandInline: { paddingTop: 3 },
+  inlineLabelBox: { position: 'absolute', left: 0, top: 0, bottom: 0, justifyContent: 'center' },
+  zoneLabelInline: { position: 'relative', top: 0, lineHeight: 12 },
   bandEnemy: { backgroundColor: 'rgba(60,10,5,0.22)' },
   bandParty: { backgroundColor: 'rgba(10,14,8,0.22)' },
   side: { alignItems: 'center', marginHorizontal: 2, backgroundColor: 'rgba(30,22,10,0.3)', gap: 4 },
@@ -1218,7 +1245,7 @@ const st = StyleSheet.create({
   budgetTxt: { fontFamily: F.rulesBold, color: C.text, fontSize: 12, lineHeight: 14 },
   actionGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 4, paddingHorizontal: 2, paddingVertical: 2 },
   gridBtn: { width: '49.4%', flexGrow: 0, flexShrink: 0, minWidth: 0, marginHorizontal: 0, marginVertical: 0 },
-  goal: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
+  goal: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 20 },
   goalTxt: { flex: 1, fontFamily: F.textBold, color: C.goldHi, fontSize: 13, lineHeight: 16 },
   goalIntro: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#000a', borderColor: C.gold, borderWidth: 1, borderRadius: 6, padding: 8 },
   goalIntroTxt: { flex: 1, fontFamily: F.textBold, color: C.goldHi, fontSize: 15, lineHeight: 19 },
