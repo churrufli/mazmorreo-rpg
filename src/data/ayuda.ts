@@ -17,16 +17,16 @@ export const COMO_FUNCIONA: { icon: string; title: string; sub: string; img?: Im
     '¿No cabe un objeto? **Déjalo en el suelo** desde la ficha de la carta. Se queda en esa casilla y lo recoges cuando quieras.',
   ] },
   { icon: mdiSwordCross, title: 'Combate', sub: 'Turnos, filas y acciones', img: 'ayuda_combate', text: [
-    '(1) **Enemigos**. El icono de encima dice lo que preparan; los retratos redondos, a quién apuntan.',
-    '(2) **Registro**: de quién es el turno y qué ha pasado. Arriba, el **objetivo opcional** si lo hay.',
-    '(3) **Tu grupo**. La carta iluminada es la que actúa.',
+    '(1) **Enemigos**, arriba. El icono de encima dice lo que preparan; los retratos redondos, a quién apuntan.',
+    '(2) **Tu grupo**, abajo, al otro lado de la línea de combate. La carta iluminada es la que actúa.',
+    '(3) **Franja del turno**: quién juega y lo que le queda (tócalo para saber qué es cada símbolo), el **objetivo opcional** y lo último que ha pasado. Tócalo para ver el registro.',
     '(4) **Acciones**: ATACAR, HABILIDADES y OBJETOS. Elige una y toca el objetivo.',
-    '(5) **Esquivar**, **cambiar de fila** y **terminar turno**. Si no queda nada útil, el turno acaba solo.',
+    '(5) **Esquivar**, **mover** y **terminar turno**. Si no queda nada útil, el turno acaba solo.',
     '**Filas**: la vanguardia recibe los golpes cuerpo a cuerpo y protege a los de detrás.',
-    '**Cornisa y flancos**: la franja de encima de los enemigos y las de sus lados. Tócalas para trepar a la cornisa (disparas a cubierto) o rodear la línea por un flanco (pegas a su retaguardia y solo te alcanza el enemigo del extremo, pero vas solo).',
+    '**Mover**: se iluminan las zonas a las que puedes ir (la otra fila, la cornisa encima de los enemigos o un flanco a cada lado). Toca una. En la cornisa disparas a cubierto; en un flanco pegas a su retaguardia y solo te alcanza el enemigo del extremo, pero vas solo.',
     '**Mantén pulsado un botón** (o toca su pestaña dorada) para leer qué hace sin usarlo.',
-    'Al elegir objetivo verás la **probabilidad de impactar**. Decide el dado.',
-    '**HUIR** está arriba y pide confirmación.',
+    'Al elegir objetivo verás sobre cada carta la **probabilidad de impactar** (▲ con ventaja, ▼ con desventaja). Decide el dado.',
+    '**HUIR** está en el menú de arriba a la derecha y pide confirmación.',
   ] },
   { icon: mdiBedOutline, title: 'Descanso', sub: 'Recuperar fuerzas', text: [
     '**Puntos de descanso**: corto (gastas dados de golpe) o largo (recuperáis PG y conjuros). Cada uno se usa una vez.',
@@ -70,11 +70,11 @@ export const COMO_FUNCIONA: { icon: string; title: string; sub: string; img?: Im
 
 /** Guía del combate: las zonas de la pantalla (numeradas en el esquema) y las reglas básicas. */
 export const ZONAS_COMBATE: { title: string; text: string }[] = [
-  { title: 'Enemigos', text: 'Sus cartas, en dos filas rotuladas (vanguardia y retaguardia). En tu turno, toca un enemigo para atacarle con tu arma.' },
-  { title: 'Registro', text: 'De quién es el turno y lo que le queda, cada símbolo con su nombre: ● acción, ◆ acción adicional, ⇅ movimiento (se tachan al gastarlos) y los espacios de conjuro. Debajo, todo lo que pasa; al elegir una acción, aquí sale su explicación. El icono (i) abre esta guía.' },
-  { title: 'Tu grupo', text: 'La carta iluminada es la que actúa. Para cambiar de fila usa el botón IR ATRÁS / IR DELANTE.' },
-  { title: 'Acciones', text: 'Tres categorías: ATACAR, HABILIDADES y OBJETOS. Cada botón lleva el símbolo de lo que gasta. Los apagados se pueden tocar para saber por qué no sirven ahora.' },
-  { title: 'Esquivar, cambiar de fila y terminar turno', text: 'Siempre abajo. Si ya no queda nada útil que hacer, el turno acaba solo. HUIR está arriba, junto al engranaje, y pide confirmación.' },
+  { title: 'Enemigos', text: 'Arriba, en dos filas (vanguardia y retaguardia). En tu turno, toca un enemigo para atacarle con tu arma.' },
+  { title: 'Tu grupo', text: 'Abajo, al otro lado de la línea de combate. La carta iluminada es la que actúa. La cornisa y los flancos solo aparecen cuando hay alguien en ellos o al pulsar MOVER.' },
+  { title: 'Franja del turno', text: 'Quién juega y lo que le queda: ● acción, ◆ acción adicional, ⇅ movimiento y los espacios de conjuro (tócalos para leerlo). Debajo, el objetivo del combate y lo último que ha pasado; tócalo para desplegar el registro. El icono (i) abre esta guía.' },
+  { title: 'Acciones', text: 'Tres categorías: ATACAR, HABILIDADES y OBJETOS, siempre en el mismo sitio. Cada botón lleva el símbolo de lo que gasta. Los apagados se pueden tocar para saber por qué no sirven ahora.' },
+  { title: 'Esquivar, mover y terminar turno', text: 'Siempre abajo. MOVER ilumina las zonas a las que puedes ir: toca una, o MOVER otra vez para cancelar. Si ya no queda nada útil que hacer, el turno acaba solo. HUIR está en el menú de arriba (⋮) y pide confirmación.' },
 ];
 export const GESTOS_COMBATE: { title: string; text: string }[] = [
   { title: 'Tocar un enemigo', text: 'Le atacas con tu arma (cuerpo a cuerpo si le alcanzas; si no, a distancia). Si no puedes alcanzarle, se abre su ficha.' },
@@ -92,6 +92,11 @@ export const AYUDA_COMBATE: { title: string; text: string }[] = [
 
 export const NOVEDADES: { version: string; items: string[] }[] = [
   { version: 'v0.149', items: [
+    'Combate rediseñado: un solo tablero con los enemigos arriba, la línea de combate en medio y vuestro grupo abajo, sin el registro en mitad. Las cartas crecen cuando hay pocos combatientes y los rótulos de cada zona van en horizontal.',
+    'Debajo del campo, una franja con quién juega, lo que le queda (tócalo para saber qué es cada símbolo), el objetivo y lo último que ha pasado; tocándola se despliega el registro.',
+    'Un solo botón MOVER: ilumina las zonas a las que podéis ir (la otra fila, la cornisa o un flanco) y se toca la que queráis. La carta se desliza hasta allí. La cornisa y los flancos vacíos ya no ocupan sitio.',
+    'HUIR, el registro, la ayuda y los ajustes, en el menú de la cabecera (⋮). Las tres pestañas de acciones siempre en su sitio, apagadas si están vacías; esquivar y mover en marrón y terminar turno en dorado.',
+    'Al elegir objetivo, cada carta válida enseña su probabilidad: verde con ventaja, roja con desventaja. Las curaciones se marcan en verde y las demás ayudas en azul.',
     'Nuevo estilo: botones de cuero con marco dorado, cada uno de su color (tienda roja, templo azul, posada verde…), y fondos de cuero en vez de negro liso. Cada lugar del pueblo y el panel del combate toman el color de su sección.',
     'Escenas con habilidades del SRD (Atletismo, Sigilo, Arcanos…): la competencia suma, la Pericia del pícaro cuenta doble y un compañero competente os da ventaja. Algunas vías solo salen con cierta clase o especie.',
     'En unas pocas escenas clave, fallar no cierra la vía: hay un segundo intento con desventaja.',

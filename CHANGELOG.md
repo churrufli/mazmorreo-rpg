@@ -2,6 +2,13 @@
 
 Este documento resume hitos funcionales comprobados en el código y en las PR recientes. **No sustituye las notas de versión de cada APK**, cuyo número depende de la ejecución de GitHub Actions.
 
+## 30 de noviembre de 2026 — Interfaz de combate rediseñada
+
+- `src/screens/Combat.tsx`: cuatro bloques en vertical. Cabecera compacta (asalto, iniciativa y menú ⋮ con huir, registro, ayuda, ajustes y el botón de desarrollador), campo de batalla unificado (enemigos arriba, línea de combate y grupo abajo, con rótulos horizontales al lado de las cartas si caben), franja del turno (`combat-info`: nombre, recursos que se tocan para leerlos, objetivo y último suceso, que despliega el registro) y panel de acciones.
+- **Mover**: un solo botón sustituye a «Ir atrás», «Ir al flanco», «Trepar»… Ilumina las zonas a las que lleva cada acción de movimiento del motor y se toca una. La cornisa y los flancos vacíos no ocupan sitio: aparecen encima del campo al mover o cuando el tutorial los explica. Las cartas que cambian de zona se deslizan desde su sitio anterior.
+- Selección de objetivo sobre las cartas con la probabilidad del motor (`preview`), coloreada con ventaja o desventaja; contorno verde para curar y azul para otras ayudas (`Card` con `support` y `tagColor`).
+- Sin cambios en las reglas ni en el equilibrio: el motor solo exporta `HEALS`.
+
 ## 30 de noviembre de 2026 — Cornisa y flanco, zonas libres
 
 - **Cornisa** (`Unit.ledge` en `src/engine/combat.ts`): en todos los combates salvo en salas angostas. Se trepa desde cualquier fila con Atletismo CD 12 (movimiento). Arriba hay media cobertura contra los ataques de abajo, no se pega cuerpo a cuerpo (salvo a quien también esté arriba) ni se protege a nadie. Los enemigos cuerpo a cuerpo sin nadie a quien llegar abajo trepan con la misma prueba y bajan cuando el grupo deja la cornisa. El aliento de Vharzûl también la barre. Los tiradores del sitio especial siguen saliendo allí.

@@ -64,7 +64,7 @@ const LABEL_H = 11;
 /** Alto de la línea de combate entre los dos bandos. */
 const DIVIDER = 16;
 /** Alto que añade cada banda de zona además de sus cartas (márgenes, borde y relleno de abajo). */
-const BAND_PAD = 9;
+const BAND_PAD = 12;
 /** Zonas del campo a las que lleva cada opción de movimiento. */
 type Zone = 'party-front' | 'party-back' | 'flank-left' | 'flank-right' | 'ledge';
 const MOVE_IDS = ['row', 'flank', 'ledge'];
@@ -350,7 +350,7 @@ export function Combat() {
   };
   const card0 = sizeFor(base);
   const padded = rowSpecs.filter(r => r.n && !inlineAt(r.n, r.text, card0, r.full)).length;
-  const cardW = sizeFor(base - padded * LABEL_H);
+  const cardW = sizeFor(base - padded * (LABEL_H - 3));
 
   const close = () => { setTip(undefined); setTargetFeedback(undefined); setSel(undefined); setMoveMode(false); };
   const go = (a: Action, t?: string) => {
@@ -883,7 +883,7 @@ export function Combat() {
       </View>
       {menuOpen ? (
         <View style={StyleSheet.absoluteFill}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => setMenuOpen(false)} accessibilityLabel="Cerrar el menú" />
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setMenuOpen(false)} accessibilityRole="button" accessibilityLabel="Cerrar el menú" />
           <View testID="combat-menu-panel" style={[st.menuPanel, { top: ins.top + GEAR_H + 4 }, esc.on && { right: Math.max(6, (width - boardWidth) / 2 + 6) }]}>
             <Piel />
             {fleeAct ? menuItem('HUIR', mdiRun, tryFlee, !!fleeAct.off) : null}
@@ -972,16 +972,18 @@ function CombatHelp({ onClose }: { onClose: () => void }) {
             {/* Esquema de la pantalla con sus zonas numeradas. */}
             <View style={st.scheme}>
               <View style={st.schemeRow}><Mini red /><Mini red n={1} /><Mini red /></View>
-              <View style={st.schemeLog}><Num n={2} /><Text style={st.schemeTxt}>Asalto 1 · turno de…</Text><Icon path={mdiInformationOutline} size={14} /></View>
-              <View style={st.schemeRow}><Mini lit n={3} /><Mini /></View>
+              <View style={st.schemeLine}><View style={st.dividerLine} /><Icon path={mdiSwordCross} size={12} /><View style={st.dividerLine} /></View>
+              <View style={st.schemeRow}><Mini lit n={2} /><Mini /></View>
+              <View style={st.schemeLog}><Num n={3} /><Text style={st.schemeTxt}>Kaelor · ● ◆ ⇅</Text><Icon path={mdiInformationOutline} size={14} /></View>
               <View style={st.schemeBtns}>
                 <View style={st.schemeBtn}><Num n={4} /><Text style={st.schemeTxt}>Atacar</Text></View>
                 <View style={st.schemeBtn}><Text style={st.schemeTxt}>Habilidades</Text></View>
                 <View style={st.schemeBtn}><Text style={st.schemeTxt}>Objetos</Text></View>
               </View>
               <View style={st.schemeBtns}>
-                <View style={st.schemeBtn}><Text style={st.schemeTxt}>Esquivar</Text></View>
-                <View style={st.schemeBtn}><Num n={5} /><Text style={st.schemeTxt}>Terminar</Text></View>
+                <View style={st.schemeBtn}><Num n={5} /><Text style={st.schemeTxt}>Esquivar</Text></View>
+                <View style={st.schemeBtn}><Text style={st.schemeTxt}>Mover</Text></View>
+                <View style={st.schemeBtn}><Text style={st.schemeTxt}>Terminar</Text></View>
               </View>
             </View>
             {ZONAS_COMBATE.map((h, i) => (
@@ -1194,7 +1196,8 @@ const st = StyleSheet.create({
   divider: { height: DIVIDER, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 54 },
   dividerLine: { flex: 1, height: 1, backgroundColor: 'rgba(184,137,74,0.45)' },
   dividerTag: { position: 'absolute', fontFamily: F.titleBold, color: 'rgba(224,181,110,0.55)', fontSize: 8.5, letterSpacing: 1, textTransform: 'uppercase' },
-  cardWrap: { marginHorizontal: 3 },
+  // Sombra suave bajo cada carta: se separan del fondo sin marcos de más.
+  cardWrap: { marginHorizontal: 3, borderRadius: 8, shadowColor: '#000', shadowOpacity: 0.7, shadowRadius: 7, shadowOffset: { width: 0, height: 3 } },
   // Franja del turno: quién juega y lo que le queda, el objetivo y lo último que ha pasado.
   info: { backgroundColor: 'rgba(8,6,4,0.72)', borderRadius: 8, borderWidth: 1, borderColor: 'rgba(184,137,74,0.4)', paddingHorizontal: 8, paddingVertical: 3, marginVertical: 3 },
   infoRow: { flexDirection: 'row', alignItems: 'center', minHeight: 26 },
@@ -1216,6 +1219,7 @@ const st = StyleSheet.create({
   scheme: { backgroundColor: '#0008', borderRadius: 8, padding: 8, marginBottom: 12, borderWidth: 1, borderColor: C.border },
   schemeRow: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginVertical: 4 },
   miniCard: { width: 38, height: 54, borderRadius: 4, borderWidth: 2, borderColor: C.border, backgroundColor: '#2a2119', alignItems: 'center', justifyContent: 'center' },
+  schemeLine: { flexDirection: 'row', alignItems: 'center', gap: 4, marginHorizontal: 30, marginVertical: 2 },
   schemeLog: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#000a', borderRadius: 4, padding: 4, marginVertical: 2 },
   schemeTxt: { fontFamily: F.text, color: C.text, fontSize: 13, flex: 1, marginLeft: 4 },
   schemeBtns: { flexDirection: 'row', gap: 4, marginTop: 6 },
