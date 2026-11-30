@@ -3,7 +3,7 @@ import { Animated, Easing, Modal, PanResponder, Platform, Pressable, StyleSheet,
 import { mdiCogOutline, mdiInformationOutline, mdiSwordCross, mdiHomeVariant, mdiKeyVariant, mdiScriptTextOutline } from '@mdi/js';
 import { LogModal } from '../ui/LogModal';
 import { Settings } from '../ui/Settings';
-import Svg, { Circle, ClipPath, Defs, G, Image as SvgImage, Path, Pattern, Polygon } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, G, Image as SvgImage, Mask, Path, Pattern, Polygon, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useRuedaZoom } from '../ui/rueda';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IMG, ImgKey } from '../assets';
@@ -148,9 +148,17 @@ const Ground = memo(function Ground({ zone, box, art, vis, pass, blocked, rooms,
               </Pattern>
               {/* Lo de fuera del plano se recorta con más margen para no comerse el grosor de los muros pintados (el autor 2026-11-30). */}
               {pintado ? <ClipPath id="vista">{[...vis].map(k => { const [x, y] = center(...(k.split(',').map(Number) as Hex)); return <Polygon key={k} points={hexPts(X(x), Y(y), inPlan.has(k) ? S + 0.5 : S * 1.8)} />; })}</ClipPath> : null}
+              {/* Niebla de la zona pintada (el autor 2026-11-30): luz difuminada alrededor de lo pisado; lo que solo se ve queda en penumbra. */}
+              {pintado ? <RadialGradient id="luz"><Stop offset="0" stopColor="#fff" stopOpacity={1} /><Stop offset="0.45" stopColor="#fff" stopOpacity={1} /><Stop offset="1" stopColor="#fff" stopOpacity={0} /></RadialGradient> : null}
+              {pintado ? (
+                <Mask id="niebla" maskUnits="userSpaceOnUse" x={0} y={0} width={box.w} height={box.h}>
+                  <Rect x={0} y={0} width={box.w} height={box.h} fill="#000" />
+                  {visited.map(k => { const [x, y] = center(...(k.split(',').map(Number) as Hex)); return <Circle key={k} cx={X(x)} cy={Y(y)} r={S * 2.6} fill="url(#luz)" />; })}
+                </Mask>
+              ) : null}
       </Defs>
             {/* Zona pintada (el autor 2026-11-29): la ilustración hace de suelo y paredes, recortada a lo que se ve. */}
-            {pintado ? <SvgImage href={IMG[pintado.img]} x={X(0)} y={Y(0)} width={pintado.w} height={pintado.h} preserveAspectRatio="none" clipPath="url(#vista)" /> : null}
+            {pintado ? <SvgImage href={IMG[pintado.img]} x={X(0)} y={Y(0)} width={pintado.w} height={pintado.h} preserveAspectRatio="none" clipPath="url(#vista)" mask="url(#niebla)" /> : null}
             {walls.map(k => {
               // En la zona pintada solo se tapa con muro lo que es plano pero aún no se pisa (pasadizo secreto, derrumbe).
               if (pintado && !inPlan.has(k)) return null;
@@ -170,8 +178,8 @@ const Ground = memo(function Ground({ zone, box, art, vis, pass, blocked, rooms,
               const seen = visited.includes(k);
               return (
                 <G key={k}>
-                  <Polygon points={hexPts(X(x), Y(y))} fill={pintado ? 'none' : 'url(#floor)'} stroke="#1a120a" strokeOpacity={pintado ? 0.45 : 1} strokeWidth={pintado ? 1 : 1.5} />
-                  {!seen && !blocked.has(k) ? <Polygon points={hexPts(X(x), Y(y))} fill="#000" opacity={0.5} /> : null}
+                  <Polygon points={hexPts(X(x), Y(y))} fill={pintado ? 'none' : 'url(#floor)'} stroke="#1a120a" strokeOpacity={pintado ? (seen ? 0.45 : 0.15) : 1} strokeWidth={pintado ? 1 : 1.5} />
+                  {!seen && !blocked.has(k) && !pintado ? <Polygon points={hexPts(X(x), Y(y))} fill="#000" opacity={0.5} /> : null}
                   {!pintado && rooms.get(k) === -1 ? <Polygon points={hexPts(X(x), Y(y))} fill="#000" opacity={0.18} /> : null}
                 </G>
               );
