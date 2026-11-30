@@ -149,11 +149,13 @@ const Ground = memo(function Ground({ zone, box, art, vis, pass, blocked, rooms,
               {/* Lo de fuera del plano se recorta con más margen para no comerse el grosor de los muros pintados (el autor 2026-11-30). */}
               {pintado ? <ClipPath id="vista">{[...vis].map(k => { const [x, y] = center(...(k.split(',').map(Number) as Hex)); return <Polygon key={k} points={hexPts(X(x), Y(y), inPlan.has(k) ? S + 0.5 : S * 1.8)} />; })}</ClipPath> : null}
               {/* Niebla de la zona pintada (el autor 2026-11-30): luz difuminada alrededor de lo pisado; lo que solo se ve queda en penumbra. */}
-              {pintado ? <RadialGradient id="luz"><Stop offset="0" stopColor="#fff" stopOpacity={1} /><Stop offset="0.45" stopColor="#fff" stopOpacity={1} /><Stop offset="1" stopColor="#fff" stopOpacity={0} /></RadialGradient> : null}
+              {pintado ? <RadialGradient id="luz"><Stop offset="0" stopColor="#fff" stopOpacity={1} /><Stop offset="0.6" stopColor="#fff" stopOpacity={1} /><Stop offset="1" stopColor="#fff" stopOpacity={0} /></RadialGradient> : null}
               {pintado ? (
                 <Mask id="niebla" maskUnits="userSpaceOnUse" x={0} y={0} width={box.w} height={box.h}>
                   <Rect x={0} y={0} width={box.w} height={box.h} fill="#000" />
-                  {visited.map(k => { const [x, y] = center(...(k.split(',').map(Number) as Hex)); return <Circle key={k} cx={X(x)} cy={Y(y)} r={S * 2.6} fill="url(#luz)" />; })}
+                  {/* Lo que se ve sin pisar (también lo que desvela una decisión) queda en penumbra, para que sus objetos no floten en negro. */}
+                  {[...vis].filter(k => floor(k) && !visited.includes(k)).map(k => { const [x, y] = center(...(k.split(',').map(Number) as Hex)); return <Circle key={`d${k}`} cx={X(x)} cy={Y(y)} r={S * 2.2} fill="url(#luz)" opacity={0.55} />; })}
+                  {visited.map(k => { const [x, y] = center(...(k.split(',').map(Number) as Hex)); return <Circle key={k} cx={X(x)} cy={Y(y)} r={S * 3.2} fill="url(#luz)" />; })}
                 </Mask>
               ) : null}
       </Defs>
