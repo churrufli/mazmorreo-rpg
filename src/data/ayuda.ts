@@ -23,7 +23,7 @@ export const COMO_FUNCIONA: { icon: string; title: string; sub: string; img?: Im
     '(4) **Acciones**: ATACAR, HABILIDADES y OBJETOS. Elige una y toca el objetivo.',
     '(5) **Esquivar**, **cambiar de fila** y **terminar turno**. Si no queda nada útil, el turno acaba solo.',
     '**Filas**: la vanguardia recibe los golpes cuerpo a cuerpo y protege a los de detrás.',
-    '**Cornisa y flanco**: las franjas a los lados de los enemigos. Tócalas para trepar a la cornisa (disparas a cubierto) o rodear la línea por el flanco (pegas a su retaguardia, pero solo).',
+    '**Cornisa y flancos**: la franja de encima de los enemigos y las de sus lados. Tócalas para trepar a la cornisa (disparas a cubierto) o rodear la línea por un flanco (pegas a su retaguardia y solo te alcanza el enemigo del extremo, pero vas solo).',
     '**Mantén pulsado un botón** (o toca su pestaña dorada) para leer qué hace sin usarlo.',
     'Al elegir objetivo verás la **probabilidad de impactar**. Decide el dado.',
     '**HUIR** está arriba y pide confirmación.',
@@ -122,7 +122,7 @@ export const NOVEDADES: { version: string; items: string[] }[] = [
     'Cuero más sobrio: el fondo oscuro mucho más apagado, y casi negro alrededor del mapa, marcos dorados más finos y los botones generales de un solo color. Los botones que llevan a un lugar o hablan de un personaje lo enseñan dentro, a la izquierda.',
     'La mina de Hondaroca, pintada entera: el mapa de la primera zona es ahora una ilustración con sus salas redibujadas. Si teníais una partida guardada dentro, el grupo vuelve a la entrada de la zona con las salas ya vistas.',
     'Las ruinas, la cripta y el monasterio, pintados enteros: las demás zonas de Hondaroca también tienen su ilustración y sus salas redibujadas, con el mismo arreglo para las partidas guardadas dentro. El Corazón Hueco, la montaña y la tumba, enteros también.',
-    'La cornisa y el flanco, zonas libres en todos los combates: tocad la franja vacía para mover allí a un personaje. A la cornisa se trepa con Atletismo CD 12 (no en salas angostas): arriba disparáis con media cobertura y los enemigos cuerpo a cuerpo tienen que trepar, pero no pegáis cuerpo a cuerpo ni protegéis a nadie. Al flanco se va desde cualquier fila: se rodea la línea y se pega cuerpo a cuerpo a la retaguardia enemiga (o de costado a su vanguardia si detrás no queda nadie), pero solo allí os atacan con ventaja.',
+    'La cornisa y el flanco, zonas libres en todos los combates: tocad la franja vacía para mover allí a un personaje. A la cornisa se trepa con Atletismo CD 12 (no en salas angostas): arriba disparáis con media cobertura y los enemigos cuerpo a cuerpo tienen que trepar, pero no pegáis cuerpo a cuerpo ni protegéis a nadie. Hay flanco izquierdo y derecho, y se va desde cualquier fila: se rodea la línea y se pega cuerpo a cuerpo a la retaguardia enemiga (o de costado a su vanguardia si detrás no queda nadie). Cuerpo a cuerpo solo os alcanza el enemigo del extremo de cada fila, pero os siguen disparando y, solos, os atacan con ventaja. La cornisa pasa a ser una fila por encima de los enemigos. El tutorial del combate explica las dos zonas.',
   ] },
   { version: 'v0.148', items: [
     'Los finales de Hondaroca y de El Corazón Hueco vuelven a ser largos, y el texto del final se puede desplazar con el botón siempre a la vista.',

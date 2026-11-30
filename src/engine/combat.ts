@@ -155,6 +155,8 @@ export interface Unit {
    * La pieza y el enemigo que corre a ella solo se alcanzan cuerpo a cuerpo desde el flanco; a distancia, siempre.
    */
   flank?: boolean;
+  /** Lado del flanco al que ha ido un personaje (2026-11-30); sin él, el lado de la pieza (o el derecho). */
+  flankAt?: FlankSide;
   /**
    * En la cornisa (2026-11-28; zona libre del grupo desde 2026-11-30): en alto, fuera de las filas. Los tiradores del sitio
    * especial empiezan allí; cualquier personaje puede trepar (Atletismo CD 12) y los enemigos cuerpo a cuerpo también.
@@ -271,8 +273,21 @@ const LEDGE_DC = 12;
 const onLedge = (cb: Combat, s: Side) => cb.units.filter(u => u.side === s && u.ledge && conscious(u));
 /** La cornisa como zona libre (el autor 2026-11-30): en todos los combates salvo en una sala angosta. */
 const ledgeOpen = (cb: Combat) => cb.terrain !== 'narrow' || onLedge(cb, 'enemy').length > 0;
-/** Personaje solo en el flanco: los enemigos le atacan con ventaja. */
-const aloneFlank = (cb: Combat, t: Unit) => t.side === 'party' && !!t.flank && !cb.units.some(x => x !== t && x.side === 'party' && x.flank && conscious(x));
+export type FlankSide = 'left' | 'right';
+/** Lado del flanco en que está una unidad: el suyo o, para la pieza y el enemigo que corre a ella, el de la pieza. */
+export const flankSideOf = (cb: Combat, u: Unit): FlankSide => u.flankAt ?? cb.goal?.g.piece?.side ?? 'right';
+/** Personaje solo en su flanco: los enemigos le atacan con ventaja. */
+const aloneFlank = (cb: Combat, t: Unit) => t.side === 'party' && !!t.flank && !cb.units.some(x => x !== t && x.side === 'party' && x.flank && conscious(x) && flankSideOf(cb, x) === flankSideOf(cb, t));
+/**
+ * Línea de visión desde el flanco (el autor 2026-11-30): de cada fila enemiga, solo el del extremo de ese lado ve a quien
+ * está en el flanco; los demás tienen a un compañero en medio y no le alcanzan cuerpo a cuerpo (a distancia, sí).
+ */
+function seesFlank(cb: Combat, e: Unit, t: Unit, row: Row = e.row): boolean {
+  if (!t.flank) return true;
+  if (e.flank) return flankSideOf(cb, e) === flankSideOf(cb, t);
+  const line = cb.units.filter(x => x.side === e.side && (x === e || (conscious(x) && x.row === row && !x.flank && !x.ledge && !x.rear)));
+  return (flankSideOf(cb, t) === 'left' ? line[0] : line[line.length - 1]) === e;
+}
 /** Tiradores: atacan a distancia, sin conjuros de área ni alcance, y no son jefes ni líderes de su grupo. */
 const shooter = (u: Unit) => { const m = MONSTERS[u.mon!]; return !!m && m.ai !== 'caster' && !m.reach && !m.piece && !isBoss(u) && !isLeader(u) && m.attacks.some(a => a.ranged) && !m.attacks.some(a => a.save); };
 /** Cuerpo a cuerpo puro (los que llegan por la espalda). */
@@ -432,10 +447,11 @@ export function validTargets(cb: Combat, attacker: Unit, kind: 'melee' | 'ranged
     // El flanco: lo que hay en el flanco y, para un personaje que ha rodeado la línea, la retaguardia enemiga (2026-11-30);
     // si allí no queda nadie, su vanguardia, de costado (el autor 2026-11-30: se puede ir y atacar desde allí siempre).
     if (attacker.flank) {
-      if (attacker.side !== 'party') return foes.filter(u => u.flank);
+      const here = foes.filter(u => u.flank && flankSideOf(cb, u) === flankSideOf(cb, attacker));
+      if (attacker.side !== 'party') return here;
       const ground = (r: Row) => foes.filter(u => u.row === r && !u.flank && !u.ledge && !u.rear && !u.flying);
       const side = ground('back').length ? ground('back') : ground('front');
-      return [...foes.filter(u => u.flank), ...side];
+      return [...here, ...side];
     }
     // La espalda: desde la retaguardia se alcanza cuerpo a cuerpo a los que han llegado por detrás.
     if (attacker.row !== 'front') return attacker.side === 'party' ? foes.filter(u => u.rear) : [];
@@ -1016,8 +1032,8 @@ function engaged(cb: Combat, a: Unit, t: Unit): boolean {
   const up = (f: (x: Unit) => boolean) => cb.units.some(x => x.side !== a.side && conscious(x) && !isPiece(x) && f(x));
   if (a.ledge) return up(x => !!x.ledge);
   // En el flanco, el personaje está metido entre los enemigos; y los de su retaguardia le tienen encima.
-  if (a.side === 'party' && a.flank) return up(x => !x.ledge && !x.rear);
-  if (a.side === 'enemy' && a.row === 'back' && !a.flank && !a.rear) return up(x => !!x.flank);
+  if (a.side === 'party' && a.flank) return up(x => !x.ledge && !x.rear && seesFlank(cb, x, a));
+  if (a.side === 'enemy' && a.row === 'back' && !a.flank && !a.rear) return up(x => !!x.flank && seesFlank(cb, a, x));
   if (a.side === 'party' && a.row === 'back') return up(x => !!x.rear);
   if (a.rear) return up(x => x.row === 'back');
   return a.row === 'front' && frontHeld(cb, t.side) && t.side !== a.side;
@@ -1618,7 +1634,7 @@ function uselessWhy(g: Game, cb: Combat, a: Action): string | undefined {
 
 /** ¿Le queda al personaje algo útil que hacer (cambiar de fila también cuenta)? Si no, su turno acaba solo. */
 // Ir atrás no cuenta: si es lo único que queda, el turno acaba solo.
-export const hasUseful = (g: Game, cb: Combat) => actionsFor(g, cb).some(a => !a.off && a.id !== 'flank' && a.id !== 'ledge' && !(a.id === 'row' && current(cb).row === 'front'));
+export const hasUseful = (g: Game, cb: Combat) => actionsFor(g, cb).some(a => !a.off && !a.id.startsWith('flank') && a.id !== 'ledge' && !(a.id === 'row' && current(cb).row === 'front'));
 
 export function actionsFor(g: Game, cb: Combat): Action[] {
   const u = current(cb);
@@ -1730,11 +1746,14 @@ export function actionsFor(g: Game, cb: Combat): Action[] {
   if (bow) A.push({ id: `watch:${bow.id}`, label: 'Vigilar', cost: 'action', target: 'ally', detail: 'dispara a quien le ataque' });
   A.push({ id: 'dodge', label: 'Esquivar', cost: 'action', target: 'none' });
   // Zonas libres (el autor 2026-11-30): el flanco, desde la vanguardia, y la cornisa, desde cualquier fila. Desde allí se vuelve.
-  if (u.flank) A.push({ id: 'flank', label: 'Volver a la vanguardia', cost: 'move', target: 'none', detail: 'deja el flanco' });
+  if (u.flank) A.push({ id: 'flank', label: 'Volver a la vanguardia', cost: 'move', target: 'none', detail: `deja el flanco ${flankSideOf(cb, u) === 'left' ? 'izquierdo' : 'derecho'}` });
   else if (u.ledge) A.push({ id: 'ledge', label: 'Bajar de la cornisa', cost: 'move', target: 'none', detail: `vuelve a la ${u.row === 'front' ? 'vanguardia' : 'retaguardia'}` });
   else {
     if (ledgeOpen(cb)) A.push({ id: 'ledge', label: 'Trepar a la cornisa', cost: 'move', target: 'none', detail: `Atletismo CD ${LEDGE_DC}` });
-    A.push({ id: 'flank', label: 'Ir al flanco', cost: 'move', target: 'none', detail: livePiece(cb) ? `junto a ${livePiece(cb)!.name}` : 'ataca de costado' });
+    // Dos flancos (el autor 2026-11-30): primero el de la pieza, si la hay.
+    const pieceSide = cb.goal?.g.piece?.side ?? 'right';
+    for (const sd of [pieceSide, pieceSide === 'left' ? 'right' : 'left'] as FlankSide[])
+      A.push({ id: `flank:${sd}`, label: `Ir al flanco ${sd === 'left' ? 'izquierdo' : 'derecho'}`, cost: 'move', target: 'none', detail: livePiece(cb) && sd === pieceSide ? `junto a ${livePiece(cb)!.name}` : 'ataca de costado' });
     // Asustado por una momia de la vanguardia: no puede acercarse a ella.
     if (u.row === 'front' || fearOf(cb, u)?.row !== 'front') A.push({ id: 'row', label: u.row === 'front' ? 'Ir atrás' : 'Ir delante', cost: 'move', target: 'none' });
   }
@@ -2141,7 +2160,7 @@ export function perform(g: Game, cb: Combat, a: Action, targetKey?: string) {
     case 'help': t!.helped = u.key; say(cb, `${u.name} distrae a ${t!.name}: el próximo ataque de un aliado contra él tendrá ventaja.`, 'info'); break;
     case 'flank':
     case 'ledge':
-      if (u.flank) { u.flank = false; say(cb, `${u.name} vuelve a la vanguardia.`, 'info'); break; }
+      if (u.flank) { u.flank = false; u.flankAt = undefined; say(cb, `${u.name} vuelve a la vanguardia.`, 'info'); break; }
       if (u.ledge) {
         u.ledge = false;
         say(cb, `${u.name} baja de la cornisa a la ${u.row === 'front' ? 'vanguardia' : 'retaguardia'}.`, 'info');
@@ -2168,10 +2187,13 @@ export function perform(g: Game, cb: Combat, a: Action, targetKey?: string) {
         break;
       }
       u.flank = true;
+      u.flankAt = arg === 'left' || arg === 'right' ? arg : undefined;
       // Desde cualquier fila: en el flanco está junto a la línea enemiga y, al volver, vuelve a la vanguardia.
       u.row = 'front';
       if (u.hidden) u.hidden = undefined;
-      say(cb, livePiece(cb) ? `${u.name} corre al flanco, junto a ${livePiece(cb)!.name}.` : `${u.name} rodea la línea enemiga por el flanco: queda solo entre ellos.`, 'info');
+      const lado = flankSideOf(cb, u) === 'left' ? 'izquierdo' : 'derecho';
+      say(cb, livePiece(cb) && flankSideOf(cb, livePiece(cb)!) === flankSideOf(cb, u) ? `${u.name} corre al flanco ${lado}, junto a ${livePiece(cb)!.name}.`
+        : `${u.name} rodea la línea enemiga por el flanco ${lado}: solo le alcanzan cuerpo a cuerpo los enemigos de ese extremo.`, 'info');
       break;
     case 'row':
       // Salir de la vanguardia con un enemigo cuerpo a cuerpo delante provoca un ataque de oportunidad (salvo Destrabarse).
@@ -2472,9 +2494,9 @@ function reach(cb: Combat, u: Unit, ranged: boolean, row: Row = u.row): Unit[] {
   if (m.reach) { const front = up.filter(x => x.row === 'front'); return front.length ? front : up; }
   // La espalda: a la retaguardia y, si está vacía, a todos.
   if (u.rear) { const back = up.filter(x => x.row === 'back' && !x.flank); return back.length ? back : up; }
-  // Desde su retaguardia solo alcanzan a quien les ha rodeado por el flanco.
-  if (row !== 'front') return up.filter(x => x.flank);
-  return frontHeld(cb, 'party') ? up.filter(x => x.row === 'front') : up;
+  // Desde su retaguardia solo alcanzan a quien les ha rodeado por el flanco, y solo el del extremo de ese lado.
+  if (row !== 'front') return up.filter(x => x.flank && seesFlank(cb, u, x, row));
+  return (frontHeld(cb, 'party') ? up.filter(x => x.row === 'front') : up).filter(x => seesFlank(cb, u, x, row));
 }
 
 /** Enemigo grande delante con un tirador suyo detrás: le cubre. */

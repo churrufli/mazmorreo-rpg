@@ -45,7 +45,7 @@ function fight(g: Game, id: string): Combat {
       const climb = actionsFor(g, cb).find(a => a.id === 'ledge' && !a.off && !u.ledge);
       if (climb && u.row === 'back' && foes.some(x => MONSTERS[x.mon!].ai === 'caster' || MONSTERS[x.mon!].attacks.some(a => a.ranged))) { perform_(g, cb, climb); if (u.ledge) ZONES.ledge++; }
       // Un luchador sano rodea la línea si queda otro delante y hay alguien en la retaguardia enemiga.
-      const fl = actionsFor(g, cb).find(a => a.id === 'flank' && !a.off && !u.flank);
+      const fl = actionsFor(g, cb).find(a => a.id.startsWith('flank:') && !a.off && !u.flank);
       const others = cb.units.filter(x => x !== u && x.side === 'party' && x.hp > 0 && x.row === 'front' && !x.flank && !x.ledge);
       if (fl && u.hp > u.maxHp * 0.6 && others.length && foes.some(x => x.row === 'back' && !x.ledge && !x.rear)) { perform_(g, cb, fl); if (u.flank) ZONES.flank++; }
     }
