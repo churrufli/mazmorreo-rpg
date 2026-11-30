@@ -90,7 +90,7 @@ export const ADVS: Record<AdvId, Adv> = {
     victoryText: 'Vharzûl cae sobre el oro del tributo. El hielo de la cumbre empieza a quebrarse y el paso podrá abrirse de nuevo.\nCumbrenieve ya no tendrá que pagar al dragón. Entre el botín hay 120 monedas de oro y el Sello del Deshielo.',
     defeatText: 'Todo el grupo ha caído en el hielo de la montaña.',
     reward: { gold: 120, item: 'relic_dwarf' },
-    art: { m1: art('paso_nevado'), m2: art('pinos_helados'), m3: art('fortaleza_enana'), m4: art('cueva_glaciar') },
+    art: { m1: { ...art('paso_nevado'), plano: { img: 'plano_m1', w: 1024, h: 1536 } }, m2: art('pinos_helados'), m3: art('fortaleza_enana'), m4: art('cueva_glaciar') },
     allyImg: { vurka: 'ally_vurka', durnok: 'ally_durnok', syrael: 'ally_ghaldra', aldric: 'ally_aldric' },
     speakers: { ...Object.fromEntries(MD.allies.map(a => [a.id, a.name])), sabio: MD.sage.name, dragon: MD.boss.name },
     faces: { vurka: 'ally_vurka', durnok: 'ally_durnok', syrael: 'ally_ghaldra', aldric: 'ally_aldric', sabio: 'ally_telmo', dragon: 'dragon_blanco_joven' },
