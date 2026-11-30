@@ -158,11 +158,14 @@ function CombatPlate({ tone, width: w, height: h, selected, dim }: { tone: strin
   return <Svg width={w} height={h} style={StyleSheet.absoluteFill} pointerEvents="none">
     <Defs>
       <LinearGradient id={`${id}f`} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={t.top} /><Stop offset="1" stopColor={t.bottom} /></LinearGradient>
+      <LinearGradient id={`${id}s`} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#000" stopOpacity={0.05} /><Stop offset="1" stopColor="#000" stopOpacity={0.4} /></LinearGradient>
       <ClipPath id={`${id}c`}><Rect x={0.5} y={0.5} width={w - 1} height={h - 1} rx={r} /></ClipPath>
     </Defs>
     <Rect x={0.5} y={0.5} width={w - 1} height={h - 1} rx={r} fill={`url(#${id}f)`} />
     <G clipPath={`url(#${id}c)`}>
-      <SvgImage href={IMG.fondo_cuero} x={0} y={0} width={w} height={h} opacity={dim ? 0.08 : 0.16} preserveAspectRatio="xMidYMid slice" />
+      {/* La piel de color de cada familia (texturas del autor), encima del degradado que la oscurece por abajo. */}
+      <SvgImage href={IMG[PIEL[dim ? 'gris' : tone] ?? 'textura_ambar']} x={0} y={0} width={w} height={h} opacity={dim ? 0.35 : 0.7} preserveAspectRatio="xMidYMid slice" />
+      <Rect x={0} y={0} width={w} height={h} fill={`url(#${id}s)`} />
       {selected && !dim ? <Rect x={0} y={0} width={w} height={h} fill="#ffe2a0" fillOpacity={0.07} /> : null}
     </G>
     <Path d={`M${r} 1.5H${w - r}`} stroke="#ffffff" strokeOpacity={dim ? 0.03 : 0.11} strokeWidth={1} />
@@ -171,6 +174,11 @@ function CombatPlate({ tone, width: w, height: h, selected, dim }: { tone: strin
     <Rect x={0.5} y={0.5} width={w - 1} height={h - 1} rx={r} fill="none" stroke={selected && !dim ? UI.sem.active : t.edge} strokeOpacity={selected && !dim ? 1 : dim ? 0.55 : 0.75} strokeWidth={selected && !dim ? 1.3 : 1} />
   </Svg>;
 }
+/** Piel de color de cada botón del combate: la textura de cuero de su familia (rediseño del 2026-11-30, a petición del autor). */
+const PIEL: Record<string, ImgKey> = {
+  [P.rojo]: 'textura_rojo', [P.azul]: 'textura_azul', [P.verde]: 'textura_verde', [P.oliva]: 'textura_oliva',
+  cobre: 'textura_cobre', neutro: 'textura_gris', oro: 'textura_ambar', gris: 'textura_gris',
+};
 /** Texto de un botón del combate en minúsculas (salvo la primera): «ESPADA LARGA» → «Espada larga». */
 export const sentence = (t: string) => (t === t.toLocaleUpperCase('es-ES') ? t.charAt(0) + t.slice(1).toLocaleLowerCase('es-ES') : t);
 /** Inter en minúsculas ocupa unas cuatro quintas partes de lo que ocupa Cinzel en mayúsculas (medido en la web). */
