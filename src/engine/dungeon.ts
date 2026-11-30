@@ -81,7 +81,7 @@ export function cellMap(zone: string): Map<string, number> {
 }
 
 /**
- * Partidas guardadas con un plano que luego se ha redibujado (la zona 1 de Hondaroca, 2026-11-29): el grupo vuelve
+ * Partidas guardadas con un plano que luego se ha redibujado (las zonas pintadas de Hondaroca): el grupo vuelve
  * a la entrada de la zona, las salas ya recorridas se dan por vistas y lo dejado en el suelo se lleva a la entrada.
  */
 export function fixMovedCells(g: Game) {

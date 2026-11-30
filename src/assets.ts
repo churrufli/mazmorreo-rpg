@@ -488,6 +488,7 @@ export const IMG = {
   pino_nevado: require('../assets/img/pino_nevado.webp'),
   plebeyo: require('../assets/img/plebeyo.webp'),
   plano_z1: require('../assets/img/plano_z1.webp'),
+  plano_z2: require('../assets/img/plano_z2.webp'),
   pnj_buhonera: require('../assets/img/pnj_buhonera.webp'),
   pnj_lenador: require('../assets/img/pnj_lenador.webp'),
   pnj_posadera: require('../assets/img/pnj_posadera.webp'),
