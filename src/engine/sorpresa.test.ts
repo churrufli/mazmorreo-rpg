@@ -2,7 +2,7 @@
 import { newGame } from './game';
 import { bossEncounter, enterZone } from './dungeon';
 import { startCombat } from './combat';
-import { approachable, sneak, study, traitsOf } from './sorpresa';
+import { approachable, sneak, study, talked, traitsOf } from './sorpresa';
 
 describe('sorpresa y estudio', () => {
   it('se puede elegir cómo empezar salvo con el jefe o con un grupo del que se huyó', () => {
@@ -31,6 +31,20 @@ describe('sorpresa y estudio', () => {
     }
     // El pícaro mediano tiene pericia en Sigilo: casi siempre lo consigue.
     expect(surprised).toBeGreaterThan(15);
+  });
+
+  it('tras hablar con ellos no hay sigilo ni sorpresa', () => {
+    const g = newGame(1, 'Prueba', 'rogue', 'halfling');
+    enterZone(g, 'b1');
+    expect(talked(g, 'b1_e03')).toBe(false);
+    g.done.push('b1_r07');
+    expect(talked(g, 'b1_e03')).toBe(true);
+    // El lobo que llega por el alboroto no ha hablado con nadie.
+    expect(talked(g, 'b1_e04')).toBe(false);
+    const r = sneak(g, 'b1_e03');
+    expect(r.ok).toBe(false);
+    expect(r.rolls).toHaveLength(0);
+    expect(g.surprise).toBeUndefined();
   });
 
   it('estudiar cuenta los rasgos y solo se hace una vez', () => {

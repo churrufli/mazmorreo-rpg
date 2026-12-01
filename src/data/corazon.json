@@ -412,6 +412,7 @@
             {
               "type": "dialogue",
               "id": "b1_d04",
+              "talk": "b1_e02",
               "lines": [
                 {
                   "speaker": "narrator",
@@ -608,6 +609,7 @@
             {
               "type": "dialogue",
               "id": "b1_d02",
+              "talk": "b1_e03",
               "lines": [
                 {
                   "speaker": "narrator",
@@ -4058,6 +4060,7 @@
             {
               "type": "dialogue",
               "id": "b4_d02",
+              "talk": "b4_e03",
               "if_unmet": {
                 "who": "ortiga",
                 "lines": [
