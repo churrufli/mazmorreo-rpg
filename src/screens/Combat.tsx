@@ -187,6 +187,33 @@ export function Combat() {
   if (cb.roll && reveal.current.id !== cb.roll.id) reveal.current = { id: cb.roll.id, at: Date.now() + revealMs(cb.roll) };
   const revealLeft = () => Math.max(0, reveal.current.at - Date.now());
   const fxWait = IMPACT + revealLeft();
+  // Orden de un golpe que desplaza (Empujar): primero el impacto, la sacudida y el daño; después cambia de zona.
+  // Quien cambia de sitio por el golpe que acaba de recibir se sigue pintando donde estaba hasta que se ve el golpe.
+  const placeOf = (u: Unit): Place => ({ row: u.row, flank: u.flank, ledge: u.ledge, rear: u.rear });
+  const samePlace = (a: Place, b: Place) => a.row === b.row && !!a.flank === !!b.flank && !!a.ledge === !!b.ledge && !!a.rear === !!b.rear;
+  const hitSeen = useRef<Record<string, number | undefined>>(Object.fromEntries(cb.units.map(u => [u.key, cb.fx?.[u.key]?.id])));
+  const placed = useRef<Record<string, Place>>({});
+  const held = useRef<Record<string, { at: Place; until: number }>>({});
+  const [, setReleased] = useState(0);
+  const now = Date.now();
+  const units = cb.units.map(u => {
+    const k = u.key, hitId = cb.fx?.[k]?.id, last = placed.current[k];
+    if (hitId !== hitSeen.current[k]) {
+      hitSeen.current[k] = hitId;
+      if (hitId !== undefined && last && !samePlace(last, placeOf(u)) && fxOn()) held.current[k] = { at: last, until: now + fxWait + pace(HIT_SETTLE) };
+    }
+    const h = held.current[k];
+    if (h && now >= h.until) delete held.current[k];
+    if (held.current[k]) return { ...u, ...held.current[k].at };
+    placed.current[k] = placeOf(u);
+    return u;
+  });
+  const heldUntil = Math.min(...Object.values(held.current).map(h => h.until));
+  useEffect(() => {
+    if (!isFinite(heldUntil)) return;
+    const t = setTimeout(() => setReleased(n => n + 1), Math.max(0, heldUntil - Date.now()) + 20);
+    return () => clearTimeout(t);
+  }, [heldUntil]);
   // Las líneas nuevas del registro salen cuando se ve el dado, no antes («¡Impacto!» con el d20 aún girando).
   const [logN, setLogN] = useState(cb.log.length);
   useEffect(() => {
@@ -264,7 +291,7 @@ export function Combat() {
   const lastPos = useRef<Record<string, { x: number; y: number; zone: string }>>({});
   const sliding = useRef(new Set<string>());
   useEffect(() => {
-    cb.units.forEach(u => {
+    units.forEach(u => {
       const r = cardRefs.current[u.key];
       if (!r) return;
       const zone = `${u.side}${u.row}${u.flank ? 'f' : ''}${u.ledge ? 'l' : ''}${u.rear ? 'r' : ''}`;
@@ -359,15 +386,15 @@ export function Combat() {
   // Curar en verde y el resto de ayudas (bendecir, vigilar, pociones de resistencia) en azul.
   const healing = !!pending && (HEALS.includes(pending.id) || !!pending.heal);
   const shown = (u: Unit) => !u.fled && !(u.side === 'enemy' && u.dead && gone.includes(u.key));
-  const rowOf = (side: Unit['side'], row: Unit['row']) => cb.units.filter(u => u.side === side && u.row === row && !u.flank && !u.ledge && !u.rear && shown(u));
+  const rowOf = (side: Unit['side'], row: Unit['row']) => units.filter(u => u.side === side && u.row === row && !u.flank && !u.ledge && !u.rear && shown(u));
   // El flanco (2026-11-27), una columna a cada lado de las filas enemigas, y la cornisa (2026-11-28), una fila por encima.
   // Desde el 2026-11-30 son zonas libres: vacías no ocupan sitio y solo se ven al pulsar Mover.
-  const flankUs = cb.units.filter(u => u.flank && shown(u));
+  const flankUs = units.filter(u => u.flank && shown(u));
   const flankOf = (sd: FlankSide) => flankUs.filter(u => flankSideOf(cb, u) === sd);
-  const ledgeUs = cb.units.filter(u => u.ledge && shown(u));
+  const ledgeUs = units.filter(u => u.ledge && shown(u));
   const ledgeZone = cb.terrain !== 'narrow' || ledgeUs.length > 0;
   // La espalda (2026-11-28): los que llegan por detrás, en una fila debajo de vuestra retaguardia.
-  const rearUs = cb.units.filter(u => u.rear && shown(u));
+  const rearUs = units.filter(u => u.rear && shown(u));
 
   // Movimiento: cada opción del motor (cambiar de fila, flanco, cornisa) lleva a una zona del campo.
   const moves = menu.filter(a => MOVE_IDS.includes(a.id.split(':')[0])).map(a => ({ a, zone: moveZone(a, me) }));
@@ -1223,6 +1250,9 @@ function Blink({ onActive }: { onActive?: boolean }) {
 const END_MS = 1500;
 // Lo que tarda un ataque en llegar: el golpe y su efecto en la carta se ven justo entonces.
 const IMPACT = 300;
+/** Tras el impacto, lo que tardan la sacudida y la cifra de daño antes de que la carta golpeada cambie de zona. */
+const HIT_SETTLE = 350;
+type Place = Pick<Unit, 'row' | 'flank' | 'ledge' | 'rear'>;
 const SPELL_COLOR: Partial<Record<DmgType, string>> = { fuego: '#ff8a3d', 'frío': '#8fd8ff', radiante: '#ffe08a', fuerza: '#c49bff', necrótico: '#9ad17a', 'trueno': '#d0e4ff', 'relámpago': '#bcd6ff', veneno: '#a6e05a', 'ácido': '#c8e64a', 'psíquico': '#ff8ad8' };
 
 /** Flecha o destello mágico que viaja de una carta a otra. */

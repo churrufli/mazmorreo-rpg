@@ -102,6 +102,7 @@ export const AYUDA_COMBATE: { title: string; text: string }[] = [
 
 export const NOVEDADES: { version: string; items: string[] }[] = [
   { version: 'v0.149', items: [
+    'Cada golpe en su orden: primero el dado, luego el impacto y el daño, y solo después el empujón o el estado que deja (derribado, debilitado…).',
     'Combate más táctico: +2 al flanquear con un aliado delante y +2 al disparar desde la cornisa; nueva acción Proteger; ataque de oportunidad siempre que os alejáis de quien tenéis al lado; Correr desde la retaguardia al flanco; Acción astuta del pícaro; en la cornisa caben dos. Al pulsar MOVER se ve qué cuesta y qué supone cada zona.',
     'Enemigos más listos: goblins y manadas rodean al grupo si no tienen hueco, los tiradores suben a la cornisa y los oportunistas van a por quien se queda solo en un flanco.',
     'Reglas claras de posición: cuerpo a cuerpo solo se alcanza a quien está al lado, en los dos sentidos. Desde un flanco pegáis solo al enemigo del extremo de cada fila, el mismo que os puede pegar; los monstruos con alcance llegan también al siguiente. Explicado en «Cómo funciona» y en el tutorial.',
