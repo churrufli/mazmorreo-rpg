@@ -200,7 +200,7 @@ export function Combat() {
     const k = u.key, hitId = cb.fx?.[k]?.id, last = placed.current[k];
     if (hitId !== hitSeen.current[k]) {
       hitSeen.current[k] = hitId;
-      if (hitId !== undefined && last && !samePlace(last, placeOf(u)) && fxOn()) held.current[k] = { at: last, until: now + fxWait + pace(HIT_SETTLE) };
+      if (hitId !== undefined && last && !samePlace(last, placeOf(u))) held.current[k] = { at: last, until: now + fxWait + pace(HIT_SETTLE) };
     }
     const h = held.current[k];
     if (h && now >= h.until) delete held.current[k];
@@ -290,19 +290,26 @@ export function Combat() {
   const slideOf = (k: string) => (slides.current[k] ??= new Animated.ValueXY());
   const lastPos = useRef<Record<string, { x: number; y: number; zone: string }>>({});
   const sliding = useRef(new Set<string>());
-  useEffect(() => {
+  // Mientras se mide la nueva posición la carta no se pinta: si no, asomaba un instante en su nuevo sitio,
+  // volvía de golpe al anterior y solo entonces se deslizaba.
+  const hides = useRef<Record<string, Animated.Value>>({});
+  const hideOf = (k: string) => (hides.current[k] ??= new Animated.Value(1));
+  useLayoutEffect(() => {
     units.forEach(u => {
       const r = cardRefs.current[u.key];
       if (!r) return;
       const zone = `${u.side}${u.row}${u.flank ? 'f' : ''}${u.ledge ? 'l' : ''}${u.rear ? 'r' : ''}`;
+      const prev = lastPos.current[u.key];
+      if (prev && prev.zone !== zone && fxOn() && !sliding.current.has(u.key)) hideOf(u.key).setValue(0);
       r.measureInWindow((x, y) => {
         const old = lastPos.current[u.key];
         if (sliding.current.has(u.key)) return;
         lastPos.current[u.key] = { x, y, zone };
-        if (!old || old.zone === zone || !fxOn() || (old.x === x && old.y === y)) return;
+        if (!old || old.zone === zone || !fxOn() || (old.x === x && old.y === y)) { hideOf(u.key).setValue(1); return; }
         const v = slideOf(u.key);
         sliding.current.add(u.key);
         v.setValue({ x: old.x - x, y: old.y - y });
+        hideOf(u.key).setValue(1);
         Animated.spring(v, { toValue: { x: 0, y: 0 }, friction: 9, tension: 70, useNativeDriver: true }).start(() => sliding.current.delete(u.key));
       });
     });
@@ -601,7 +608,7 @@ export function Combat() {
     const slideV = slideOf(u.key);
     return (
       <Animated.View testID={`combat-unit-${u.key}`} key={u.key} ref={(r: View | null) => { cardRefs.current[u.key] = r; }} collapsable={false}
-        style={[st.cardWrap, { zIndex: lungeKey === u.key ? 5 : 0, transform: lungeKey === u.key ? [...lunge.getTranslateTransform(), { rotate: rot }, { scale: punch }] : slideV.getTranslateTransform() }]}>
+        style={[st.cardWrap, { zIndex: lungeKey === u.key ? 5 : 0, opacity: hideOf(u.key), transform: lungeKey === u.key ? [...lunge.getTranslateTransform(), { rotate: rot }, { scale: punch }] : slideV.getTranslateTransform() }]}>
         {flash?.key === u.key ? <Blink key={flash.n} onActive={u.key === me.key && !cb.result} /> : null}
         <Card
           info={info(u)}
