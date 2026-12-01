@@ -105,6 +105,8 @@ export const NOVEDADES: { version: string; items: string[] }[] = [
     'Interfaz renovada fuera del combate: botones y paneles con esquina cortada y filo fino, el oro reservado para la acción principal y los textos de los botones sin mayúsculas forzadas.',
     'Pantalla principal: «Continuar aventura» abre la última partida y enseña con quién, dónde y cuándo jugasteis; «Partidas», «Ajustes» y «Participa» van en una fila pequeña.',
     'Confirmaciones más claras: «Seguir jugando» arriba y destacado; salir, debajo y en segundo plano.',
+    'Al cargar, «La última vez…» es un resumen: dónde estáis, el grupo con su vida, el objetivo y lo último del diario.',
+    'Exploración más despejada: cabecera compacta con el objetivo en una franja (tócala para leerlo entero) y, abajo, fichas pequeñas del grupo con vida, CA y conjuros en vez de las cartas. Tocad una para ver la carta y la ficha; en combate siguen las cartas.',
     'Cada golpe en su orden: primero el dado, luego el impacto y el daño, y solo después el empujón o el estado que deja (derribado, debilitado…).',
     'Combate más táctico: +2 al flanquear con un aliado delante y +2 al disparar desde la cornisa; nueva acción Proteger; ataque de oportunidad siempre que os alejáis de quien tenéis al lado; Correr desde la retaguardia al flanco; Acción astuta del pícaro; en la cornisa caben dos. Al pulsar MOVER se ve qué cuesta y qué supone cada zona.',
     'Enemigos más listos: goblins y manadas rodean al grupo si no tienen hueco, los tiradores suben a la cornisa y los oportunistas van a por quien se queda solo en un flanco.',

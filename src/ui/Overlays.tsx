@@ -217,8 +217,10 @@ function RollBadge({ r }: { r: ShownRoll }) {
   );
 }
 
-export function Dialogue({ lines, hero, onDone, met, onMeet }: {
+export function Dialogue({ lines, hero, onDone, met, onMeet, bottom }: {
   lines: DialogueLine[]; hero: { name: string; img: ImgKey }; onDone: () => void;
+  /** Alto que se deja libre abajo (las fichas del grupo en la exploración): la narración no las tapa. */
+  bottom?: number;
   /** Quién ya ha hablado antes: la primera intervención de cada aliado, PNJ o jefe sale a pantalla completa. */
   met?: string[]; onMeet?: (id: string) => void;
 }) {
@@ -263,7 +265,7 @@ export function Dialogue({ lines, hero, onDone, met, onMeet }: {
     );
   }
   return (
-    <Pressable style={st.dlgWrap} onPress={tap} accessibilityLabel="Continuar diálogo">
+    <Pressable style={[st.dlgWrap, bottom ? { paddingBottom: bottom + 8 } : null]} onPress={tap} accessibilityLabel="Continuar diálogo">
       <FadeIn from={40} style={esc.on ? { alignSelf: 'center', width: esc.col } : { alignSelf: 'stretch' }}>
       <Panel style={st.dlg}>
         <View style={{ flexDirection: 'row' }}>

@@ -714,7 +714,7 @@ export const charInfo = (c: Char): CardInfo => ({ name: c.name, img: c.img, hp: 
 
 /** Una esfera por nivel de conjuro (violeta nivel 1, azul nivel 2, dorada nivel 3; gastada si no quedan), con los que quedan encima. */
 const ORB: ImgKey[] = ['esfera_violeta', 'esfera_azul', 'esfera_dorada'];
-function Slots({ s, size }: { s: NonNullable<CardInfo['slots']>; size: number }) {
+export function Slots({ s, size }: { s: NonNullable<CardInfo['slots']>; size: number }) {
   const lv = [0, 1, 2].filter(i => (s.max[i] ?? 0) > 0);
   return (
     <View style={{ flexDirection: 'row', gap: 1 }}>
