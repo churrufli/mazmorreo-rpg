@@ -95,15 +95,16 @@ function Router() {
     <>
       <FadeIn key={key} from={0} duration={800} style={{ flex: 1 }}>{el}</FadeIn>
       {askExit && inAdventure ? (
-        <Message title="¿Quieres salir de la aventura?" lines={[combat ? 'Estás en pleno combate: al volver, seguirás desde el último guardado.' : 'Se guardará la partida en este punto.']}>
-          <Btn label="Salir" onPress={exit} />
+        // Confirmaciones (el autor 2026-12-01): lo seguro arriba y destacado; salir, debajo y en segundo plano.
+        <Message title="¿Salir de la aventura?" lines={[combat ? 'Estás en pleno combate: al volver, seguirás desde el último guardado.' : 'Tu partida se guardará en este punto.']}>
           <Btn primary label="Seguir jugando" onPress={() => setAskExit(false)} />
+          <Btn small label={combat ? 'Salir sin guardar' : 'Guardar y salir'} onPress={exit} />
         </Message>
       ) : null}
       {askQuit && screen === 'title' ? (
-        <Message title="¿Quieres salir de Mazmorreo?" lines={['Las partidas guardadas se conservan.']}>
-          <Btn label="Salir" onPress={() => { setAskQuit(false); BackHandler.exitApp(); }} />
+        <Message title="¿Salir de Mazmorreo?" lines={['Tus partidas guardadas se conservan.']}>
           <Btn primary label="Seguir jugando" onPress={() => setAskQuit(false)} />
+          <Btn small label="Salir del juego" onPress={() => { setAskQuit(false); BackHandler.exitApp(); }} />
         </Message>
       ) : null}
       {/* Pantallas sin rueda de ajustes propia: el botón de opciones flota arriba a la derecha. */}

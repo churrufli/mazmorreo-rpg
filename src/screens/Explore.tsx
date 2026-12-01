@@ -20,7 +20,7 @@ import { CLASSES, ITEMS, SKILLS } from '../data/srd';
 import { STUDY_DC, sneakDc, studyWho, talked } from '../engine/sorpresa';
 import { MONSTERS } from '../data/srd';
 import { Card, CardInfo, CardModal, charInfo } from '../ui/Card';
-import { Dialogue, FadeIn, HOLD_MS, Message, Portrait } from '../ui/Overlays';
+import { Dialogue, FadeIn, HOLD_MS, Message, Portrait, Recap } from '../ui/Overlays';
 import { Btn, Icon, Panel } from '../ui/kit';
 import { fxFull, useFxMode } from '../ui/movimiento';
 import { AmbienteAgua, AmbienteAire, AmbienteSuelo, Vineta, useAmbientActive } from '../ui/ambiente';
@@ -725,7 +725,8 @@ export function Explore() {
         </Message>
       ) : null}
       {/* Resultado de una escena: su ilustración de fondo, entera, en vez de una imagen pequeña recortada (el autor 2026-11-06). */}
-      {head?.kind === 'msg' ? (
+      {head?.kind === 'msg' && head.recap ? <Recap key={`rc${queue.length}`} recap={head.recap} party={g.party} bg={head.bg} onDone={next} /> : null}
+      {head?.kind === 'msg' && !head.recap ? (
         <Message key={`m${queue.length}:${head.title}:${head.lines[0]}`} {...head} {...(head.img?.startsWith('escena_') && !head.img2 ? { img: undefined, bg: head.img, low: true } : {})} hold={head.bg ? HOLD_MS : 0} onDone={next}>
           {head.pass && devPasar ? <><Btn primary label="Continuar" onPress={next} /><Btn small label="Superar" sub="Modo desarrollador" onPress={devPass} /></> : undefined}
         </Message>
@@ -794,8 +795,8 @@ export function Explore() {
         <View style={st.leaveBg}>
           <Panel style={st.leavePanel}>
             <Text style={st.leaveTxt}>{`¿Salir de la mazmorra y volver a ${townName}?`}</Text>
-            <Btn img={TOWNS[ADVS[advOf(g.zone)].town].bg.menu} label={`Volver a ${townName}`} onPress={() => leave(true)} />
             <Btn label="Seguir explorando" primary onPress={() => leave(false)} />
+            <Btn small img={TOWNS[ADVS[advOf(g.zone)].town].bg.menu} label={`Volver a ${townName}`} onPress={() => leave(true)} />
           </Panel>
         </View>
       ) : null}
