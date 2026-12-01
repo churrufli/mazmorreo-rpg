@@ -764,7 +764,7 @@ export function Combat() {
       {/* Cabecera compacta: asalto, retratos por iniciativa (el activo en dorado) y menú. */}
       <View style={[st.turns, lit('turns')]}>
         <View style={st.roundBox}><Text style={st.roundSmall}>Asalto</Text><Text style={st.roundNum}>{cb.round}</Text></View>
-        <ScrollView ref={turnsRef} horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ alignItems: 'center', gap: 7, paddingHorizontal: 7 }}>
+        <ScrollView ref={turnsRef} horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ alignItems: 'center', gap: 7, paddingHorizontal: 7, paddingVertical: 4 }}>
           {cb.order.map((k, i) => {
             const u = cb.units.find(x => x.key === k);
             if (!u) return null;
