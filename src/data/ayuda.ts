@@ -23,7 +23,14 @@ export const COMO_FUNCIONA: { icon: string; title: string; sub: string; img?: Im
     '(4) **Acciones**: ATACAR, HABILIDADES y OBJETOS. Elige una y toca el objetivo.',
     '(5) **Esquivar**, **mover** y **terminar turno**. Si no queda nada útil, el turno acaba solo.',
     '**Filas**: la vanguardia recibe los golpes cuerpo a cuerpo y protege a los de detrás.',
-    '**Mover**: se iluminan las zonas a las que puedes ir (la otra fila, la cornisa encima de los enemigos o un flanco a cada lado). Toca una. En la cornisa disparas a cubierto; en un flanco pegas a su retaguardia y solo te alcanza el enemigo del extremo, pero vas solo.',
+    '**Mover**: se iluminan las zonas a las que puedes ir (la otra fila, la cornisa encima de los enemigos o un flanco a cada lado). Toca una.',
+    '**Quién alcanza a quién cuerpo a cuerpo** (vale igual para vosotros y para los enemigos): hay que estar **al lado**.',
+    '· **Vanguardia**: alcanza a la vanguardia enemiga (si está vacía, a su retaguardia).',
+    '· **Retaguardia**: a nadie, salvo a los que llegan por la espalda.',
+    '· **Flanco**: solo al enemigo **del extremo** de cada fila de ese lado, y solo él te alcanza a ti. Los de en medio tienen a un compañero delante: solo te pueden disparar. Si cae el del extremo, el siguiente pasa a estar a tu lado. **Solo en un flanco**, te atacan con ventaja.',
+    '· **Cornisa**: solo a quien también esté arriba. Se trepa con Atletismo CD 12 y da **+2 a la CA** contra los de abajo.',
+    '· Un monstruo con **alcance** llega una casilla más: en el flanco, también el segundo desde el extremo.',
+    '**A distancia y con conjuros** se llega a cualquiera desde cualquier sitio. Disparar o lanzar un conjuro de ataque con un enemigo a tu lado tiene **desventaja**.',
     '**Mantén pulsado un botón** (o toca su pestaña dorada) para leer qué hace sin usarlo.',
     'Al elegir objetivo verás sobre cada carta la **probabilidad de impactar** (▲ con ventaja, ▼ con desventaja). Decide el dado.',
     '**HUIR** está en el menú de arriba a la derecha y pide confirmación.',
@@ -92,6 +99,7 @@ export const AYUDA_COMBATE: { title: string; text: string }[] = [
 
 export const NOVEDADES: { version: string; items: string[] }[] = [
   { version: 'v0.149', items: [
+    'Reglas claras de posición: cuerpo a cuerpo solo se alcanza a quien está al lado, en los dos sentidos. Desde un flanco pegáis solo al enemigo del extremo de cada fila, el mismo que os puede pegar; los monstruos con alcance llegan también al siguiente. Explicado en «Cómo funciona» y en el tutorial.',
     'Combate más limpio: botones con marco fino y letra más legible, cada familia de su color (atacar rojo, habilidades azul, objetos verde, mover marrón, esquivar neutro, terminar turno en oro viejo), con un icono según lo que hacen y el símbolo de lo que gastan a la derecha.',
     'Cartas: nombres más grandes (en dos líneas si son largos), PG con su máximo y una barra que pasa de verde a amarillo, naranja y rojo, y late cuando queda poca vida. Quien juega tiene un halo dorado que respira y los objetivos válidos laten.',
     'Rótulos de cada formación centrados encima de las cartas, avisos breves de lo importante (objetivo cumplido, críticos, enemigos derrotados) y, en la web, el menú ☰ dentro del menú ⋮ del combate.',

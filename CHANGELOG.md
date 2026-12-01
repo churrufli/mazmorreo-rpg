@@ -2,6 +2,12 @@
 
 Este documento resume hitos funcionales comprobados en el código y en las PR recientes. **No sustituye las notas de versión de cada APK**, cuyo número depende de la ejecución de GitHub Actions.
 
+## 1 de diciembre de 2026 — Reglas de ataque por posición
+
+- Cuerpo a cuerpo solo se alcanza a quien está al lado, en los dos sentidos. Desde un flanco, un personaje pega solo al enemigo del extremo de cada fila de ese lado (`validTargets` usa `seesFlank`, igual que los enemigos); antes alcanzaba a toda la retaguardia enemiga.
+- Monstruos con alcance (SRD: 3 m): al flanco llegan desde el extremo y el siguiente (`seesFlank` con `n = 2`); antes llegaban desde cualquier puesto.
+- Se mantiene la ventaja enemiga contra quien va solo en un flanco (regla de la casa). Explicado en «Cómo funciona», en la ayuda de «Ir al flanco» y en el tutorial.
+
 ## 30 de noviembre de 2026 — Refinamiento visual del combate
 
 - `src/theme.ts`: sistema visual común (`UI`: radios, márgenes, líneas, superficies, tinta y colores con significado; `HP_STOPS` de la barra de vida; `BTN_TONE` de los botones del combate).
