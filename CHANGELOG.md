@@ -2,6 +2,17 @@
 
 Este documento resume hitos funcionales comprobados en el código y en las PR recientes. **No sustituye las notas de versión de cada APK**, cuyo número depende de la ejecución de GitHub Actions.
 
+## 1 de diciembre de 2026 — Combate táctico por posiciones
+
+- `adjacent()` en `src/engine/combat.ts`: regla única de «estar al lado» entre bandos (vanguardia con vanguardia, retaguardia con la espalda, cornisa con cornisa, flanco con el del extremo de cada fila). La usan los ataques de oportunidad (`oppFoe`), la desventaja al disparar (`engaged`), el Ataque furtivo, las tácticas de manada y el flanqueo.
+- Arreglos: volver del flanco o bajar de la cornisa con un enemigo al lado ya provoca ataque de oportunidad; el Ataque furtivo y las tácticas de manada ya no cuentan a un aliado de la cornisa o de un flanco como si estuviera junto al objetivo; Hendir desde el flanco ya no salta a enemigos que no están a tu lado.
+- `tacticBonus()`: flanqueo (+2 cuerpo a cuerpo desde un flanco contra quien tiene también al lado a un aliado de la vanguardia) y altura (+2 a distancia desde la cornisa contra los de abajo, si nadie te tiene encima). No se acumulan; el flanqueo vale para los dos bandos y la altura solo para el grupo (dada a los tiradores enemigos de la cornisa, Hondaroca se volvía mucho más difícil). Salen en la probabilidad y en el registro.
+- Proteger (acción, desde la vanguardia, con la reacción libre): desventaja al primer ataque contra un aliado de la retaguardia hasta el siguiente turno.
+- Movimiento: de la retaguardia al flanco hay que Correr (gasta también la acción); Acción astuta del pícaro de nivel 2 (Correr y Destrabarse con la adicional). Cornisa con sitio para dos y CD 15 con suelo resbaladizo.
+- IA: goblins y manadas sin hueco delante rodean al grupo hasta la espalda (un turno corriendo, anunciado); tiradores goblin y sectarios atrapados en la vanguardia suben a la cornisa; los oportunistas van a por quien está solo en un flanco.
+- `moveInfo()` y franja de MOVER en `Combat.tsx`: coste, lo que se gana, probabilidad de trepar y aviso de ataque de oportunidad de cada zona.
+- Estudio `src/engine/estrategias.test.ts` (`ESTRATEGIAS=1`): cinco estrategias del grupo con 1 a 4 personajes en cada zona de las cuatro aventuras.
+
 ## 1 de diciembre de 2026 — Reglas de ataque por posición
 
 - Cuerpo a cuerpo solo se alcanza a quien está al lado, en los dos sentidos. Desde un flanco, un personaje pega solo al enemigo del extremo de cada fila de ese lado (`validTargets` usa `seesFlank`, igual que los enemigos); antes alcanzaba a toda la retaguardia enemiga.

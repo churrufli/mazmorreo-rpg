@@ -9,7 +9,7 @@ import { C, P, F, UI } from '../theme';
 import { WEB_BAR } from '../platform';
 import { foeList } from '../ui/anuncio';
 import { useStore } from '../store';
-import { Action, FlankSide, HEALS, MASTERY_NAME, Unit, actionsFor, flankSideOf, autoTurn, behaviorOf, current, hasUseful, masteryOf, preview, targetsFor } from '../engine/combat';
+import { Action, FlankSide, HEALS, MASTERY_NAME, Unit, actionsFor, flankSideOf, autoTurn, behaviorOf, current, hasUseful, masteryOf, moveInfo, preview, targetsFor } from '../engine/combat';
 import { Card, CardInfo, CardModal, resetFx, slotsOf } from '../ui/Card';
 import { statesOf } from '../ui/estados';
 import { ADVS, TOWNS, advOf } from '../engine/aventuras';
@@ -800,6 +800,16 @@ export function Combat() {
           <Icon path={mdiInformationOutline} size={19} />
         </Pressable>
       </View>
+      {moveMode && !logOpen && moveLive.length ? (
+        // Al mover (el autor 2026-12-01): qué cuesta, qué se gana y qué se arriesga en cada zona, antes de tocarla.
+        <View testID="combat-move-info" style={st.moveInfo}>
+          {moveLive.map(m => (
+            <Text key={m.a.id} style={st.moveInfoTxt} numberOfLines={2}>
+              <Text style={st.moveInfoName}>{ZONE_NAME[m.zone]}: </Text>{moveInfo(g, cb, m.a)}
+            </Text>
+          ))}
+        </View>
+      ) : null}
       {cb.goal ? (
         // El objetivo en una línea; tocándolo se lee entero.
         <Pressable onPress={() => { setSel(undefined); setMoveMode(false); setTip({ title: 'OBJETIVO DEL COMBATE', text: `${cb.goal!.status === 'ok' ? 'Cumplido. ' : cb.goal!.status === 'fail' ? 'Ya no se puede cumplir. ' : ''}${cb.goal!.g.text}` }); }}
@@ -1343,6 +1353,9 @@ const st = StyleSheet.create({
   actionGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 5, paddingHorizontal: 2, paddingVertical: 3 },
   gridBtn: { width: '49.4%', flexGrow: 0, flexShrink: 0, minWidth: 0, marginHorizontal: 0, marginVertical: 0 },
   goal: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 20 },
+  moveInfo: { gap: 2, paddingVertical: 2 },
+  moveInfoTxt: { fontFamily: F.text, color: C.text, fontSize: 12, lineHeight: 15 },
+  moveInfoName: { fontFamily: F.textBold, color: C.goldHi },
   goalTxt: { flex: 1, fontFamily: F.textBold, color: C.goldHi, fontSize: 13, lineHeight: 16 },
   goalIntro: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#000a', borderColor: C.gold, borderWidth: 1, borderRadius: 6, padding: 8 },
   goalIntroTxt: { flex: 1, fontFamily: F.textBold, color: C.goldHi, fontSize: 15, lineHeight: 19 },
