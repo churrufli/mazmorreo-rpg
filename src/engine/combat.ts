@@ -282,11 +282,13 @@ const aloneFlank = (cb: Combat, t: Unit) => t.side === 'party' && !!t.flank && !
  * Línea de visión desde el flanco (el autor 2026-11-30): de cada fila enemiga, solo el del extremo de ese lado ve a quien
  * está en el flanco; los demás tienen a un compañero en medio y no le alcanzan cuerpo a cuerpo (a distancia, sí).
  */
-function seesFlank(cb: Combat, e: Unit, t: Unit, row: Row = e.row): boolean {
+function seesFlank(cb: Combat, e: Unit, t: Unit, row: Row = e.row, n = 1): boolean {
   if (!t.flank) return true;
   if (e.flank) return flankSideOf(cb, e) === flankSideOf(cb, t);
   const line = cb.units.filter(x => x.side === e.side && (x === e || (conscious(x) && x.row === row && !x.flank && !x.ledge && !x.rear)));
-  return (flankSideOf(cb, t) === 'left' ? line[0] : line[line.length - 1]) === e;
+  if (flankSideOf(cb, t) === 'right') line.reverse();
+  // n = 2 para quien tiene alcance (SRD: 3 m): llega también al segundo desde el extremo.
+  return line.indexOf(e) < n;
 }
 /** Tiradores: atacan a distancia, sin conjuros de área ni alcance, y no son jefes ni líderes de su grupo. */
 const shooter = (u: Unit) => { const m = MONSTERS[u.mon!]; return !!m && m.ai !== 'caster' && !m.reach && !m.piece && !isBoss(u) && !isLeader(u) && m.attacks.some(a => a.ranged) && !m.attacks.some(a => a.save); };
@@ -444,14 +446,12 @@ export function validTargets(cb: Combat, attacker: Unit, kind: 'melee' | 'ranged
   if (kind === 'melee') {
     // La cornisa: desde arriba, cuerpo a cuerpo solo se alcanza a quien también está arriba.
     if (attacker.ledge) return foes.filter(u => u.ledge);
-    // El flanco: lo que hay en el flanco y, para un personaje que ha rodeado la línea, la retaguardia enemiga (2026-11-30);
-    // si allí no queda nadie, su vanguardia, de costado (el autor 2026-11-30: se puede ir y atacar desde allí siempre).
+    // El flanco: lo que hay en el flanco y, para un personaje que ha rodeado la línea, el enemigo del extremo de cada
+    // fila de ese lado, el mismo que le alcanza a él (el autor 2026-12-01: igual en los dos sentidos).
     if (attacker.flank) {
       const here = foes.filter(u => u.flank && flankSideOf(cb, u) === flankSideOf(cb, attacker));
       if (attacker.side !== 'party') return here;
-      const ground = (r: Row) => foes.filter(u => u.row === r && !u.flank && !u.ledge && !u.rear && !u.flying);
-      const side = ground('back').length ? ground('back') : ground('front');
-      return [...here, ...side];
+      return [...here, ...foes.filter(u => !u.flank && !u.ledge && !u.rear && !u.flying && seesFlank(cb, u, attacker))];
     }
     // La espalda: desde la retaguardia se alcanza cuerpo a cuerpo a los que han llegado por detrás.
     if (attacker.row !== 'front') return attacker.side === 'party' ? foes.filter(u => u.rear) : [];
@@ -2491,7 +2491,8 @@ function reach(cb: Combat, u: Unit, ranged: boolean, row: Row = u.row): Unit[] {
   // La cornisa: cuerpo a cuerpo, desde arriba solo a quien está arriba, y desde abajo a nadie de arriba (salvo Vharzûl, que vuela).
   if (u.ledge) return all.filter(x => x.ledge);
   const up = u.mon === DRAGON ? all : all.filter(x => !x.ledge);
-  if (m.reach) { const front = up.filter(x => x.row === 'front'); return front.length ? front : up; }
+  // Con alcance (SRD: 3 m), a quien está en el flanco solo si es el del extremo o el siguiente (el autor 2026-12-01).
+  if (m.reach) { const front = up.filter(x => x.row === 'front'); return (front.length ? front : up).filter(x => seesFlank(cb, u, x, row, 2)); }
   // La espalda: a la retaguardia y, si está vacía, a todos.
   if (u.rear) { const back = up.filter(x => x.row === 'back' && !x.flank); return back.length ? back : up; }
   // Desde su retaguardia solo alcanzan a quien les ha rodeado por el flanco, y solo el del extremo de ese lado.

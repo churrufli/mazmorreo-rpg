@@ -87,7 +87,7 @@ describe('cornisa y flanco, zonas libres', () => {
     expect(brute.ledge).toBe(false);
   });
 
-  it('el flanco: alcanza cuerpo a cuerpo a la retaguardia enemiga, deja hueco y, solo, le atacan con ventaja', () => {
+  it('el flanco: alcanza cuerpo a cuerpo al del extremo de cada fila enemiga, deja hueco y, solo, le atacan con ventaja', () => {
     const { g, cb } = find();
     const h = hero(cb);
     h.row = 'front';
@@ -98,11 +98,11 @@ describe('cornisa y flanco, zonas libres', () => {
     perform(g, cb, act(g, cb, 'flank')!);
     expect(h.flank).toBe(true);
     cb.acted = false;
-    const t = targetsFor(cb, melee());
-    expect(t.some(u => u.row === 'back')).toBe(true);
-    expect(t.some(u => u.row === 'front')).toBe(false);
-    // De cada fila, solo el del extremo de su lado le ve: el de su retaguardia se vuelve contra él.
+    // De cada fila, solo el del extremo de su lado: es el único al que pega y el único que le ve (el autor 2026-12-01).
     const edge = (r: string) => { const l = foes(cb).filter(u => u.row === r && !u.flank && !u.ledge && !u.rear); return flankSideOf(cb, h) === 'left' ? l[0] : l[l.length - 1]; };
+    const t = targetsFor(cb, melee());
+    expect(t).toHaveLength(2);
+    expect(t).toEqual(expect.arrayContaining([edge('front'), edge('back')]));
     planAll(g, cb);
     const backEdge = edge('back');
     if (MONSTERS[backEdge.mon!].attacks.some(a => !a.ranged && !a.save) && MONSTERS[backEdge.mon!].ai !== 'caster' && !MONSTERS[backEdge.mon!].reach)
@@ -135,6 +135,28 @@ describe('cornisa y flanco, zonas libres', () => {
     // El del extremo izquierdo sí le alcanza.
     const first = foes(cb).find(u => u.row === 'front' && !u.flank && !u.ledge && !u.rear)!;
     expect(first.plan?.targets).toContain(h.key);
+    // Y en los dos sentidos: él tampoco alcanza cuerpo a cuerpo al que está tapado (el autor 2026-12-01).
+    turnOf(cb, h);
+    const melee = actionsFor(g, cb).find(a => a.id.startsWith('atk:') && a.target === 'enemy-melee')!;
+    expect(targetsFor(cb, melee)).toContain(first);
+    expect(targetsFor(cb, melee)).not.toContain(blocked);
+  });
+
+  it('un monstruo con alcance llega al flanco desde el extremo y el siguiente, no más allá', () => {
+    const { g, cb } = find();
+    const h = hero(cb);
+    for (const u of cb.units) if (u.side === 'party' && u !== h) { u.hp = 0; u.dead = true; }
+    for (const u of foes(cb)) { u.hp = 0; u.dead = true; }
+    h.flank = true;
+    h.flankAt = 'left';
+    const base = cb.units.find(u => u.side === 'enemy')!;
+    const long = (key: string): Unit => ({ ...base, key, name: key, mon: 'Treant', hp: 80, maxHp: 80, dead: false, row: 'front', flank: false, ledge: false, rear: false, plan: undefined });
+    const a = long('a'), b = long('b'), c = long('c');
+    cb.units.push(a, b, c);
+    planAll(g, cb);
+    expect(a.plan?.targets ?? []).toContain(h.key);
+    expect(b.plan?.targets ?? []).toContain(h.key);
+    expect(c.plan?.targets ?? []).not.toContain(h.key);
   });
 
   it('se va al flanco siempre, también desde la retaguardia; sin nadie detrás de su línea, se pega de costado a su vanguardia', () => {
