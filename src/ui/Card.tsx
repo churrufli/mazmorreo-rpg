@@ -185,10 +185,11 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
       setArrived(added.map(t => t.key));
       setStFx(f => ({ n: (f?.n ?? 0) + 1, good: added.every(t => GOOD_STATES.has(t.key)) }));
       stV.setValue(0);
-      Animated.timing(stV, { toValue: 1, duration: DUR.state * 2, easing: EASE.out, useNativeDriver: true }).start();
+      // El estado que deja un golpe (Derribar, Debilitar…) aparece cuando llega el golpe, no antes.
+      Animated.timing(stV, { toValue: 1, duration: DUR.state * 2, delay: fxDelay, easing: EASE.out, useNativeDriver: true }).start();
     }
     if (gone.length) setLeaving(gone);
-    const t = setTimeout(() => { setLeaving([]); setArrived([]); }, DUR.state * 2);
+    const t = setTimeout(() => { setLeaving([]); setArrived([]); }, fxDelay + DUR.state * 2);
     return () => clearTimeout(t);
   }, [stateKeys]); // eslint-disable-line react-hooks/exhaustive-deps
   // Caer o morir oscurece la carta poco a poco, no de golpe.
@@ -263,7 +264,7 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
         {/* Estados abajo de la ilustración, sin tapar la cara: una esfera con su icono por estado. */}
         {info.states?.length ? (
           <View pointerEvents="none" style={[st.orbs, { left: ax, width: aw, top: plateTop - orb - h * 0.012 }]}>
-            {info.states.slice(0, 4).map(t => arrived.includes(t.key) ? <OrbIn key={t.key + t.label} k={t.key} size={orb} /> : <StateOrb key={t.key + t.label} k={t.key} size={orb} />)}
+            {info.states.slice(0, 4).map(t => arrived.includes(t.key) ? <OrbIn key={t.key + t.label} k={t.key} size={orb} delay={fxDelay} /> : <StateOrb key={t.key + t.label} k={t.key} size={orb} />)}
             {leaving.slice(0, 2).map(t => <OrbOut key={`out${t.key}`} k={t.key} size={orb} />)}
           </View>
         ) : leaving.length ? (
@@ -364,9 +365,9 @@ const isStrong = (fx: { kind: FxKind }, pop: { n: number; kind: string } | undef
   fx.kind === 'crit' || (!!pop && pop.kind !== 'heal' && pop.n >= maxHp * 0.25);
 
 /** Esfera de un estado que acaba de llegar: crece con un pequeño rebote. */
-function OrbIn({ k, size }: { k: StateTag['key']; size: number }) {
+function OrbIn({ k, size, delay = 0 }: { k: StateTag['key']; size: number; delay?: number }) {
   const v = useRef(new Animated.Value(0)).current;
-  useEffect(() => { Animated.spring(v, { toValue: 1, friction: 5, tension: 170, useNativeDriver: true }).start(); }, [v]);
+  useEffect(() => { Animated.sequence([Animated.delay(delay), Animated.spring(v, { toValue: 1, friction: 5, tension: 170, useNativeDriver: true })]).start(); }, [v]); // eslint-disable-line react-hooks/exhaustive-deps
   return <Animated.View style={{ opacity: v.interpolate({ inputRange: [0, 0.4], outputRange: [0, 1], extrapolate: 'clamp' }), transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] }) }] }}><StateOrb k={k} size={size} /></Animated.View>;
 }
 
