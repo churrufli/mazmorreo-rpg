@@ -17,7 +17,7 @@ import { dying, medic } from '../engine/muerte';
 import { neighbors, townRest, rereadAt, sceneOn, sceneFight, wonCell, itemOutside, FLOOR_PROPS, OVER_PROPS, bossEncounter, contentById, npcSpots, pendingAllies, zoneProgress, objective, Hex, KEY_ITEM, atTownRest, blockedCells, bridgedWater, keyCell, cellMap, dropKey, hkey, passable, disarmBonus, plan, previousZone, visibleCells, zoneArt, zoneById } from '../engine/dungeon';
 import { ADVS, TOWNS, advOf } from '../engine/aventuras';
 import { CLASSES, ITEMS, SKILLS } from '../data/srd';
-import { STUDY_DC, sneakDc, studyWho } from '../engine/sorpresa';
+import { STUDY_DC, sneakDc, studyWho, talked } from '../engine/sorpresa';
 import { MONSTERS } from '../data/srd';
 import { Card, CardInfo, CardModal, charInfo } from '../ui/Card';
 import { Dialogue, FadeIn, HOLD_MS, Message, Portrait } from '../ui/Overlays';
@@ -743,10 +743,12 @@ export function Explore() {
       {head?.kind === 'approach' ? (() => {
         const sw = studyWho(g);
         const studied = g.studied?.includes(head.id);
+        // Si ya habéis hablado con ellos, saben que estáis ahí: no hay sigilo.
+        const spoke = talked(g, head.id);
         return (
           <Message key={`a${head.id}`} title="Enemigos a la vista" foe img={MONSTERS[firstFoe(g, head.id, false)?.srd_creature]?.img ?? 'trampa'}
-            lines={['Todavía no os han visto. ¿Cómo empezáis?']} onDone={() => undefined}>
-            <Btn small label="Acercarse en sigilo" sub={`Sigilo del grupo contra CD ${sneakDc(g, head.id)}: si lo logra al menos la mitad, los sorprendéis`} onPress={() => approach('sneak')} />
+            lines={[spoke ? 'Ya saben que estáis aquí. ¿Cómo empezáis?' : 'Todavía no os han visto. ¿Cómo empezáis?']} onDone={() => undefined}>
+            {spoke ? null : <Btn small label="Acercarse en sigilo" sub={`Sigilo del grupo contra CD ${sneakDc(g, head.id)}: si lo logra al menos la mitad, los sorprendéis`} onPress={() => approach('sneak')} />}
             <Btn small primary label="Atacar" sub="Empieza el combate" onPress={() => approach('attack')} />
             <Btn small label="Estudiarlos" off={studied} sub={studied ? 'Ya los habéis estudiado' : `${SKILLS[sw.skill].name} de ${sw.c.name.split(' ')[0]} (${skillBonus(sw.c, sw.skill) >= 0 ? '+' : ''}${skillBonus(sw.c, sw.skill)}) contra CD ${STUDY_DC}: desvela sus rasgos`}
               onPress={studied ? () => undefined : () => approach('study')} />

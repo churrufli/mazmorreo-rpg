@@ -362,6 +362,7 @@
             {
               "type": "dialogue",
               "id": "m1_d06",
+              "talk": "m1_e02",
               "lines": [
                 {
                   "speaker": "narrator",

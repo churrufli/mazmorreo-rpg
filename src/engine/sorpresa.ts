@@ -2,7 +2,7 @@
 // Sorpresa del SRD 5.2.1: quien es sorprendido tira la iniciativa con desventaja, y nada más.
 // Estudiar es la acción Estudio: una prueba de Inteligencia (Arcanos, Naturaleza o Religión) que desvela sus rasgos.
 import { MONSTERS, SKILLS, Skill } from '../data/srd';
-import { bossEncounter, encounterById, Ev, ShownRoll } from './dungeon';
+import { bossEncounter, contentById, encounterById, Ev, ShownRoll } from './dungeon';
 import { enemiesOf } from './escenas';
 import type { Game } from './game';
 import { die } from './rng';
@@ -11,6 +11,15 @@ import { Char, elvenBoots, isDown, passivePerception, skillBonus } from './rules
 /** ¿Se puede elegir cómo empezar este combate? No con el jefe ni con un grupo del que ya huisteis. */
 export const approachable = (g: Game, id: string) =>
   !!encounterById(id) && id !== bossEncounter(g.zone) && !g.fled.includes(id) && !g.done.includes(id) && g.party.some(c => !isDown(c));
+
+/**
+ * ¿Habéis hablado ya con estos enemigos? Lo marca el diálogo de su sala con «talk» (y se ha visto al entrar).
+ * Entonces saben que estáis ahí: no hay sigilo ni sorpresa (SRD 5.2.1), el autor 2026-12-01.
+ */
+export function talked(g: Game, id: string) {
+  const room = contentById(id)?.room;
+  return !!room && g.done.includes(room.id) && room.contents.some((c: any) => c.type === 'dialogue' && c.talk === id);
+}
 
 const mons = (g: Game, id: string) => enemiesOf(g, id).map(e => MONSTERS[e.srd_creature]).filter(Boolean);
 
@@ -28,6 +37,7 @@ export const STUDY_DC = 12;
 
 /** Prueba de grupo de Sigilo (SRD 5.2.1): sale bien si al menos la mitad del grupo la supera. */
 export function sneak(g: Game, id: string): { ok: boolean; rolls: ShownRoll[] } {
+  if (talked(g, id)) return { ok: false, rolls: [] };
   const dc = sneakDc(g, id);
   const up = g.party.filter(c => !isDown(c));
   const rolls = up.map(c => {
