@@ -22,7 +22,7 @@ import { D20, FadeIn, Message, MiniDie, revealMs, rollMs } from '../ui/Overlays'
 import { CLASSES, DmgType, ITEMS } from '../data/srd';
 import { setEndOpen } from '../sonido';
 import { Settings } from '../ui/Settings';
-import Svg, { Circle, Line, Path } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { Icon, Panel, Piel } from '../ui/kit';
 import { mdiAutoFix, mdiBowArrow, mdiBullseyeArrow, mdiCardsOutline, mdiCogOutline, mdiFire, mdiGestureTap, mdiInformationOutline, mdiShieldSword, mdiSword, mdiCircle, mdiRhombus, mdiSwapVertical, mdiLightningBolt, mdiRun, mdiScriptTextOutline, mdiSwordCross, mdiCreation, mdiSack, mdiChevronDown, mdiChevronUp, mdiDotsVertical, mdiArrowLeftBold, mdiArrowRightBold, mdiStairsUp, mdiTrophyOutline, mdiHeartPlus, mdiBottleTonicPlus, mdiScriptOutline, mdiMagicStaff, mdiBomb, mdiSpiderWeb, mdiShimmer, mdiFullscreen, mdiKeyboardOutline, mdiArrowLeft, mdiStarFourPoints, mdiSkullOutline } from '@mdi/js';
 import { CombatGroup, groupOf, menuActionsFor, quickAttack } from '../ui/combatMenu';
@@ -1264,20 +1264,56 @@ const HIT_SETTLE = 350;
 type Place = Pick<Unit, 'row' | 'flank' | 'ledge' | 'rear'>;
 const SPELL_COLOR: Partial<Record<DmgType, string>> = { fuego: '#ff8a3d', 'frío': '#8fd8ff', radiante: '#ffe08a', fuerza: '#c49bff', necrótico: '#9ad17a', 'trueno': '#d0e4ff', 'relámpago': '#bcd6ff', veneno: '#a6e05a', 'ácido': '#c8e64a', 'psíquico': '#ff8ad8' };
 
+/** Flecha pintada: asta de madera, plumas rojas y punta de acero; con estela clara si hay efectos completos. Ocupa x 0..72 del viewBox. */
+function Arrow({ trail }: { trail: boolean }) {
+  return (
+    <>
+      <Defs>
+        <LinearGradient id="arS" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#5a3a1e" /><Stop offset="0.4" stopColor="#c9a066" /><Stop offset="1" stopColor="#6a4422" /></LinearGradient>
+        <LinearGradient id="arH" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#f2f4f5" /><Stop offset="0.5" stopColor="#b9c0c6" /><Stop offset="0.5" stopColor="#7c848b" /><Stop offset="1" stopColor="#4b5157" /></LinearGradient>
+        <LinearGradient id="arF" x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor="#6e1a12" /><Stop offset="1" stopColor="#c4553a" /></LinearGradient>
+        <LinearGradient id="arT" x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor="#fff2d0" stopOpacity={0} /><Stop offset="1" stopColor="#fff2d0" stopOpacity={0.55} /></LinearGradient>
+      </Defs>
+      {trail ? <Path d="M-34 36 L8 34 L8 38 Z" fill="url(#arT)" /> : null}
+      <Path d="M3 34.2 L8 35 L8 37 L3 37.8 Z" fill="#2a1a10" />
+      <Rect x="7" y="34.9" width="50" height="2.2" rx="1.1" fill="url(#arS)" />
+      <Path d="M8 35 L10.5 30.5 Q19 29.8 28 35 Z" fill="url(#arF)" />
+      <Path d="M8 37 L10.5 41.5 Q19 42.2 28 37 Z" fill="url(#arF)" opacity={0.85} />
+      <Path d="M12.5 31.5 L15 35 M16.5 30.8 L19 35 M20.5 31.2 L23 35 M12.5 40.5 L15 37 M16.5 41.2 L19 37 M20.5 40.8 L23 37" stroke="#2a0c08" strokeWidth={0.6} opacity={0.55} />
+      <Rect x="9" y="35.4" width="18" height="1.2" fill="#e8dcc4" />
+      <Rect x="27" y="34.6" width="2.2" height="2.8" rx="0.5" fill="#2b1d12" />
+      <Rect x="54" y="34.5" width="3" height="3" rx="0.6" fill="#2b1d12" />
+      <Path d="M69 36 L56 29.5 L58.5 36 L56 42.5 Z" fill="url(#arH)" stroke="#2f3438" strokeWidth={0.5} />
+      <Path d="M68 36 L58.5 36" stroke="#ffffff" strokeWidth={0.6} opacity={0.7} />
+    </>
+  );
+}
+
 /** Flecha o destello mágico que viaja de una carta a otra. */
 function Projectile({ x, y, dx, dy, kind, color, t }: { x: number; y: number; dx: number; dy: number; kind: 'arrow' | 'magic'; color: string; t: Animated.Value }) {
   const S = 56;
   const angle = `${(Math.atan2(dy, dx) * 180) / Math.PI}deg`;
   const tx = t.interpolate({ inputRange: [0, 1], outputRange: [0, dx] });
   const ty = t.interpolate({ inputRange: [0, 1], outputRange: [0, dy] });
-  const scale = kind === 'magic' ? t.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1.3] }) : 1;
+  if (kind === 'arrow') {
+    // Caja el doble de ancha que alta para que quepa la estela; la flecha queda centrada.
+    const A = 72;
+    return (
+      <Animated.View pointerEvents="none" style={{ position: 'absolute', left: x - A, top: y - A / 2, width: A * 2, height: A, transform: [{ translateX: tx }, { translateY: ty }, { rotate: angle }] }}>
+        <Svg width={A * 2} height={A} viewBox="-36 0 144 72">
+          <Arrow trail={fxFull()} />
+        </Svg>
+      </Animated.View>
+    );
+  }
+  const scale = t.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1.3] });
   // Estela: dos copias tenues que siguen al proyectil un poco por detrás (solo con efectos completos).
   const ghost = (lag: number, o: number) => (
     <Animated.View key={lag} pointerEvents="none" style={{ position: 'absolute', left: x - S / 2, top: y - S / 2, width: S, height: S,
       opacity: t.interpolate({ inputRange: [0, lag, lag + 0.05, 1], outputRange: [0, 0, o, o * 0.6], extrapolate: 'clamp' }),
-      transform: [{ translateX: t.interpolate({ inputRange: [0, lag, 1], outputRange: [0, 0, dx * (1 - lag)], extrapolate: 'clamp' }) }, { translateY: t.interpolate({ inputRange: [0, lag, 1], outputRange: [0, 0, dy * (1 - lag)], extrapolate: 'clamp' }) }, { rotate: angle }, { scale: kind === 'magic' ? 0.85 : 1 }] }}>
+      transform: [{ translateX: t.interpolate({ inputRange: [0, lag, 1], outputRange: [0, 0, dx * (1 - lag)], extrapolate: 'clamp' }) }, { translateY: t.interpolate({ inputRange: [0, lag, 1], outputRange: [0, 0, dy * (1 - lag)], extrapolate: 'clamp' }) }, { rotate: angle }, { scale: 0.85 }] }}>
       <Svg width={S} height={S} viewBox="0 0 36 36">
-        {kind === 'arrow' ? <Line x1="4" y1="18" x2="30" y2="18" stroke="#f4ede0" strokeWidth="1.2" /> : <Circle cx="18" cy="18" r="8" fill={color} />}
+        <Circle cx="18" cy="18" r="8" fill={color} />
       </Svg>
     </Animated.View>
   );
@@ -1286,19 +1322,9 @@ function Projectile({ x, y, dx, dy, kind, color, t }: { x: number; y: number; dx
     {fxFull() ? [ghost(0.12, 0.35), ghost(0.24, 0.18)] : null}
     <Animated.View pointerEvents="none" style={{ position: 'absolute', left: x - S / 2, top: y - S / 2, width: S, height: S, transform: [{ translateX: tx }, { translateY: ty }, { rotate: angle }, { scale }] }}>
       <Svg width={S} height={S} viewBox="0 0 36 36">
-        {kind === 'arrow' ? (
-          <>
-            <Line x1="2" y1="18" x2="30" y2="18" stroke="#d9c7a0" strokeWidth="2" />
-            <Path d="M34 18 L27 14 L27 22 Z" fill="#cfd3d6" />
-            <Path d="M2 18 L7 13 M2 18 L7 23" stroke="#e8dcc8" strokeWidth="2" />
-          </>
-        ) : (
-          <>
-            <Circle cx="18" cy="18" r="14" fill={color} opacity={0.25} />
-            <Circle cx="18" cy="18" r="9" fill={color} opacity={0.55} />
-            <Circle cx="20" cy="18" r="5" fill="#fff" />
-          </>
-        )}
+        <Circle cx="18" cy="18" r="14" fill={color} opacity={0.25} />
+        <Circle cx="18" cy="18" r="9" fill={color} opacity={0.55} />
+        <Circle cx="20" cy="18" r="5" fill="#fff" />
       </Svg>
     </Animated.View>
     </>
