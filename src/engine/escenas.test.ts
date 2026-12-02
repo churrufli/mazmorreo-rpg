@@ -1,9 +1,10 @@
 import { newGame } from './game';
 import { devWin, startCombat } from './combat';
 import { chooseOption, enemiesOf, inspire, maxFoesFor, reopenScenes, sceneById, sceneSpent, sizeEncounter } from './escenas';
-import { contentById, enterZone, hkey, markReturn, passable, pendingNotes, plan, sceneOn, step } from './dungeon';
+import { contentById, enterZone, hkey, markReturn, passable, pendingNotes, plan, sceneOn, step, visibleCells } from './dungeon';
+
 import { endAdventure, finishTalk, nextTalk, sendToInn } from './posada';
-import { createAlly, gainXp } from './rules';
+import { createAlly, gainXp, newItem } from './rules';
 
 const game = () => { const g = newGame(1, 'Prueba', 'fighter', 'human'); enterZone(g, 'z1'); return g; };
 
@@ -322,4 +323,15 @@ test('una recompensa que revela algo ya descubierto lo dice en vez de prometer a
   const txt = JSON.stringify(chooseOption(g, 'z1_q02', 0));
   expect(txt).toContain('Ya lo habíais descubierto');
   expect(txt).not.toContain('Ya lo puedes ver en el mapa');
+});
+
+// «Ya lo puedes ver en el mapa» solo hace parpadear lo descubierto: no quita la niebla de nada (el autor 2026-12-02).
+test('una recompensa que revela un secreto no desvela el mapa', () => {
+  const g = game();
+  g.party[0].items.push(newItem('potion_healing'));
+  const before = [...visibleCells(g)].sort();
+  const evs = chooseOption(g, 'z1_q02', 0);
+  expect(JSON.stringify(evs)).toContain('Ya lo puedes ver en el mapa');
+  expect(evs).toContainEqual({ kind: 'look', id: 'z1_s01' });
+  expect([...visibleCells(g)].sort()).toEqual(before);
 });
