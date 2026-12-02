@@ -1,3 +1,5 @@
+.skip-link{position:fixed;z-index:100;top:8px;left:8px;transform:translateY(-160%);padding:12px 16px;background:#f0d7a8;color:#17120c;border-radius:3px;font:600 14px/1.2 var(--reading);text-decoration:none}
+.skip-link:focus{transform:translateY(0)}
 /* Mazmorreo — presentación editorial. Arte original, navegación clara y responsive. */
 @font-face{font-family:Cinzel;src:url('../../android/app/src/main/assets/fonts/Cinzel-Regular.ttf') format('truetype');font-weight:400;font-display:swap}
 @font-face{font-family:Cinzel;src:url('../../android/app/src/main/assets/fonts/Cinzel-Bold.ttf') format('truetype');font-weight:700;font-display:swap}
