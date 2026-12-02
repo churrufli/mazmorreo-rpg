@@ -2,6 +2,13 @@
 
 Este documento resume hitos funcionales comprobados en el código y en las PR recientes. **No sustituye las notas de versión de cada APK**, cuyo número depende de la ejecución de GitHub Actions.
 
+## 2 de diciembre de 2026 — Interfaz renovada y letra Atkinson
+
+- Sistema de diseño común (`FRAME` y `tintTone` en `src/theme.ts`, `FramePlate` y `PanelFrame` en `src/ui/kit.tsx`): esquina cortada y filo fino; oro solo para la acción principal.
+- Pantalla principal con «Continuar aventura», confirmaciones con «Seguir jugando» primero, resumen «La última vez…» y exploración con cabecera compacta y fichas pequeñas del grupo.
+- Ficha, habilidades e inventario rediseñados; la carta ampliada cambia de personaje con botones de retrato.
+- `F.rules` y `F.rulesBold` pasan de Inter a Atkinson Hyperlegible Next (pesos 400 y 600, OFL).
+
 ## 1 de diciembre de 2026 — Combate táctico por posiciones
 
 - `adjacent()` en `src/engine/combat.ts`: regla única de «estar al lado» entre bandos (vanguardia con vanguardia, retaguardia con la espalda, cornisa con cornisa, flanco con el del extremo de cada fila). La usan los ataques de oportunidad (`oppFoe`), la desventaja al disparar (`engaged`), el Ataque furtivo, las tácticas de manada y el flanqueo.
