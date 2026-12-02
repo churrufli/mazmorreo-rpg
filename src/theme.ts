@@ -36,9 +36,9 @@ export const F = {
   text: 'CormorantGaramond-Medium',
   textBold: 'CormorantGaramond-Bold',
   italic: 'CormorantGaramond-Italic',
-  /** Registro, reglas y explicaciones: Inter, más legible en el móvil. Lore, diálogos y botones siguen con las de arriba. */
-  rules: 'Inter-Regular',
-  rulesBold: 'Inter-SemiBold',
+  /** Registro, reglas y explicaciones: Atkinson Hyperlegible Next, muy legible en el móvil. Lore, diálogos y botones siguen con las de arriba. */
+  rules: 'AtkinsonHyperlegibleNext-Regular',
+  rulesBold: 'AtkinsonHyperlegibleNext-SemiBold',
 };
 
 /**

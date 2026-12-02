@@ -106,6 +106,7 @@ export const NOVEDADES: { version: string; items: string[] }[] = [
     'Pantalla principal: «Continuar aventura» abre la última partida y enseña con quién, dónde y cuándo jugasteis; «Partidas», «Ajustes» y «Participa» van en una fila pequeña.',
     'Confirmaciones más claras: «Seguir jugando» arriba y destacado; salir, debajo y en segundo plano.',
     'Al cargar, «La última vez…» es un resumen: dónde estáis, el grupo con su vida, el objetivo y lo último del diario.',
+    'Nueva letra Atkinson Hyperlegible Next en el registro, las reglas, las explicaciones y los botones del combate: se distinguen mejor la I, la l y el 1, y el cero lleva barra. Títulos, botones y narración conservan su letra.',
     'Ficha nueva: cabecera con retrato y estado, PG, CA y competencia en grande, barra de experiencia y características con su modificador y salvación. Habilidades como un grimorio (espacios de conjuro, dados de golpe, conjuros y rasgos que se despliegan) e inventario con lo equipado aparte y la mochila en cuadrícula con sus huecos. Para cambiar de personaje, botones con su retrato y nombre.',
     'Exploración más despejada: cabecera compacta con el objetivo en una franja (tócala para leerlo entero) y, abajo, fichas pequeñas del grupo con vida, CA y conjuros en vez de las cartas. Tocad una para ver la carta y la ficha; en combate siguen las cartas.',
     'Cada golpe en su orden: primero el dado, luego el impacto y el daño, y solo después el empujón o el estado que deja (derribado, debilitado…).',

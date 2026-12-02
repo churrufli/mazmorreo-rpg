@@ -12,7 +12,7 @@
 
 - **Cinzel**, de The Cinzel Project Authors ([NDISCOVER/Cinzel](https://github.com/NDISCOVER/Cinzel)). SIL Open Font License 1.1.
 - **Cormorant Garamond**, de The Cormorant Project Authors ([CatharsisFonts/Cormorant](https://github.com/CatharsisFonts/Cormorant)). SIL Open Font License 1.1.
-- **Inter**, de The Inter Project Authors ([rsms/inter](https://github.com/rsms/inter)), versión 4.1. SIL Open Font License 1.1.
+- **Atkinson Hyperlegible Next**, de The Atkinson Hyperlegible Next Project Authors ([googlefonts/atkinson-hyperlegible-next](https://github.com/googlefonts/atkinson-hyperlegible-next)), instancias fijas de peso 400 y 600 sacadas de la fuente variable de Google Fonts. SIL Open Font License 1.1.
 
 ## Iconos
 
