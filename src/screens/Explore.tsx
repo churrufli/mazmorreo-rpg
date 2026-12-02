@@ -14,7 +14,7 @@ import { SvgFaceImage } from '../ui/FaceImage';
 import { Escena } from '../ui/Escena';
 import { firstFoe, sceneById, sceneSpent } from '../engine/escenas';
 import { dying, medic } from '../engine/muerte';
-import { neighbors, townRest, rereadAt, sceneOn, sceneFight, wonCell, itemOutside, FLOOR_PROPS, OVER_PROPS, bossEncounter, contentById, npcSpots, pendingAllies, zoneProgress, objective, Hex, KEY_ITEM, atTownRest, blockedCells, bridgedWater, keyCell, cellMap, dropKey, hkey, passable, disarmBonus, plan, previousZone, visibleCells, zoneArt, zoneById } from '../engine/dungeon';
+import { neighbors, townRest, rereadAt, sceneOn, sceneFight, wonCell, itemOutside, FLOOR_PROPS, OVER_PROPS, bossEncounter, contentById, npcSpots, pendingAllies, zoneProgress, objective, objectiveHints, Hex, KEY_ITEM, atTownRest, blockedCells, bridgedWater, keyCell, cellMap, dropKey, hkey, passable, disarmBonus, plan, previousZone, visibleCells, zoneArt, zoneById } from '../engine/dungeon';
 import { ADVS, TOWNS, advOf } from '../engine/aventuras';
 import { CLASSES, ITEMS, SKILLS } from '../data/srd';
 import { STUDY_DC, sneakDc, studyWho, talked } from '../engine/sorpresa';
@@ -680,6 +680,7 @@ export function Explore() {
       <View style={[st.top, { paddingTop: ins.top + 6 }]}>
         {(() => {
           const p = zoneProgress(g);
+          const hints = objectiveHints(g);
           const r = zoneById(g.zone).rooms[rooms.get(hkey(g.pos)) ?? -1];
           return (<>
             <View style={st.topRow}>
@@ -712,10 +713,13 @@ export function Explore() {
                 <Icon path={mdiInformationOutline} size={14} color={C.textDim} />
               </Pressable>
             </View>
-            <Pressable onPress={() => setGoalOpen(o => !o)} accessibilityRole="button" accessibilityLabel={`Objetivo: ${objective(g)}`} style={st.goalBar}>
+            <Pressable onPress={() => setGoalOpen(o => !o)} accessibilityRole="button" accessibilityLabel={`Objetivo: ${objective(g)}`} style={[st.goalBar, goalOpen && { alignItems: 'flex-start' }]}>
               <Icon path={mdiBullseyeArrow} size={16} color="#f1c97a" />
-              <Text style={st.goal} numberOfLines={goalOpen ? undefined : 1}>{objective(g)}</Text>
-              <Icon path={goalOpen ? mdiChevronUp : mdiChevronDown} size={16} color={C.textDim} />
+              <View style={{ flex: 1 }}>
+                <Text style={st.goal} numberOfLines={goalOpen ? undefined : 1}>{objective(g)}</Text>
+                {goalOpen ? hints.map((t, i) => <Text key={i} style={st.goalHint}>{t}</Text>) : null}
+              </View>
+              {hints.length ? <Icon path={goalOpen ? mdiChevronUp : mdiChevronDown} size={16} color={C.textDim} /> : null}
             </Pressable>
           </>);
         })()}
@@ -924,7 +928,8 @@ const st = StyleSheet.create({
   zone: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 16, flexShrink: 1 },
   prog: { flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 1 },
   progTxt: { fontFamily: F.rules, color: C.textDim, fontSize: 12, flexShrink: 1 },
-  goal: { fontFamily: F.rules, color: C.text, fontSize: 13, flex: 1 },
+  goal: { fontFamily: F.rules, color: C.text, fontSize: 13 },
+  goalHint: { fontFamily: F.rules, color: C.textDim, fontSize: 13, marginTop: 4 },
   room: { fontFamily: F.italic, color: C.text, fontSize: 14 },
   logBtn: { marginLeft: 6, width: 32, height: 32, borderRadius: 6, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(224,181,110,0.22)', backgroundColor: 'rgba(9,7,5,0.72)' },
   stack: { position: 'absolute', left: 12, right: 12, alignItems: 'center', gap: 6 },

@@ -1284,6 +1284,14 @@ export function objective(g: Game): string {
   return next ? `Seguid hacia ${zoneById(next).name}` : 'Seguid adelante';
 }
 
+/** Pistas al desplegar el objetivo: qué abre la salida (sin decir dónde está) y lo pendiente visto en esta zona. */
+export function objectiveHints(g: Game): string[] {
+  const key = zoneProgress(g).key === 'missing' ? [KEY_TEXT[KEY_ITEM(g.zone)].missing] : [];
+  const notes = (((zoneById(g.zone) as any).pending ?? []) as { from: string; until: string; text: string }[])
+    .filter(p => reached(g, p.from) && !reached(g, p.until)).map(p => p.text);
+  return [...key, ...notes];
+}
+
 /** «La última vez…» al cargar una partida en la mazmorra: dónde estáis, qué buscáis y cómo va el grupo. */
 export function lastTime(g: Game): Ev | undefined {
   if (g.place === 'town' || !g.visited.length) return undefined;

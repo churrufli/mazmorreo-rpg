@@ -132,3 +132,18 @@ describe('Maestría de armas', () => {
     expect(actionsFor(g, cb).filter(a => a.id.startsWith('atk:')).every(a => !/Debilitar|Hostigar|Derribar|Empujar/.test(a.detail ?? ''))).toBe(true);
   });
 });
+
+describe('rayo de escarcha', () => {
+  it('si acierta, el enemigo queda ralentizado; si falla, no', () => {
+    let hits = 0, misses = 0;
+    for (let seed = 1; seed < 40 && (!hits || !misses); seed++) {
+      const { g, cb, hero, foe } = setup(seed, 'wizard');
+      turnOf(cb, hero);
+      const ray = actionsFor(g, cb).find(a => a.id === 'ray_frost')!;
+      perform(g, cb, ray, foe.key);
+      if (foe.hp < 500) { hits++; expect(foe.slowed).toBe(true); } else { misses++; expect(foe.slowed).toBeFalsy(); }
+    }
+    expect(hits).toBeGreaterThan(0);
+    expect(misses).toBeGreaterThan(0);
+  });
+});

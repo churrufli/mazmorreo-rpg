@@ -2093,7 +2093,13 @@ export function perform(g: Game, cb: Combat, a: Action, targetKey?: string) {
       attack(g, cb, u, t!, { name: 'Arma espiritual', toHit: spellAttack(c), dice: '1d8', bonus: wis, type: 'fuerza', ranged: true, spell: true });
       break;
     case 'fire_bolt': attack(g, cb, u, t!, { name: 'Descarga de fuego', toHit: spellAttack(c), dice: c.level >= 5 ? '2d10' : '1d10', bonus: 0, type: 'fuego', ranged: true, spell: true }); break;
-    case 'ray_frost': attack(g, cb, u, t!, { name: 'Rayo de escarcha', toHit: spellAttack(c), dice: c.level >= 5 ? '2d8' : '1d8', bonus: 0, type: 'frío', ranged: true, spell: true }); break;
+    case 'ray_frost':
+      // SRD: el blanco golpeado pierde velocidad hasta tu siguiente turno; aquí, Ralentizado (no cambia de fila).
+      if (attack(g, cb, u, t!, { name: 'Rayo de escarcha', toHit: spellAttack(c), dice: c.level >= 5 ? '2d8' : '1d8', bonus: 0, type: 'frío', ranged: true, spell: true }) && alive(t!) && !isBoss(t!)) {
+        t!.slowed = true;
+        say(cb, `${t!.name} queda ralentizado por la escarcha: no podrá cambiar de fila en su próximo turno.`, 'info');
+      }
+      break;
     case 'eldritch': {
       // Descarga sobrenatural: un rayo (dos desde nivel 5); Descarga agónica suma el Carisma desde nivel 2.
       const bonus = c.level >= 2 ? abilMod(c, 'cha') : 0;
