@@ -4,7 +4,9 @@ import { Animated, Easing, Image, Pressable, ScrollView, StyleSheet, Text, useWi
 import Svg, { Circle, Line, Polygon, Text as SvgText } from 'react-native-svg';
 import { IMG, ImgKey } from '../assets';
 import { C, F } from '../theme';
-import { Bg, Btn, Panel } from './kit';
+import { Bar, Bg, Btn, Icon, Panel } from './kit';
+import { mdiBullseyeArrow } from '@mdi/js';
+import type { Char } from '../engine/rules';
 import { FaceImage } from './FaceImage';
 import { FACE } from '../data/caras';
 import type { DialogueLine, ShownRoll } from '../engine/dungeon';
@@ -215,8 +217,10 @@ function RollBadge({ r }: { r: ShownRoll }) {
   );
 }
 
-export function Dialogue({ lines, hero, onDone, met, onMeet }: {
+export function Dialogue({ lines, hero, onDone, met, onMeet, bottom }: {
   lines: DialogueLine[]; hero: { name: string; img: ImgKey }; onDone: () => void;
+  /** Alto que se deja libre abajo (las fichas del grupo en la exploración): la narración no las tapa. */
+  bottom?: number;
   /** Quién ya ha hablado antes: la primera intervención de cada aliado, PNJ o jefe sale a pantalla completa. */
   met?: string[]; onMeet?: (id: string) => void;
 }) {
@@ -261,7 +265,7 @@ export function Dialogue({ lines, hero, onDone, met, onMeet }: {
     );
   }
   return (
-    <Pressable style={st.dlgWrap} onPress={tap} accessibilityLabel="Continuar diálogo">
+    <Pressable style={[st.dlgWrap, bottom ? { paddingBottom: bottom + 8 } : null]} onPress={tap} accessibilityLabel="Continuar diálogo">
       <FadeIn from={40} style={esc.on ? { alignSelf: 'center', width: esc.col } : { alignSelf: 'stretch' }}>
       <Panel style={st.dlg}>
         <View style={{ flexDirection: 'row' }}>
@@ -390,6 +394,53 @@ export function Message({ title, lines, table, intro, img, img2, items, portrait
   if (bg) return <View style={StyleSheet.absoluteFill}><Bg src={IMG[bg]} dim={low ? 0.15 : 0.3} wash>{shown ? <View style={[st.center0, low && { justifyContent: 'flex-end', paddingBottom: 40 }]}>{panel}</View> : wait}</Bg></View>;
   if (!shown) return wait;
   return <View style={st.center}>{panel}</View>;
+}
+
+/**
+ * «La última vez…» al cargar (el autor 2026-12-01): no un cuadro de texto, sino un resumen para retomar la historia.
+ * Dónde estáis sobre el fondo del lugar, el grupo con su retrato y su vida, el objetivo resaltado y lo último del diario.
+ */
+export function Recap({ recap, party, bg, onDone }: { recap: { adv: string; place: string; room?: string; goal: string; last?: string }; party: Char[]; bg?: ImgKey; onDone?: () => void }) {
+  const esc = useEscritorio();
+  const body = (
+    <View style={[st.recap, esc.on && { alignSelf: 'center', width: Math.min(480, esc.col * 0.9) }]}>
+      <FadeIn from={0} duration={600} style={{ alignItems: 'center', marginBottom: 'auto', paddingTop: 70 }}>
+        <Text style={st.recapKicker}>La última vez…</Text>
+        <Text style={st.recapPlace}>{recap.place}</Text>
+        <Text style={st.recapSub}>{recap.room ? `${recap.room} · ` : ''}{recap.adv}</Text>
+      </FadeIn>
+      <FadeIn delay={250} from={16}>
+        <Text style={st.recapLabel}>EL GRUPO</Text>
+        <View style={st.recapParty}>
+          {party.map(c => (
+            <View key={c.id} style={st.recapMember}>
+              <Portrait img={c.img} size={38} />
+              <View style={{ flex: 1, marginLeft: 8 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                  <Text style={st.recapName} numberOfLines={1}>{c.name.split(' ')[0]}</Text>
+                  <Text style={st.recapHp}>{c.dead ? 'Muerto' : c.hp <= 0 ? 'Caído' : <>{c.hp}<Text style={{ color: '#8d857a' }}>/{c.maxHp}</Text></>}</Text>
+                </View>
+                <Bar value={c.dead ? 0 : c.hp} max={c.maxHp} />
+              </View>
+            </View>
+          ))}
+        </View>
+        <View style={st.recapGoal}>
+          <Icon path={mdiBullseyeArrow} size={20} color="#f1c97a" />
+          <View style={{ flex: 1, marginLeft: 10 }}>
+            <Text style={[st.recapLabel, { color: '#f1c97a', marginBottom: 2 }]}>OBJETIVO</Text>
+            <Text style={st.recapGoalTxt}>{recap.goal}.</Text>
+          </View>
+        </View>
+        {recap.last ? <>
+          <Text style={st.recapLabel}>DEL DIARIO</Text>
+          <Text style={st.recapLast}>{recap.last}</Text>
+        </> : null}
+        <Btn primary label="Continuar" onPress={onDone} />
+      </FadeIn>
+    </View>
+  );
+  return <View style={StyleSheet.absoluteFill}>{bg ? <Bg src={IMG[bg]} dim={0.45} wash full>{body}</Bg> : body}</View>;
 }
 
 /** Aparece creciendo con un rebote corto (objetos ganados, recompensas). */
@@ -522,24 +573,37 @@ export function D20({ roll }: { roll?: Roll }) {
 }
 
 const st = StyleSheet.create({
+  recap: { flex: 1, paddingHorizontal: 20, paddingBottom: 26, justifyContent: 'flex-end' },
+  recapKicker: { fontFamily: F.italic, color: '#e8dcc8', fontSize: 20, textShadowColor: '#000', textShadowRadius: 6 },
+  recapPlace: { fontFamily: F.titleBold, color: '#f1c97a', fontSize: 26, textAlign: 'center', textShadowColor: '#000', textShadowRadius: 8 },
+  recapSub: { fontFamily: F.rules, color: '#c9bca6', fontSize: 13, textAlign: 'center', textShadowColor: '#000', textShadowRadius: 4 },
+  recapLabel: { fontFamily: F.rulesBold, color: '#b8894a', fontSize: 11, letterSpacing: 1, marginBottom: 6 },
+  recapParty: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 14 },
+  recapMember: { flexDirection: 'row', alignItems: 'center', flexBasis: '45%', flexGrow: 1 },
+  recapName: { fontFamily: F.title, color: C.text, fontSize: 13, flexShrink: 1 },
+  recapHp: { fontFamily: F.rulesBold, color: C.text, fontSize: 13 },
+  recapGoal: { flexDirection: 'row', alignItems: 'flex-start', padding: 12, marginBottom: 14, borderRadius: 8, borderWidth: 1, borderColor: 'rgba(241,201,122,0.35)', backgroundColor: 'rgba(70,52,20,0.55)' },
+  recapGoalTxt: { fontFamily: F.rules, color: C.text, fontSize: 15, lineHeight: 20 },
+  recapLast: { fontFamily: F.italic, color: '#e8dcc8', fontSize: 17, lineHeight: 23, paddingLeft: 12, marginBottom: 14, marginLeft: 4, borderLeftWidth: 1, borderColor: 'rgba(224,181,110,0.35)' },
   // El texto aún sin escribir ocupa su sitio (transparente): la caja no crece ni corta la última línea.
   unwritten: { color: 'transparent', textShadowColor: 'transparent' },
-  dlgWrap: { ...StyleSheet.absoluteFillObject, justifyContent: 'flex-end', padding: 12, paddingBottom: 28, backgroundColor: 'rgba(0,0,0,0.35)' },
-  dlg: { minHeight: 140 },
+  dlgWrap: { ...StyleSheet.absoluteFillObject, justifyContent: 'flex-end', padding: 12, paddingBottom: 28, backgroundColor: 'rgba(0,0,0,0.25)' },
+  // Narración (el autor 2026-12-01): marco fino, márgenes generosos y el aviso para seguir discreto.
+  dlg: { minHeight: 120, paddingHorizontal: 20, paddingTop: 18, paddingBottom: 12 },
   speaker: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 16, marginBottom: 2 },
-  dlgText: { fontFamily: F.text, color: C.text, fontSize: 19, lineHeight: 25 },
-  hint: { fontFamily: F.italic, color: C.textDim, fontSize: 13, textAlign: 'right', marginTop: 8 },
-  center: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.55)', overflow: 'hidden' },
+  dlgText: { fontFamily: F.text, color: C.text, fontSize: 19, lineHeight: 26 },
+  hint: { fontFamily: F.italic, color: '#8d857a', fontSize: 13, textAlign: 'right', marginTop: 8 },
+  center: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(4,3,2,0.72)', overflow: 'hidden' },
   center0: { flex: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  msgPanel: { borderColor: C.gold, borderWidth: 1.5, paddingTop: 16 },
+  msgPanel: { paddingTop: 18, paddingHorizontal: 18 },
   msgImgBox: { alignSelf: 'center', width: 110, height: 110, marginTop: -4 },
   msgImg: { width: 110, height: 110 },
   medal: { alignSelf: 'center', width: MEDAL + 16, height: MEDAL + 16, borderRadius: (MEDAL + 16) / 2, marginTop: -4, marginBottom: 8, padding: 5,
     backgroundColor: '#2a2119', borderWidth: 3, borderColor: C.gold, shadowColor: '#b5483a', shadowOpacity: 0.85, shadowRadius: 16, shadowOffset: { width: 0, height: 0 }, elevation: 10 },
   medalIn: { width: MEDAL, height: MEDAL, borderRadius: MEDAL / 2, overflow: 'hidden', borderWidth: 2, borderColor: '#b5483a', backgroundColor: '#000' },
   rivet: { position: 'absolute', width: 12, height: 12, borderRadius: 6, backgroundColor: '#4a4038', borderWidth: 2, borderColor: C.gold },
-  msgTitle: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 22, textAlign: 'center', letterSpacing: 1 },
-  rule: { height: 1, backgroundColor: C.gold, opacity: 0.6, marginHorizontal: 40, marginTop: 6, marginBottom: 10 },
+  msgTitle: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 20, textAlign: 'center', letterSpacing: 0.5 },
+  rule: { height: 1, backgroundColor: C.gold, opacity: 0.3, marginHorizontal: 60, marginTop: 8, marginBottom: 12 },
   rollRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 8, backgroundColor: '#0006', borderRadius: 6, padding: 6 },
   rollTxt: { fontFamily: F.text, color: C.text, fontSize: 16 },
   rollRes: { fontFamily: F.textBold, fontSize: 16 },

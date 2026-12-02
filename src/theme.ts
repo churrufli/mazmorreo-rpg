@@ -74,3 +74,28 @@ export const BTN_TONE: Record<string, { top: string; bottom: string; edge: strin
   oro: { top: '#6a4f1e', bottom: '#3a2a0e', edge: '#c9a25a' },
   gris: { top: '#1f1e1c', bottom: '#141312', edge: '#3a3733' },
 };
+
+/** Oscurece un color «#rrggbb» mezclándolo con negro (k = 0 lo deja igual; k = 1, negro). */
+const shade = (hex: string, k: number) => `#${[1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - k)).toString(16).padStart(2, '0')).join('')}`;
+
+/**
+ * Lenguaje general de la interfaz (variante B, elegida por el autor el 2026-12-01): esquinas cortadas pequeñas,
+ * filo fino de 1 px, cuero oscuro discreto y Cinzel sin mayúsculas forzadas. Tres pesos de botón:
+ * principal (oro), secundario (filo dorado apagado) y menor (casi sin filo). El oro intenso, solo para lo principal.
+ */
+export const FRAME = {
+  cut: { btn: 9, small: 7, panel: 10 },
+  tier: {
+    primary: { top: '#5c4419', bottom: '#2a1e0a', edge: '#d9ad5c', ink: '#fbe6b4', tex: 0.4 },
+    secondary: { top: '#2a2016', bottom: '#100c08', edge: '#a88550', ink: '#f1c97a', tex: 0.5 },
+    tertiary: { top: '#1a140e', bottom: '#0d0a07', edge: '#5f4b31', ink: '#dccfb6', tex: 0.45 },
+    danger: { top: '#3a3c2a', bottom: '#1a1b11', edge: '#8f936b', ink: '#e4e6c6', tex: 0.5 },
+    dim: { top: '#1f1e1c', bottom: '#121110', edge: '#3a3733', ink: '#a29c90', tex: 0.3 },
+  },
+  /** Paneles y ventanas: el mismo filo fino, sin marcos dobles. */
+  panel: { edge: 'rgba(224,181,110,0.38)', shadow: '#0a0603' },
+};
+export type FrameTier = keyof typeof FRAME.tier;
+
+/** Botón con color propio (lugares del pueblo, familias…): fondo oscuro de su color y filo de su color. */
+export const tintTone = (tint: string) => ({ top: shade(tint, 0.62), bottom: shade(tint, 0.84), edge: tint, ink: P_CLARO[tint] ?? C.goldHi, tex: 0.45 });

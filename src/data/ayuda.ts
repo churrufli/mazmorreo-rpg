@@ -102,6 +102,11 @@ export const AYUDA_COMBATE: { title: string; text: string }[] = [
 
 export const NOVEDADES: { version: string; items: string[] }[] = [
   { version: 'v0.149', items: [
+    'Interfaz renovada fuera del combate: botones y paneles con esquina cortada y filo fino, el oro reservado para la acción principal y los textos de los botones sin mayúsculas forzadas.',
+    'Pantalla principal: «Continuar aventura» abre la última partida y enseña con quién, dónde y cuándo jugasteis; «Partidas», «Ajustes» y «Participa» van en una fila pequeña.',
+    'Confirmaciones más claras: «Seguir jugando» arriba y destacado; salir, debajo y en segundo plano.',
+    'Al cargar, «La última vez…» es un resumen: dónde estáis, el grupo con su vida, el objetivo y lo último del diario.',
+    'Exploración más despejada: cabecera compacta con el objetivo en una franja (tócala para leerlo entero) y, abajo, fichas pequeñas del grupo con vida, CA y conjuros en vez de las cartas. Tocad una para ver la carta y la ficha; en combate siguen las cartas.',
     'Cada golpe en su orden: primero el dado, luego el impacto y el daño, y solo después el empujón o el estado que deja (derribado, debilitado…).',
     'Combate más táctico: +2 al flanquear con un aliado delante y +2 al disparar desde la cornisa; nueva acción Proteger; ataque de oportunidad siempre que os alejáis de quien tenéis al lado; Correr desde la retaguardia al flanco; Acción astuta del pícaro; en la cornisa caben dos. Al pulsar MOVER se ve qué cuesta y qué supone cada zona.',
     'Enemigos más listos: goblins y manadas rodean al grupo si no tienen hueco, los tiradores suben a la cornisa y los oportunistas van a por quien se queda solo en un flanco.',
@@ -159,7 +164,7 @@ export const NOVEDADES: { version: string; items: string[] }[] = [
     'Por zonas ya conocidas el grupo anda algo más despacio, el mapa se acerca un poco más y la carta ampliada aprovecha mejor la pantalla.',
     'Los textos de algunas salas ya no anuncian los cofres ni los enemigos que hay dentro.',
     'Combates con más vida: la magia, las curaciones y los críticos tienen animación propia según el tipo (fuego, escarcha, rayo, necrótico, veneno…), y al empezar el grupo desenvaina y cada criatura suena a lo suyo: gruñidos, chillidos de espectro, mordiscos o rugidos de gigante.',
-    'Copias de seguridad: en Cargar partida, el botón de compartir de cada archivo guarda una copia fuera del juego (en Android, con Compartir; en la web, como archivo). «Restaurar una copia» la recupera en un archivo vacío.',
+    'Copias de seguridad: en Partidas (pantalla principal), el botón de compartir de cada archivo guarda una copia fuera del juego (en Android, con Compartir; en la web, como archivo). «Restaurar una copia» la recupera en un archivo vacío.',
     'Al comprar o repartir equipo se compara con lo que ya lleva: cómo cambia la CA, o el ataque y el daño medio frente al arma que usa ahora.',
     'Al tocar una carta en combate, cada estado dice cuánto le dura o cómo se le pasa: turnos que le quedan ardiendo, la CD para soltarse, quién mantiene la concentración…',
     'El diario muestra los personajes conocidos de cada aventura y, en Hondaroca, los preparativos que ya tenéis contra Maese Orvane.',

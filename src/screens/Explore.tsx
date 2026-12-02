@@ -1,6 +1,6 @@
 import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Modal, PanResponder, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { mdiCogOutline, mdiInformationOutline, mdiSwordCross, mdiHomeVariant, mdiKeyVariant, mdiScriptTextOutline } from '@mdi/js';
+import { Animated, Easing, Image, Modal, PanResponder, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { mdiBullseyeArrow, mdiChevronDown, mdiChevronUp, mdiCogOutline, mdiInformationOutline, mdiSwordCross, mdiHomeVariant, mdiKeyVariant, mdiScriptTextOutline } from '@mdi/js';
 import { LogModal } from '../ui/LogModal';
 import { Settings } from '../ui/Settings';
 import Svg, { Circle, ClipPath, Defs, G, Image as SvgImage, Mask, Path, Pattern, Polygon, RadialGradient, Rect, Stop } from 'react-native-svg';
@@ -19,9 +19,9 @@ import { ADVS, TOWNS, advOf } from '../engine/aventuras';
 import { CLASSES, ITEMS, SKILLS } from '../data/srd';
 import { STUDY_DC, sneakDc, studyWho, talked } from '../engine/sorpresa';
 import { MONSTERS } from '../data/srd';
-import { Card, CardInfo, CardModal, charInfo } from '../ui/Card';
-import { Dialogue, FadeIn, HOLD_MS, Message, Portrait } from '../ui/Overlays';
-import { Btn, Icon, Panel } from '../ui/kit';
+import { CardInfo, CardModal, Slots, charInfo } from '../ui/Card';
+import { Dialogue, FadeIn, HOLD_MS, Message, Portrait, Recap } from '../ui/Overlays';
+import { Bar, Btn, Icon, Panel } from '../ui/kit';
 import { fxFull, useFxMode } from '../ui/movimiento';
 import { AmbienteAgua, AmbienteAire, AmbienteSuelo, Vineta, useAmbientActive } from '../ui/ambiente';
 import { ElementoMapa } from '../ui/ElementoMapa';
@@ -202,10 +202,36 @@ const Ground = memo(function Ground({ zone, box, art, vis, pass, blocked, rooms,
   );
 }, (a, b) => a.visKey === b.visKey && a.box === b.box);
 
-/** Carta del grupo abajo: solo se redibuja si cambia lo que enseña (no en cada paso). */
-const PartyCard = memo(function PartyCard({ info, id, width, dead, onOpen }: { info: CardInfo; id: string; width: number; dead: boolean; onOpen: (id: string) => void }) {
-  return <Card info={info} width={width} dim={dead} onPress={() => onOpen(id)} onLongPress={() => onOpen(id)} />;
-}, (a, b) => a.width === b.width && a.dead === b.dead && JSON.stringify(a.info) === JSON.stringify(b.info));
+/**
+ * Ficha compacta del grupo durante la exploración (el autor 2026-12-01): retrato, nombre, vida, CA y conjuros.
+ * El escenario manda; tocarla abre la carta y la ficha. En combate siguen las cartas completas.
+ * Solo se redibuja si cambia lo que enseña (no en cada paso).
+ */
+const PartyRow = memo(function PartyRow({ info, id, dead, onOpen }: { info: CardInfo; id: string; dead: boolean; onOpen: (id: string) => void }) {
+  const down = !dead && info.hp <= 0;
+  return (
+    <Pressable onPress={() => onOpen(id)} onLongPress={() => onOpen(id)} accessibilityRole="button" accessibilityLabel={`${info.name}: ${dead ? 'muerto' : down ? 'caído' : `${info.hp} de ${info.maxHp} PG`}, CA ${info.ac}. Toca para ver su carta.`}
+      style={({ pressed }) => [st.member, dead && { opacity: 0.5 }, pressed && { transform: [{ scale: 0.98 }] }]}>
+      <Portrait img={info.img} size={36} />
+      <View style={{ flex: 1, marginLeft: 8, minWidth: 0 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <Text style={st.memberName} numberOfLines={1}>{info.name.split(' ')[0]}</Text>
+          <View style={{ flex: 1 }} />
+          {info.slots ? <Slots s={info.slots} size={15} /> : null}
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 3 }}>
+          <View style={{ flex: 1, marginRight: 6 }}><Bar value={dead ? 0 : Math.max(0, info.hp)} max={info.maxHp} height={4} /></View>
+          {dead || down ? <Text style={[st.memberHp, { color: '#e0866f' }]}>{dead ? 'Muerto' : 'Caído'}</Text>
+            : <Text style={st.memberHp}>{info.hp}<Text style={st.memberMax}>/{info.maxHp}</Text></Text>}
+          <View style={st.memberAc}>
+            <Image source={IMG.icono_defensa} style={{ width: 14, height: 14 }} />
+            <Text style={st.memberHp}>{info.ac}</Text>
+          </View>
+        </View>
+      </View>
+    </Pressable>
+  );
+}, (a, b) => a.dead === b.dead && JSON.stringify(a.info) === JSON.stringify(b.info));
 
 export function Explore() {
   const { game, queue, walking, walkTo, walkStep, next, rest, trapChoice, approach, edit, zoom, setZoom, goTown, drop, pickUp, sceneChoose, sceneLeave, swapOut, reread, devPass, stabilize, leaveAsk, leave } = useStore();
@@ -227,6 +253,7 @@ export function Explore() {
   const [view, setView] = useState({ w: win.width, h: win.height });
   const [sheet, setSheet] = useState<string>();
   const [showLog, setShowLog] = useState(false);
+  const [goalOpen, setGoalOpen] = useState(false);
   const [showOpts, setShowOpts] = useState(false);
   const [restDice, setRestDice] = useState<Record<string, number>>({});
   const [showInfo, setShowInfo] = useState(false);
@@ -421,7 +448,9 @@ export function Explore() {
   }, [head]); // eslint-disable-line react-hooks/exhaustive-deps
   const hero = g.party.find(c => c.isHero)!;
   const sheetChar = g.party.find(c => c.id === sheet);
-  const cardW = Math.min(86, (win.width - 24) / Math.max(4, g.party.length) - 6);
+  // Fichas del grupo: una por fila con uno o dos personajes; en dos columnas con tres o cuatro.
+  const twoCols = g.party.length > 2;
+  const partyH = Math.ceil(g.party.length / (twoCols ? 2 : 1)) * 50 + 14;
   const here = g.drops?.[dropKey(g)] ?? [];
   const restImg: ImgKey = ADVS[advOf(g.zone)].restImg;
   const townName = TOWNS[ADVS[advOf(g.zone)].town].name;
@@ -646,47 +675,57 @@ export function Explore() {
         <View pointerEvents="none" style={StyleSheet.absoluteFill}><Vineta zone={g.zone} w={view.w} h={view.h} mode={fx} /></View>
       </View>
 
+      {/* Cabecera compacta (el autor 2026-12-01): zona y botones en una línea; sala, nivel y progreso debajo;
+          el objetivo en su franja, que se despliega entera al tocarla. */}
       <View style={[st.top, { paddingTop: ins.top + 6 }]}>
-        {/* El nombre de la zona en su propia línea, entero. */}
-        <Text style={st.zone}>{zoneById(g.zone).name}</Text>
-        <View style={st.topRow}>
-          {(() => {
-            const p = zoneProgress(g);
-            return (
-              <Pressable onPress={() => setShowInfo(true)} accessibilityRole="button" accessibilityLabel="Información del mapa" style={st.prog} hitSlop={10}>
-                <Icon path={mdiInformationOutline} size={18} />
-                <Text style={st.progTxt}>{levelName(g.zone)} · Salas {p.seen}/{p.total}</Text>
-                {p.key !== 'none' ? <Icon path={mdiKeyVariant} size={15} color={p.key === 'got' ? C.goldHi : '#6b6256'} /> : null}
+        {(() => {
+          const p = zoneProgress(g);
+          const r = zoneById(g.zone).rooms[rooms.get(hkey(g.pos)) ?? -1];
+          return (<>
+            <View style={st.topRow}>
+              <Text style={st.zone} numberOfLines={1}>{zoneById(g.zone).name}</Text>
+              <View style={{ flex: 1 }} />
+              <View style={st.chip}>
+                <Image source={IMG.icono_oro} style={{ width: 15, height: 15 }} />
+                <Text style={st.gold}>{g.gold} po</Text>
+              </View>
+              <Pressable onPress={() => setShowLog(true)} accessibilityRole="button" accessibilityLabel="Registro de la partida" style={st.logBtn} hitSlop={8}>
+                <Icon path={mdiScriptTextOutline} size={20} />
               </Pressable>
-            );
-          })()}
-          <View style={{ flex: 1 }} />
-          <Text style={st.gold}>{g.gold} po</Text>
-          {/* En la web, los ajustes van en el menú único de arriba. */}
-          {Platform.OS === 'web' ? null : (
-            <Pressable onPress={() => setShowOpts(true)} accessibilityRole="button" accessibilityLabel="Ajustes" style={st.logBtn} hitSlop={10}>
-              <Icon path={mdiCogOutline} size={24} />
+              {/* En la web, los ajustes van en el menú único de arriba. */}
+              {Platform.OS === 'web' ? null : (
+                <Pressable onPress={() => setShowOpts(true)} accessibilityRole="button" accessibilityLabel="Ajustes" style={st.logBtn} hitSlop={8}>
+                  <Icon path={mdiCogOutline} size={20} />
+                </Pressable>
+              )}
+            </View>
+            <View style={[st.topRow, { marginTop: 1 }]}>
+              {/* Tocar el nombre de la sala vuelve a enseñar su descripción (el autor 2026-11-06). */}
+              {r ? (
+                <Pressable onPress={() => r.description && setRoomTip(t => ({ n: (t?.n ?? 0) + 1, text: r.description }))} accessibilityRole="button" accessibilityLabel={`Sala: ${r.name}. Toca para leer su descripción.`} hitSlop={6} style={{ flexShrink: 1 }}>
+                  <Text style={st.room} numberOfLines={1}>{r.name}</Text>
+                </Pressable>
+              ) : null}
+              <Pressable onPress={() => setShowInfo(true)} accessibilityRole="button" accessibilityLabel="Información del mapa" style={st.prog} hitSlop={8}>
+                <Text style={st.progTxt} numberOfLines={1}>{r ? ' · ' : ''}{levelName(g.zone).toLowerCase()} · {p.seen}/{p.total} salas</Text>
+                {p.key !== 'none' ? <Icon path={mdiKeyVariant} size={14} color={p.key === 'got' ? C.goldHi : '#6b6256'} /> : null}
+                <Icon path={mdiInformationOutline} size={14} color={C.textDim} />
+              </Pressable>
+            </View>
+            <Pressable onPress={() => setGoalOpen(o => !o)} accessibilityRole="button" accessibilityLabel={`Objetivo: ${objective(g)}`} style={st.goalBar}>
+              <Icon path={mdiBullseyeArrow} size={16} color="#f1c97a" />
+              <Text style={st.goal} numberOfLines={goalOpen ? undefined : 1}>{objective(g)}</Text>
+              <Icon path={goalOpen ? mdiChevronUp : mdiChevronDown} size={16} color={C.textDim} />
             </Pressable>
-          )}
-          <Pressable onPress={() => setShowLog(true)} accessibilityRole="button" accessibilityLabel="Registro de la partida" style={st.logBtn} hitSlop={10}>
-            <Icon path={mdiScriptTextOutline} size={24} />
-          </Pressable>
-        </View>
-        <Text style={st.goal} numberOfLines={1}>Objetivo: {objective(g)}</Text>
-        {/* Sala en la que está el grupo, en su propia línea (el autor 2026-11-06). */}
-        {/* Tocar el nombre vuelve a enseñar la descripción de la sala. */}
-        {(() => { const r = zoneById(g.zone).rooms[rooms.get(hkey(g.pos)) ?? -1]; return r ? (
-          <Pressable onPress={() => r.description && setRoomTip(t => ({ n: (t?.n ?? 0) + 1, text: r.description }))} accessibilityRole="button" accessibilityLabel={`Sala: ${r.name}. Toca para leer su descripción.`} hitSlop={6}>
-            <Text style={st.room} numberOfLines={1}>{r.name}</Text>
-          </Pressable>
-        ) : null; })()}
+          </>);
+        })()}
       </View>
       {/* Avisos y botones apilados encima de las cartas, sin taparse entre sí. */}
-      <View style={[st.stack, { bottom: ins.bottom + cardW * 1.5 + 20 }]} pointerEvents="box-none">
+      <View style={[st.stack, { bottom: ins.bottom + partyH + 10 }]} pointerEvents="box-none">
         {roomTip && !head ? <Toast key={`sala${roomTip.n}`} text={roomTip.text} onEnd={() => setRoomTip(undefined)} />
           : g.note && !head ? <Toast key={`${g.visited.length}:${g.pos}:${g.note}`} text={g.note} onReread={rereadAt(g, hkey(g.pos)).length ? reread : undefined} /> : null}
         {g.visited.length < 5 && !head && !g.note ? (
-          <Text style={st.hint} pointerEvents="none">Toca una casilla para moverte (o la oscuridad para avanzar hacia allí). Pellizca para acercar o alejar el mapa. Mantén pulsada una carta para verla en grande.</Text>
+          <Text style={st.hint} pointerEvents="none">Toca una casilla para moverte (o la oscuridad para avanzar hacia allí). Pellizca para acercar o alejar el mapa. Toca a un personaje para ver su carta y su ficha.</Text>
         ) : null}
         {/* Caídos que se desangran: sus salvaciones y cómo socorrerles (el autor 2026-11-25). */}
         {!head ? g.party.filter(dying).map(c => (
@@ -709,14 +748,14 @@ export function Explore() {
       </View>
       <View style={[st.party, { paddingBottom: ins.bottom + 8 }]}>
         {g.party.map(c => (
-          <View key={c.id} style={{ marginHorizontal: 3 }}>
-            <PartyCard info={charInfo(c)} id={c.id} width={cardW} dead={!!c.dead} onOpen={setSheet} />
+          <View key={c.id} style={{ width: twoCols ? '50%' : '100%', padding: 3 }}>
+            <PartyRow info={charInfo(c)} id={c.id} dead={!!c.dead} onOpen={setSheet} />
             {hits[c.id] ? <HitNum key={hits[c.id].k} n={hits[c.id].n} /> : null}
           </View>
         ))}
       </View>
 
-      {head?.kind === 'dialogue' ? <Dialogue key={`d${queue.length}:${JSON.stringify(head.lines[0])}`} lines={head.lines} hero={{ name: hero.name, img: hero.img }} onDone={next}
+      {head?.kind === 'dialogue' ? <Dialogue key={`d${queue.length}:${JSON.stringify(head.lines[0])}`} lines={head.lines} hero={{ name: hero.name, img: hero.img }} onDone={next} bottom={ins.bottom + partyH}
         met={g.met ?? []} onMeet={id => edit(gg => { if (!gg.met?.includes(id)) gg.met = [...(gg.met ?? []), id]; }, true)} /> : null}
       {head?.kind === 'scene' ? <Escena key={`s${head.id}:${queue.length}`} g={g} id={head.id} onChoose={sceneChoose} onLeave={sceneLeave} /> : null}
       {head?.kind === 'swap' ? (
@@ -725,7 +764,8 @@ export function Explore() {
         </Message>
       ) : null}
       {/* Resultado de una escena: su ilustración de fondo, entera, en vez de una imagen pequeña recortada (el autor 2026-11-06). */}
-      {head?.kind === 'msg' ? (
+      {head?.kind === 'msg' && head.recap ? <Recap key={`rc${queue.length}`} recap={head.recap} party={g.party} bg={head.bg} onDone={next} /> : null}
+      {head?.kind === 'msg' && !head.recap ? (
         <Message key={`m${queue.length}:${head.title}:${head.lines[0]}`} {...head} {...(head.img?.startsWith('escena_') && !head.img2 ? { img: undefined, bg: head.img, low: true } : {})} hold={head.bg ? HOLD_MS : 0} onDone={next}>
           {head.pass && devPasar ? <><Btn primary label="Continuar" onPress={next} /><Btn small label="Superar" sub="Modo desarrollador" onPress={devPass} /></> : undefined}
         </Message>
@@ -794,8 +834,8 @@ export function Explore() {
         <View style={st.leaveBg}>
           <Panel style={st.leavePanel}>
             <Text style={st.leaveTxt}>{`¿Salir de la mazmorra y volver a ${townName}?`}</Text>
-            <Btn img={TOWNS[ADVS[advOf(g.zone)].town].bg.menu} label={`Volver a ${townName}`} onPress={() => leave(true)} />
             <Btn label="Seguir explorando" primary onPress={() => leave(false)} />
+            <Btn small img={TOWNS[ADVS[advOf(g.zone)].town].bg.menu} label={`Volver a ${townName}`} onPress={() => leave(true)} />
           </Panel>
         </View>
       ) : null}
@@ -869,17 +909,24 @@ const st = StyleSheet.create({
   // La caja de información crece con su contenido (con flex: 0 la web la dejaba a la altura del título).
   infoPanel: { flexGrow: 0, flexShrink: 1, flexBasis: 'auto' },
   hitNum: { position: 'absolute', top: '28%', alignSelf: 'center', fontFamily: F.titleBold, fontSize: 30, color: C.damage, textShadowColor: '#000', textShadowRadius: 6 },
-  top: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 14, paddingBottom: 8, backgroundColor: 'rgba(0,0,0,0.7)' },
-  topRow: { flexDirection: 'row', alignItems: 'center', marginTop: 2 },
+  top: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 12, paddingBottom: 8, backgroundColor: 'rgba(8,6,4,0.82)', borderBottomWidth: 1, borderColor: 'rgba(224,181,110,0.12)' },
+  topRow: { flexDirection: 'row', alignItems: 'center' },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 28, paddingHorizontal: 9, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(224,181,110,0.18)', backgroundColor: 'rgba(9,7,5,0.72)' },
+  goalBar: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6, borderWidth: 1, borderColor: 'rgba(241,201,122,0.3)', backgroundColor: 'rgba(70,52,20,0.45)' },
+  member: { flexDirection: 'row', alignItems: 'center', height: 44, paddingHorizontal: 6, borderRadius: 8, borderWidth: 1, borderColor: 'rgba(224,181,110,0.18)', backgroundColor: 'rgba(22,17,12,0.92)' },
+  memberName: { fontFamily: F.titleBold, color: C.text, fontSize: 13, flexShrink: 1 },
+  memberHp: { fontFamily: F.rulesBold, color: C.text, fontSize: 13 },
+  memberMax: { fontFamily: F.rules, color: '#8d857a', fontSize: 12 },
+  memberAc: { flexDirection: 'row', alignItems: 'center', gap: 2, marginLeft: 6 },
   infoRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 },
   infoK: { fontFamily: F.text, color: C.textDim, fontSize: 16 },
   infoV: { fontFamily: F.textBold, color: C.text, fontSize: 16, flexShrink: 1, textAlign: 'right', marginLeft: 12 },
-  zone: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 15 },
-  prog: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 1 },
-  progTxt: { fontFamily: F.text, color: C.textDim, fontSize: 13 },
-  goal: { fontFamily: F.rules, color: C.goldHi, fontSize: 12, marginTop: 1 },
-  room: { fontFamily: F.italic, color: C.text, fontSize: 13, marginTop: 1 },
-  logBtn: { marginLeft: 14 },
+  zone: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 16, flexShrink: 1 },
+  prog: { flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 1 },
+  progTxt: { fontFamily: F.rules, color: C.textDim, fontSize: 12, flexShrink: 1 },
+  goal: { fontFamily: F.rules, color: C.text, fontSize: 13, flex: 1 },
+  room: { fontFamily: F.italic, color: C.text, fontSize: 14 },
+  logBtn: { marginLeft: 6, width: 32, height: 32, borderRadius: 6, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(224,181,110,0.22)', backgroundColor: 'rgba(9,7,5,0.72)' },
   stack: { position: 'absolute', left: 12, right: 12, alignItems: 'center', gap: 6 },
   travel: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', gap: 8 },
   dying: { flexDirection: 'row', alignItems: 'center', gap: 8, width: '100%', maxWidth: 520, padding: 8, borderRadius: 8, borderWidth: 1, borderColor: '#a4382c', backgroundColor: 'rgba(40,10,8,0.92)' },
@@ -889,8 +936,8 @@ const st = StyleSheet.create({
   toastWrap: { alignItems: 'center' },
   toast: { fontFamily: F.italic, color: C.text, fontSize: 16, backgroundColor: 'rgba(20,17,13,0.92)', borderColor: C.border, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 6, textAlign: 'center' },
   hint: { textAlign: 'center', fontFamily: F.italic, color: C.goldHi, fontSize: 15, backgroundColor: 'rgba(0,0,0,0.6)', padding: 6, borderRadius: 6 },
-  gold: { fontFamily: F.textBold, color: C.gold, fontSize: 16 },
-  party: { position: 'absolute', bottom: 0, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', paddingTop: 8, backgroundColor: 'rgba(0,0,0,0.75)' },
+  gold: { fontFamily: F.rulesBold, color: C.text, fontSize: 13 },
+  party: { position: 'absolute', bottom: 0, left: 0, right: 0, flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 9, paddingTop: 6, backgroundColor: 'rgba(8,6,4,0.8)' },
 });
 
 /** Número rojo de daño que sube y se desvanece sobre una carta. */

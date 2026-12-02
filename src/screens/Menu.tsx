@@ -13,7 +13,7 @@ import * as storage from '../storage';
 import { ABIL_NAME, Ability, CLASSES, ClassId, DRACONIC, HERO_CLASSES, SPECIES, SpeciesId } from '../data/srd';
 import { assignRolls, rollAbilities } from '../engine/rules';
 import { zoneById } from '../engine/dungeon';
-import { ADVS, TOWNS } from '../engine/aventuras';
+import { ADVS, TOWNS, advOf } from '../engine/aventuras';
 import { Dialogue, FadeIn, HOLD_MS, MiniDie, useHold } from '../ui/Overlays';
 import { COLABORAR, Settings } from '../ui/Settings';
 import { BUILD } from '../version';
@@ -64,8 +64,12 @@ function Particles({ n: n0 = 24, h }: { n?: number; h?: number }) {
 
 export function Title() {
   const pick = useStore(s => s.pickSlot);
+  const loadSlot = useStore(s => s.loadSlot);
   const ins = useSafeAreaInsets();
-  const any = storage.SLOTS.some(n => storage.load(n));
+  // La última partida guardada: «Continuar aventura» la abre directamente.
+  const last = storage.SLOTS.map(n => ({ n, g: storage.load(n) })).filter(x => x.g).sort((a, b) => (b.g!.savedAt ?? 0) - (a.g!.savedAt ?? 0))[0];
+  const any = !!last;
+  const hero = last?.g?.party.find(c => c.isHero);
   const [opts, setOpts] = useState(false);
   // Tamaño en píxeles: con ancho en porcentaje, Android dibujaba el logo ampliado y cortado.
   const lw = Math.min(useWindowDimensions().width * 0.9, 520);
@@ -82,13 +86,27 @@ export function Title() {
         </Animated.View>
       </View>
       <FadeIn delay={1600} style={{ ...st.bottom, paddingBottom: ins.bottom + 30 }}>
-        {/* Con partidas guardadas, lo primero es seguir jugando. */}
-        {any ? <Btn primary label="Cargar partida" onPress={() => pick('load')} /> : null}
+        {/* Jerarquía (el autor 2026-12-01): seguir jugando primero y destacado, con un resumen de la partida debajo;
+            nueva partida en segundo plano; partidas, ajustes y colaborar, pequeños en una fila. */}
+        {last && hero ? (
+          <>
+            <Btn primary label="Continuar aventura" onPress={() => loadSlot(last.n)} style={{ marginBottom: 4 }} />
+            <View style={st.saveInfo}>
+              <View style={st.saveImg}><Crop img={hero.img} w={36} h={36} zoom={2.6} fy={0.2} /></View>
+              <View style={{ flex: 1 }}>
+                <Text style={st.saveHero} numberOfLines={1}>{hero.name} · {CLASSES[hero.cls].name.toLowerCase()}, nivel {hero.level}</Text>
+                <Text style={st.saveWhere} numberOfLines={2}>{ADVS[advOf(last.g!.zone)].name} · {last.g!.place === 'town' ? TOWNS[last.g!.town ?? 'valdescarcha'].name : zoneById(last.g!.zone).name}{last.g!.savedAt ? ` · ${hace(last.g!.savedAt)}` : ''}</Text>
+              </View>
+            </View>
+          </>
+        ) : null}
         <Btn primary={!any} label="Nueva partida" onPress={() => pick('new')} />
-        {any ? null : <Btn label="Cargar partida" onPress={() => pick('load')} disabled />}
-        <Btn label="Ajustes" onPress={() => setOpts(true)} />
-        {/* Mazmorreo es abierto: lleva a la guía para colaborar en GitHub. */}
-        <Btn small label="Participa en el proyecto" onPress={() => Linking.openURL(COLABORAR)} />
+        <View style={{ flexDirection: 'row' }}>
+          {any ? <Btn small label="Partidas" onPress={() => pick('load')} style={{ flex: 1 }} /> : null}
+          <Btn small label="Ajustes" onPress={() => setOpts(true)} style={{ flex: 1 }} />
+          {/* Mazmorreo es abierto: lleva a la guía para colaborar en GitHub. */}
+          <Btn small label="Participa" onPress={() => Linking.openURL(COLABORAR)} style={{ flex: 1 }} />
+        </View>
         <Text style={st.version}>{BUILD ? `v0.${BUILD}${CAMBIOS ? `+${CAMBIOS}` : ''} · ` : ''}Versión de prueba · Cuatro aventuras</Text>
         {/* Aviso legal breve; el completo está en Ajustes › Créditos (el autor 2026-11-19). */}
         <Text style={st.legal}>Proyecto de fans no oficial, sin relación con Wizards of the Coast. Dungeons & Dragons es marca de Wizards of the Coast LLC.</Text>
@@ -97,6 +115,12 @@ export function Title() {
     </Bg>
   );
 }
+
+/** «hace 5 min», «hace 2 h», «hace 3 días». */
+const hace = (t: number) => {
+  const m = Math.max(0, Math.round((Date.now() - t) / 60000)), h = Math.round(m / 60), d = Math.round(h / 24);
+  return m < 1 ? 'ahora mismo' : m < 60 ? `hace ${m} min` : h < 24 ? `hace ${h} h` : d === 1 ? 'ayer' : `hace ${d} días`;
+};
 
 /** «3 h 12 min» o «25 min». */
 const jugado = (ms: number) => { const m = Math.floor(ms / 60000), h = Math.floor(m / 60); return h ? `${h} h ${m % 60} min` : `${m} min`; };
@@ -466,8 +490,12 @@ export function Intro() {
 const st = StyleSheet.create({
   titleWrap: { alignItems: 'center' },
   skip: { position: 'absolute', left: 12 },
-  bottom: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: 40 },
-  version: { fontFamily: F.italic, color: C.textDim, textAlign: 'center', marginTop: 10, fontSize: 14 },
+  bottom: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: 28 },
+  version: { fontFamily: F.italic, color: C.textDim, textAlign: 'center', marginTop: 10, fontSize: 13 },
+  saveInfo: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10, paddingVertical: 7, marginBottom: 6, backgroundColor: 'rgba(9,7,5,0.66)', borderTopWidth: 1, borderBottomWidth: 1, borderColor: 'rgba(224,181,110,0.16)' },
+  saveImg: { width: 36, height: 36, borderRadius: 18, overflow: 'hidden', borderWidth: 1, borderColor: '#c9a25a' },
+  saveHero: { fontFamily: F.title, color: '#f1c97a', fontSize: 13 },
+  saveWhere: { fontFamily: F.rules, color: '#c9bca6', fontSize: 12, marginTop: 1 },
   legal: { fontFamily: F.italic, color: C.textDim, textAlign: 'center', marginTop: 4, fontSize: 11, paddingHorizontal: 16 },
   trash: { padding: 6, alignSelf: 'flex-start' },
   delPanel: { width: '100%', maxWidth: 560, alignSelf: 'center' },

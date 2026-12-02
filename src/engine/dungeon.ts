@@ -347,7 +347,8 @@ export type Ev =
   /** Antes de un combate por el mapa: acercarse en sigilo, atacar o estudiarlos. */
   | { kind: 'approach'; id: string }
   | { kind: 'dialogue'; lines: DialogueLine[] }
-  | { kind: 'msg'; title: string; lines: string[]; table?: [string, string][]; intro?: string; bg?: ImgKey; img?: ImgKey; img2?: ImgKey; /** Objetos (id de ITEMS, que se pueden tocar para leerlos) o imágenes sueltas. */ items?: string[]; portrait?: ImgKey; rolls?: ShownRoll[]; save?: boolean; pass?: string }
+  | { kind: 'msg'; title: string; lines: string[]; table?: [string, string][]; intro?: string; bg?: ImgKey; img?: ImgKey; img2?: ImgKey; /** Objetos (id de ITEMS, que se pueden tocar para leerlos) o imágenes sueltas. */ items?: string[]; portrait?: ImgKey; rolls?: ShownRoll[]; save?: boolean; pass?: string;
+      /** «La última vez…»: los mismos datos por partes, para enseñarlos como resumen visual. */ recap?: { adv: string; place: string; room?: string; goal: string; last?: string } }
   | { kind: 'rest'; id: string; long: boolean; name: string; text: string }
   | { kind: 'scene'; id: string }
   /** Trampa vista antes de pisarla: se elige quién la desactiva, pasar con cuidado o volver atrás. */
@@ -1284,7 +1285,8 @@ export function lastTime(g: Game): Ev | undefined {
     ...(last ? [`Lo último: ${last}`] : []),
   ];
   const table = g.party.map(c => [c.name, c.dead ? 'Muerto' : c.hp <= 0 ? 'Caído' : `${c.hp}/${c.maxHp} PG`] as [string, string]);
-  return { kind: 'msg', title: 'La última vez…', bg: zoneArt(g.zone).bg, lines, table };
+  const recap = { adv: ADVS[advOf(g.zone)].name, place: z.name, room: room?.name, goal: objective(g), last };
+  return { kind: 'msg', title: 'La última vez…', bg: zoneArt(g.zone).bg, lines, table, recap };
 }
 
 /** Resumen breve al salir de una zona por primera vez. */
