@@ -4,7 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IMG, ImgKey } from '../assets';
 import { C, P, P_CLARO, F } from '../theme';
 import { useStore } from '../store';
-import { Bg, Btn, Panel, T, Tono } from '../ui/kit';
+import { Bg, Btn, Icon, Panel, T, Tono } from '../ui/kit';
+import { mdiCommentQuoteOutline, mdiMapMarkerPath } from '@mdi/js';
 import { ITEMS, MONSTERS } from '../data/srd';
 import { MAX_ITEMS, itemOwnership, keeps, longRest, needsRest, newItem, shortRest } from '../engine/rules';
 import { reopenScenes, sceneSpent } from '../engine/escenas';
@@ -166,7 +167,17 @@ export function Town() {
               sub={`${g.backs?.[town.adv] ? 'Apareces en el punto de descanso' : started ? 'Donde dejasteis la aventura' : 'Empieza la aventura'}${allies.length ? ` · ${going.length ? `Con ${going.map(short).join(', ')}` : 'Solo'}` : ''}`} onPress={go2} />
             {g.news?.length ? (
               <View style={st.escort}>
-                {g.news.map((n, i) => <Text key={i} style={st.itemDesc}>{n}</Text>)}
+                <Text style={[st.h, hc]}>Novedades</Text>
+                {/* Un aviso por tarjeta; los viajes nuevos, destacados aparte de los rumores (el autor 2026-12-02). */}
+                {[...g.news].sort((a, b) => +/^Ya podéis viajar/.test(b) - +/^Ya podéis viajar/.test(a)).map((n, i) => {
+                  const viaje = /^Ya podéis viajar/.test(n);
+                  return (
+                    <View key={i} style={[st.newsRow, viaje && st.newsTrip]}>
+                      <Icon path={viaje ? mdiMapMarkerPath : mdiCommentQuoteOutline} size={18} color={viaje ? C.goldHi : C.gold} />
+                      <Text style={[st.newsTxt, viaje && st.newsTripTxt]}>{n}</Text>
+                    </View>
+                  );
+                })}
                 <Btn small label="Entendido" onPress={() => edit(gg => { gg.news = []; }, true)} />
               </View>
             ) : null}
@@ -626,6 +637,10 @@ const st = StyleSheet.create({
   item: { flexDirection: 'row', alignItems: 'center', paddingVertical: 6, borderBottomWidth: 1, borderColor: '#3a2e22', minHeight: 52 },
   itemName: { fontFamily: F.textBold, color: C.text, fontSize: 16 },
   itemDesc: { fontFamily: F.text, color: C.textDim, fontSize: 13 },
+  newsRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, backgroundColor: 'rgba(0,0,0,0.3)', borderLeftWidth: 2, borderColor: C.border, borderRadius: 4, paddingVertical: 8, paddingHorizontal: 10, marginBottom: 6 },
+  newsTrip: { borderColor: C.gold, backgroundColor: 'rgba(184,137,74,0.14)' },
+  newsTxt: { flex: 1, fontFamily: F.text, color: C.text, fontSize: 17, lineHeight: 22 },
+  newsTripTxt: { fontFamily: F.textBold, color: C.goldHi },
   price: { fontFamily: F.textBold, color: C.gold, fontSize: 15, marginLeft: 6 },
   confirm: { paddingVertical: 8, borderBottomWidth: 1, borderColor: '#3a2e22', gap: 6 },
 });

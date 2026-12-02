@@ -103,6 +103,7 @@ export const AYUDA_COMBATE: { title: string; text: string }[] = [
 export const NOVEDADES: { version: string; items: string[] }[] = [
   { version: 'v0.149', items: [
     'Cuando una decisión dice «Ya lo puedes ver en el mapa», lo descubierto parpadea en amarillo, pero lo que hay alrededor sigue bajo la niebla hasta que lleguéis.',
+    'Brezna ya no lucha sola contra un grupo completo: llega con sus arbustos. El cuadro de Victoria y las novedades del pueblo se leen mejor, cada dato y cada aviso en su fila. Nuevo texto para el kobold de la ventisca.',
     'Las flechas que vuelan en combate son nuevas: asta de madera, plumas rojas y punta de acero, con una estela clara detrás.',
     'Tocad el objetivo para ver qué abre la salida (sin decir dónde está) y las pistas pendientes de la zona. Rayo de escarcha deja al enemigo ralentizado si acierta. Las llaves ya no acaban en el baúl si un aliado se va con las mochilas llenas.',
     'Interfaz renovada fuera del combate: botones y paneles con esquina cortada y filo fino, el oro reservado para la acción principal y los textos de los botones sin mayúsculas forzadas.',

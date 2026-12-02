@@ -257,7 +257,9 @@ export function sizeEncounter(g: Game, ids: string[], boss: boolean) {
   }
   const lvl = Math.max(1, Math.min(8, Math.round(team.reduce((n, c) => n + c.level, 0) / Math.max(1, team.length))));
   // Modo desafío: todos los combates con el presupuesto moderado de los jefes.
-  const target = (boss || g.hard ? BUDGET[lvl][0] : LOW[lvl]) * team.length;
+  // Igual los «elite» (jefes de sala como Brezna): con el presupuesto bajo se quedaban sin escolta (el autor 2026-12-02).
+  const elite = ids.some(x => (encounterById(x) as { elite?: boolean } | undefined)?.elite);
+  const target = (boss || elite || g.hard ? BUDGET[lvl][0] : LOW[lvl]) * team.length;
   // Las decisiones que añaden o quitan un enemigo no cuentan aquí: se aplican encima (ver enemiesOf).
   const cap = maxFoesFor(team.length);
   const xpOf = (e: any) => MONSTERS[e.srd_creature]?.xp ?? 0;

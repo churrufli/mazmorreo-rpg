@@ -378,7 +378,7 @@ export function Message({ title, lines, table, intro, img, img2, items, portrait
                         {l.text ? <Text style={st.featTxt}>{l.text}</Text> : null}
                       </View>
                     )
-                    : l.kind === 'summary' ? <Text style={st.summary}>{l.text}</Text>
+                    : l.kind === 'summary' ? <View style={st.sumRow}><View style={st.sumDot} /><Text style={st.summary}>{l.text}</Text></View>
                     : <Text style={[st.msgLine, /^Objetivo cumplido/.test(l.text) && st.goalOk, /^Objetivo fallado/.test(l.text) && st.goalKo]}>{l.text}</Text>}
                 </FadeIn>
               ))}
@@ -622,7 +622,10 @@ const st = StyleSheet.create({
   featTag: { fontFamily: F.rulesBold, color: C.textDim, fontSize: 11, letterSpacing: 1 },
   featName: { fontFamily: F.textBold, color: C.goldHi, fontSize: 17, lineHeight: 21 },
   featTxt: { fontFamily: F.rules, color: C.text, fontSize: 14, lineHeight: 20 },
-  summary: { fontFamily: F.italic, color: C.textDim, fontSize: 16, lineHeight: 21, marginBottom: 4 },
+  // Resumen (PX, nivel máximo, botín): letra de reglas clara, un dato por fila (el autor 2026-12-02: la cursiva fina se leía mal).
+  sumRow: { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: 'rgba(0,0,0,0.28)', borderRadius: 6, paddingVertical: 7, paddingHorizontal: 10, marginBottom: 6 },
+  sumDot: { width: 7, height: 7, backgroundColor: C.gold, transform: [{ rotate: '45deg' }], marginTop: 7, marginRight: 10 },
+  summary: { flex: 1, fontFamily: F.rules, color: C.text, fontSize: 15, lineHeight: 21 },
   winTitle: { fontSize: 28, textShadowColor: '#e0b56e', textShadowRadius: 12 },
   items: { flexDirection: 'row', justifyContent: 'center', marginBottom: 6 },
   itemImg: { width: 56, height: 56, marginHorizontal: 6 },

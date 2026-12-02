@@ -4121,6 +4121,7 @@
             {
               "type": "encounter",
               "id": "b4_e03",
+              "elite": true,
               "trigger": "enter",
               "can_reinforce": [],
               "enemies": [

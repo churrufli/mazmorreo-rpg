@@ -335,3 +335,16 @@ test('una recompensa que revela un secreto no desvela el mapa', () => {
   expect(evs).toContainEqual({ kind: 'look', id: 'z1_s01' });
   expect([...visibleCells(g)].sort()).toEqual(before);
 });
+
+// Brezna contra un grupo completo de nivel 3: con su escolta de arbustos, no sola (el autor 2026-12-02).
+test('Brezna llega con sus arbustos contra cuatro héroes de nivel 3', () => {
+  const g = newGame(1, 'Prueba', 'fighter', 'human');
+  g.zone = 'b4';
+  for (const id of ['tiko', 'brunna', 'liss']) g.party.push(createAlly(id, 1, 0, 'hondaroca'));
+  gainXp(g.party, 900 * g.party.length);
+  expect(g.party.map(c => c.level)).toEqual([3, 3, 3, 3]);
+  sizeEncounter(g, ['b4_e03'], false);
+  const foes = enemiesOf(g, 'b4_e03');
+  expect(foes.find(e => e.srd_creature === 'Green Hag')?.count).toBe(1);
+  expect(foes.filter(e => e.srd_creature === 'Awakened Shrub').reduce((n, e) => n + e.count, 0)).toBeGreaterThanOrEqual(2);
+});

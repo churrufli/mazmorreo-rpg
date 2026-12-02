@@ -7,7 +7,7 @@ export type Linea =
   | { kind: 'summary'; text: string }
   | { kind: 'plain'; text: string };
 
-const SUMMARY = [/ gana \d+ PX\.$/, /^Cada miembro del grupo gana/, /^Nivel \d+ es el máximo/, /^Botín:/];
+const SUMMARY = [/ gana \d+ PX\.$/, /^Cada miembro del grupo gana/, /^Nivel \d+ es el máximo/, /^Botín:/, /^Lo que ya no os hace subir de nivel/];
 
 /** Clasifica las líneas: lo que sigue a una subida de nivel son novedades de ese personaje hasta el resumen. */
 export function victoryLines(lines: string[]): Linea[] {
