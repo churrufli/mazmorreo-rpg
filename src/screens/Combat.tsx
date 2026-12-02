@@ -22,7 +22,7 @@ import { D20, FadeIn, Message, MiniDie, revealMs, rollMs } from '../ui/Overlays'
 import { CLASSES, DmgType, ITEMS } from '../data/srd';
 import { setEndOpen } from '../sonido';
 import { Settings } from '../ui/Settings';
-import Svg, { Circle, Line, Path } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 import { Icon, Panel, Piel } from '../ui/kit';
 import { mdiAutoFix, mdiBowArrow, mdiBullseyeArrow, mdiCardsOutline, mdiCogOutline, mdiFire, mdiGestureTap, mdiInformationOutline, mdiShieldSword, mdiSword, mdiCircle, mdiRhombus, mdiSwapVertical, mdiLightningBolt, mdiRun, mdiScriptTextOutline, mdiSwordCross, mdiCreation, mdiSack, mdiChevronDown, mdiChevronUp, mdiDotsVertical, mdiArrowLeftBold, mdiArrowRightBold, mdiStairsUp, mdiTrophyOutline, mdiHeartPlus, mdiBottleTonicPlus, mdiScriptOutline, mdiMagicStaff, mdiBomb, mdiSpiderWeb, mdiShimmer, mdiFullscreen, mdiKeyboardOutline, mdiArrowLeft, mdiStarFourPoints, mdiSkullOutline } from '@mdi/js';
 import { CombatGroup, groupOf, menuActionsFor, quickAttack } from '../ui/combatMenu';
@@ -1277,7 +1277,7 @@ function Projectile({ x, y, dx, dy, kind, color, t }: { x: number; y: number; dx
       opacity: t.interpolate({ inputRange: [0, lag, lag + 0.05, 1], outputRange: [0, 0, o, o * 0.6], extrapolate: 'clamp' }),
       transform: [{ translateX: t.interpolate({ inputRange: [0, lag, 1], outputRange: [0, 0, dx * (1 - lag)], extrapolate: 'clamp' }) }, { translateY: t.interpolate({ inputRange: [0, lag, 1], outputRange: [0, 0, dy * (1 - lag)], extrapolate: 'clamp' }) }, { rotate: angle }, { scale: kind === 'magic' ? 0.85 : 1 }] }}>
       <Svg width={S} height={S} viewBox="0 0 36 36">
-        {kind === 'arrow' ? <Line x1="4" y1="18" x2="30" y2="18" stroke="#f4ede0" strokeWidth="1.2" /> : <Circle cx="18" cy="18" r="8" fill={color} />}
+        {kind === 'arrow' ? <Path d="M4 18 L30 17.1 L30 18.9 Z" fill="#f4ede0" /> : <Circle cx="18" cy="18" r="8" fill={color} />}
       </Svg>
     </Animated.View>
   );
@@ -1288,9 +1288,14 @@ function Projectile({ x, y, dx, dy, kind, color, t }: { x: number; y: number; dx
       <Svg width={S} height={S} viewBox="0 0 36 36">
         {kind === 'arrow' ? (
           <>
-            <Line x1="2" y1="18" x2="30" y2="18" stroke="#d9c7a0" strokeWidth="2" />
-            <Path d="M34 18 L27 14 L27 22 Z" fill="#cfd3d6" />
-            <Path d="M2 18 L7 13 M2 18 L7 23" stroke="#e8dcc8" strokeWidth="2" />
+            <Path d="M3 17.6 L5.4 12.6 Q9.5 14 12 17.2 L12 17.6 Z" fill="#a8382a" stroke="#e0866a" strokeWidth="0.5" strokeLinejoin="round" />
+            <Path d="M3 18.4 L5.4 23.4 Q9.5 22 12 18.8 L12 18.4 Z" fill="#8a2c22" stroke="#c96a52" strokeWidth="0.5" strokeLinejoin="round" />
+            <Path d="M2 17.2 L27.5 17.2 L27.5 18.8 L2 18.8 Z" fill="#8a5a2b" />
+            <Path d="M2 17.4 L27.5 17.4" stroke="#d9a866" strokeWidth="0.5" />
+            <Path d="M1 16.6 L2.6 16.6 L2.6 19.4 L1 19.4 L2 18 Z" fill="#3b2a1c" />
+            <Path d="M26 16.7 L28 16.7 L28 19.3 L26 19.3 Z" fill="#4a3220" />
+            <Path d="M35 18 L27.4 13.6 L29 18 L27.4 22.4 Z" fill="#9aa3ab" stroke="#5c646b" strokeWidth="0.5" strokeLinejoin="round" />
+            <Path d="M35 18 L27.4 13.6 L29 18 Z" fill="#e9eef2" />
           </>
         ) : (
           <>
