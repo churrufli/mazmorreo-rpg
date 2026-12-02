@@ -1086,7 +1086,14 @@ export function handOver(g: Game, c: Char): string[] {
   const leave = c.items.filter(i => !WORN.includes(ITEMS[i.id]?.kind));
   c.items = c.items.filter(i => WORN.includes(ITEMS[i.id]?.kind));
   const given: string[] = [], stored: string[] = [];
+  // Las llaves primero: si no caben, otro deja algo prescindible en el baúl para que nunca salgan del grupo.
+  leave.sort((a, b) => Number(!!ITEMS[b.id]?.key) - Number(!!ITEMS[a.id]?.key));
   for (const it of leave) {
+    if (ITEMS[it.id]?.key && !g.party.some(p => !p.dead && p.items.length < MAX_ITEMS)) {
+      const p = g.party.find(x => !x.dead && x.items.some(i => !ITEMS[i.id]?.key && !WORN.includes(ITEMS[i.id]?.kind)));
+      const out = p && [...p.items].reverse().find(i => !ITEMS[i.id]?.key && !WORN.includes(ITEMS[i.id]?.kind));
+      if (p && out) { p.items = p.items.filter(i => i !== out); g.chest = [...(g.chest ?? []), out]; stored.push(ITEMS[out.id].name); }
+    }
     const to = g.party.find(p => !p.dead && p.items.length < MAX_ITEMS);
     if (to) { to.items.push(it); given.push(ITEMS[it.id].name); }
     else { g.chest = [...(g.chest ?? []), it]; stored.push(ITEMS[it.id].name); }
