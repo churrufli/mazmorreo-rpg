@@ -102,6 +102,7 @@ export const AYUDA_COMBATE: { title: string; text: string }[] = [
 
 export const NOVEDADES: { version: string; items: string[] }[] = [
   { version: 'v0.149', items: [
+    'En el bosque, la montaña y la tumba los combates dan menos PX: el nuevo nivel llega hacia la mitad de la aventura y no ya en la primera zona.',
     'Cuando una decisión dice «Ya lo puedes ver en el mapa», lo descubierto parpadea en amarillo, pero lo que hay alrededor sigue bajo la niebla hasta que lleguéis.',
     'Brezna ya no lucha sola contra un grupo completo: llega con sus arbustos. El cuadro de Victoria y las novedades del pueblo se leen mejor, cada dato y cada aviso en su fila. Nuevo texto para el kobold de la ventisca.',
     'Las flechas que vuelan en combate son nuevas: asta de madera, plumas rojas y punta de acero, con una estela clara detrás.',
