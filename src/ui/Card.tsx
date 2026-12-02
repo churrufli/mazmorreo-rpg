@@ -4,14 +4,14 @@ import { IMG, ImgKey } from '../assets';
 import { C, F, UI } from '../theme';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { Bar, Btn, Crop, Icon } from './kit';
-import { mdiBagPersonalOutline, mdiCardAccountDetailsOutline, mdiCheck, mdiStarShooting } from '@mdi/js';
+import { mdiBagPersonalOutline, mdiCardAccountDetailsOutline, mdiCheck, mdiChevronDown, mdiChevronUp, mdiStarShooting } from '@mdi/js';
 import { PopIn, Portrait } from './Overlays';
 import { FichaObjeto } from './FichaObjeto';
 import { FACE } from '../data/caras';
 import type { FxKind } from '../engine/combat';
-import { ABIL_NAME, ABIL_SHORT, Ability, CLASSES, DmgType, ITEMS, MONSTERS, SPECIES } from '../data/srd';
+import { ABIL_NAME, ABIL_SHORT, Ability, CLASSES, DmgType, ITEMS, MONSTERS, SKILLS, SPECIES, Skill, prof } from '../data/srd';
 import { usableOutside } from '../engine/dungeon';
-import { Char, LEVEL_FEATURES, MAX_ITEMS, compareItem, equipState, keeps, abilMod, armorClass, passivePerception, saveBonus, score } from '../engine/rules';
+import { Char, Item, LEVEL_FEATURES, MAX_ITEMS, compareItem, equipState, keeps, abilMod, armorClass, passivePerception, saveBonus, score, skillBonus, skillProf, spellAttack, spellDc } from '../engine/rules';
 import { XP_LEVELS } from '../data/srd';
 import { StateOrb, StateTag, STATES } from './estados';
 import { ElementFx, FlashFx, GOOD_STATES, HealFx, ImpactFx, ShardsFx, StateFx, elementOf } from './efectos';
@@ -413,8 +413,9 @@ export function CardModal({ char, monster, info, onClose, party, onGive, onDrop,
   }), []);
   const sts = info.states ?? [];
   const strip = others && others.length > 0 && onPick ? others : undefined;
-  const miniW = strip ? Math.min(52, (width - 24 - (strip.length - 1) * 6) / strip.length) : 0;
-  const stripH = strip ? miniW * 1.5 + 14 : 0;
+  // Cambiar de personaje (el autor 2026-12-01): botones con su retrato y nombre en vez de cartas en miniatura.
+  const stripRows = strip ? Math.ceil(strip.length / 4) : 0;
+  const stripH = stripRows * 50;
   // Lo más grande que quepa: 4 px de margen a cada lado y el alto justo para los botones (el autor 2026-11-25).
   const W = Math.min(width - 8, (height - 118 - stripH - sts.length * 46 - (notes?.length ?? 0) * 22) / 1.5);
   return (
@@ -456,10 +457,9 @@ export function CardModal({ char, monster, info, onClose, party, onGive, onDrop,
           <Btn small style={st.modalBtn} label="Cerrar" onPress={onClose} />
         </View>
         {strip ? (
-          <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: 10, gap: 6 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 4, width: W }}>
             {strip.map(o => (
-              // El toque va a la propia carta: un Pressable de fuera no lo recibe porque la carta lo captura antes.
-              <Card key={o.key} info={o.info} width={miniW} onPress={() => onPick!(o.key)} />
+              <Btn key={o.key} small img={o.info.img} label={o.info.name.split(' ')[0]} onPress={() => onPick!(o.key)} style={{ flexGrow: 1, flexBasis: '23%', minHeight: 40, marginHorizontal: 2, marginVertical: 2, paddingHorizontal: 6 }} />
             ))}
           </View>
         ) : null}
@@ -546,8 +546,56 @@ function Sheet({ c, party, onGive, onDrop, onUse, onFlip }: { c: Char; party?: C
   const it = c.items.find(i => i.uid === sel);
   const next = XP_LEVELS[c.level] ?? XP_LEVELS[XP_LEVELS.length - 1];
   void onFlip;
+  // Ficha (el autor 2026-12-01): cabecera fija con retrato y estados; pestañas en un selector; secciones compactas.
+  const lvl = slotsAt(c.cls, c.level);
+  const prevXp = XP_LEVELS[c.level - 1] ?? 0;
+  const xpPct = Math.max(0, Math.min(1, (c.xp - prevXp) / Math.max(1, next - prevXp)));
+  const chips: [string, string][] = [
+    ...(c.dead ? [['Muerto', '#e0866f'] as [string, string]] : c.hp <= 0 ? [[c.stable ? 'Caído, estable' : 'Caído', '#e0866f'] as [string, string]] : []),
+    ...(c.petrified ? [['Petrificado', '#c4c1b2'] as [string, string]] : []),
+    ...(c.cursed ? [['Maldito', '#d39ac6'] as [string, string]] : []),
+    ...(c.inspired ? [['Inspiración heroica', '#f1c97a'] as [string, string]] : []),
+  ];
+  const skills = (Object.keys(SKILLS) as Skill[]).filter(k => skillProf(c, k) > 0);
+  // Recursos de clase y especie que ya enseñaba la ficha, ahora como etiquetas.
+  const res: [string, string][] = [
+    ...(c.cls === 'fighter' ? [['Tomar aliento', `${c.secondWind}`] as [string, string]] : []),
+    ...(c.cls === 'paladin' ? [['Imposición de manos', `${c.channel} PG`] as [string, string]] : []),
+    ...(c.cls === 'barbarian' ? [['Furia', `${c.channel}`] as [string, string]] : []),
+    ...(c.species === 'dragonborn' ? [['Ataque de aliento', `${c.racial ?? 0}`] as [string, string]] : []),
+    ...(c.species === 'tiefling' && c.level >= 3 ? [['Reprensión infernal', `${c.racial ?? 0}`] as [string, string]] : []),
+  ];
+  const section = (t: string) => <Text style={st.section}>{t}</Text>;
+  const row = ({ id, title, tag, desc }: { id: string; title: string; tag?: string; desc: string }) => (
+    <Pressable key={id} accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ expanded: expanded === id }} onPress={() => setExpanded(expanded === id ? undefined : id)} style={st.feat}>
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <Text style={st.featName} numberOfLines={expanded === id ? undefined : 1}>{title}</Text>
+        {tag ? <Text style={st.featTag}>{tag}</Text> : null}
+        <Icon path={expanded === id ? mdiChevronUp : mdiChevronDown} size={16} color={C.textDim} />
+      </View>
+      {expanded === id ? <Text style={[st.small, { marginTop: 4 }]}>{desc}</Text> : null}
+    </Pressable>
+  );
+  const equipped = c.items.filter(i => equipState(c, i)?.on);
+  const slotName = (i: Item) => { const d = ITEMS[i.id]; return d.armor ? 'Armadura' : d.kind === 'shield' ? 'Escudo' : d.weapon?.ranged ? 'A distancia' : 'Cuerpo a cuerpo'; };
+  const itemCell = (item: Item | undefined, i: number) => (
+    <Pressable key={item ? item.uid : `v${i}`} accessibilityRole={item ? 'button' : undefined} accessibilityLabel={item ? ITEMS[item.id].name : undefined}
+      style={[st.slot, item && equipState(c, item)?.on && st.slotOn, item && sel === item.uid && st.slotSel]} onPress={() => item && setSel(item.uid === sel ? undefined : item.uid)}>
+      {/* Al seleccionarlo, el objeto da un pequeño salto; la marca de equipado aparece con rebote. */}
+      {item ? <PopIn key={`${item.uid}:${sel === item.uid}`} skip={sel !== item.uid} from={0.82}><Image source={IMG[ITEMS[item.id].img]} style={{ width: 46, height: 46 }} /></PopIn> : null}
+      {item && equipState(c, item)?.on ? <View style={st.onMark}><Icon path={mdiCheck} size={11} color={C.bg} /></View> : null}
+    </Pressable>
+  );
   return (
-    <View style={{ flex: 1 }}>
+    <View style={{ flex: 1, backgroundColor: C.panel }}>
+    <View style={st.sheetHead}>
+      <View style={st.sheetPortrait}><Crop img={c.img} w={58} h={72} zoom={1.9} fy={0.18} /></View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={st.sheetName} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{c.name}</Text>
+        <Text style={st.sheetSub} numberOfLines={1}>{CLASSES[c.cls].name} {SPECIES[c.species].name.toLowerCase()} · nivel {c.level}</Text>
+        {chips.length ? <View style={st.chips}>{chips.map(([t, col]) => <Text key={t} style={[st.chip, { color: col, borderColor: col }]}>{t}</Text>)}</View> : null}
+      </View>
+    </View>
     <View style={st.sheetTabs}>
       {([['ficha', 'Ficha', mdiCardAccountDetailsOutline], ['habilidades', 'Habilidades', mdiStarShooting], ['inventario', 'Inventario', mdiBagPersonalOutline]] as const).map(([id, label, icon]) => (
         <Pressable key={id} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: tab === id }} onPress={() => changeTab(id)} style={[st.sheetTab, tab === id && st.sheetTabActive]}>
@@ -556,43 +604,67 @@ function Sheet({ c, party, onGive, onDrop, onUse, onFlip }: { c: Char; party?: C
         </Pressable>
       ))}
     </View>
-    <ScrollView ref={scroll} key={`${c.id}:${tab}`} style={st.sheet} contentContainerStyle={{ padding: 10 }}
+    <ScrollView ref={scroll} key={`${c.id}:${tab}`} style={st.sheet} contentContainerStyle={{ padding: 10, paddingTop: 8 }}
       onContentSizeChange={restoreScroll} scrollEventThrottle={100}
       onScroll={e => { offsets.current[tab] = e.nativeEvent.contentOffset.y; sheetPositions.set(c.id, { tab, offsets: offsets.current }); }}>
       <View>
       {tab === 'ficha' ? (<>
-      <Text style={st.sheetName}>{c.name}</Text>
-      <Text style={st.sheetSub}>{CLASSES[c.cls].name} {SPECIES[c.species].name.toLowerCase()} · nivel {c.level}</Text>
       <View style={st.row}>
-        <Stat icon="icono_puntos_golpe" label="PG" value={`${c.hp}/${c.maxHp}`} onPress={() => setTip('Puntos de golpe: la vida del personaje. Si llegan a 0 cae y tira salvaciones contra muerte hasta que lo curan o se estabiliza.')} />
-        <Stat icon="icono_defensa" label="CA" value={`${armorClass(c)}`} onPress={() => setTip('Clase de armadura: lo que tiene que sacar un ataque enemigo (d20 + su bonificador) para acertarle. Sube con armadura y escudo.')} />
-        <Stat icon="icono_experiencia" label="PX" value={`${c.xp}/${next}`} onPress={() => setTip(`Puntos de experiencia: se ganan venciendo combates. Con ${next} PX sube al nivel ${c.level + 1}.`)} />
+        <Stat icon="icono_puntos_golpe" label="Puntos de golpe" value={`${Math.max(0, c.hp)}`} max={`/${c.maxHp}`} onPress={() => setTip('Puntos de golpe: la vida del personaje. Si llegan a 0 cae y tira salvaciones contra muerte hasta que lo curan o se estabiliza.')} />
+        <Stat icon="icono_defensa" label="Clase de armadura" value={`${armorClass(c)}`} onPress={() => setTip('Clase de armadura: lo que tiene que sacar un ataque enemigo (d20 + su bonificador) para acertarle. Sube con armadura y escudo.')} />
+        <Stat icon="icono_nivel" label="Competencia" value={sign(prof(c.level))} onPress={() => setTip(`Bonificador de competencia: se suma a los ataques con armas que sabe usar, a sus conjuros, a sus salvaciones de clase (${CLASSES[c.cls].saves.map(a => ABIL_SHORT[a]).join(' y ')}) y a sus habilidades. Sube con el nivel.`)} />
       </View>
-      <View style={[st.row, { flexWrap: 'wrap' }]}>
-        {ABILS.map(a => (
-          <Pressable key={a} style={st.abil} onPress={() => setTip(`${ABIL_NAME[a]} ${score(c, a)}: suma ${sign(abilMod(c, a))} a las pruebas de ${ABIL_NAME[a].toLowerCase()} y ${sign(saveBonus(c, a))} a sus salvaciones.`)}>
-            <Image source={IMG[ABIL_ICON[a]]} style={{ width: 30, height: 30 }} />
-            <Text style={st.abilName}>{ABIL_SHORT[a]}</Text>
-            <Text style={st.abilVal}>{score(c, a)} ({sign(abilMod(c, a))})</Text>
-            <Text style={st.abilSave}>salv. {sign(saveBonus(c, a))}</Text>
-          </Pressable>
-        ))}
-      </View>
-      </>) : null}
-      {tab === 'inventario' ? (<>
-      <View>
-      <Text style={st.itemName}>Equipo e inventario</Text>
-      <View style={st.grid}>
-        {Array.from({ length: MAX_ITEMS }).map((_, i) => {
-          const item = c.items[i];
+      <Pressable onPress={() => setTip(`Puntos de experiencia: se ganan venciendo combates. Con ${next} PX sube al nivel ${c.level + 1}.`)} accessibilityRole="button" accessibilityLabel={`Experiencia ${c.xp} de ${next}`} style={{ marginBottom: 10 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
+          <Text style={st.kvKey}>Experiencia</Text>
+          <Text style={st.kvVal}>{c.xp}<Text style={st.kvKey}> / {next} · nivel {c.level + 1}</Text></Text>
+        </View>
+        <Bar value={xpPct * 100} max={100} color={C.goldHi} height={6} />
+      </Pressable>
+      {section('Características')}
+      <View style={st.abilGrid}>
+        {ABILS.map(a => {
+          const pro = CLASSES[c.cls].saves.includes(a);
           return (
-            <Pressable key={i} style={[st.slot, item && equipState(c, item)?.on && st.slotOn, item && sel === item.uid && st.slotSel]} onPress={() => item && setSel(item.uid === sel ? undefined : item.uid)}>
-              {/* Al seleccionarlo, el objeto da un pequeño salto; la marca de equipado aparece con rebote. */}
-              {item ? <PopIn key={`${item.uid}:${sel === item.uid}`} skip={sel !== item.uid} from={0.82}><Image source={IMG[ITEMS[item.id].img]} style={{ width: 48, height: 48 }} /></PopIn> : null}
-              {item && equipState(c, item)?.on ? <View style={st.onMark}><Icon path={mdiCheck} size={12} color={C.bg} /></View> : null}
+            <Pressable key={a} style={st.abil} accessibilityRole="button" accessibilityLabel={`${ABIL_NAME[a]} ${score(c, a)}`} onPress={() => setTip(`${ABIL_NAME[a]} ${score(c, a)}: suma ${sign(abilMod(c, a))} a las pruebas de ${ABIL_NAME[a].toLowerCase()} y ${sign(saveBonus(c, a))} a sus salvaciones${pro ? ' (competente)' : ''}.`)}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <Image source={IMG[ABIL_ICON[a]]} style={{ width: 20, height: 20 }} />
+                <Text style={st.abilName}>{ABIL_SHORT[a]}</Text>
+              </View>
+              <Text style={st.abilVal}>{sign(abilMod(c, a))}</Text>
+              <Text style={st.abilSave}>{score(c, a)} · salv. <Text style={pro ? { color: C.goldHi, fontFamily: F.rulesBold } : undefined}>{sign(saveBonus(c, a))}{pro ? ' ●' : ''}</Text></Text>
             </Pressable>
           );
         })}
+      </View>
+      <Text style={[st.abilSave, { marginBottom: 10 }]}>● competente en esa salvación · toca una característica para ver qué hace</Text>
+      {section('Más datos')}
+      <View style={st.kv}><Text style={st.kvKey}>Percepción pasiva</Text><Text style={st.kvVal}>{passivePerception(c)}</Text></View>
+      <View style={st.kv}><Text style={st.kvKey}>Dados de golpe</Text><Text style={st.kvVal}>{c.hitDice} / {c.level} · d{CLASSES[c.cls].hitDie}</Text></View>
+      {CLASSES[c.cls].spell ? <View style={st.kv}><Text style={st.kvKey}>Conjuros</Text><Text style={st.kvVal}>CD {spellDc(c)} · ataque {sign(spellAttack(c))}</Text></View> : null}
+      {skills.length ? <View style={[st.kv, { alignItems: 'flex-start' }]}><Text style={st.kvKey}>Competencias</Text><Text style={[st.kvVal, { flex: 1, textAlign: 'right', marginLeft: 12 }]}>{skills.map(k => `${SKILLS[k].name} ${sign(skillBonus(c, k))}`).join(' · ')}</Text></View> : null}
+      </>) : null}
+      {tab === 'inventario' ? (<>
+      {equipped.length ? (<>
+        {section('Equipado')}
+        <View style={st.equipRow}>
+          {equipped.map(e => (
+            <Pressable key={e.uid} onPress={() => setSel(e.uid === sel ? undefined : e.uid)} accessibilityRole="button" accessibilityLabel={`${slotName(e)}: ${ITEMS[e.id].name}`} style={[st.equip, sel === e.uid && st.slotSel]}>
+              <Image source={IMG[ITEMS[e.id].img]} style={{ width: 40, height: 40 }} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={st.equipSlot}>{slotName(e)}</Text>
+                <Text style={st.equipName} numberOfLines={2}>{ITEMS[e.id].name}</Text>
+              </View>
+            </Pressable>
+          ))}
+        </View>
+      </>) : null}
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+        {section('Mochila')}
+        <Text style={st.abilSave}>{c.items.length} / {MAX_ITEMS} huecos</Text>
+      </View>
+      <View style={st.grid}>
+        {Array.from({ length: MAX_ITEMS }).map((_, i) => itemCell(c.items[i], i))}
       </View>
       {it ? (
         <View style={st.itemBox}>
@@ -616,52 +688,36 @@ function Sheet({ c, party, onGive, onDrop, onUse, onFlip }: { c: Char; party?: C
             </View>
           ) : null}
         </View>
-      ) : <Text style={st.small}>Toca un objeto para ver sus datos.</Text>}
-
-      </View>
+      ) : <Text style={[st.abilSave, { marginTop: 8 }]}>Toca un objeto para ver sus datos y qué podéis hacer con él.</Text>}
       </>) : null}
       {tab === 'habilidades' ? (<>
-      <Text style={st.small}>Percepción pasiva {passivePerception(c)}{c.slots[0] + c.slots[1] > 0 || CLASSES[c.cls].spell ? ` · Espacios de conjuro: ${c.slots[0]} de nivel 1${c.level >= 3 ? `, ${c.slots[1]} de nivel 2` : ''}${c.level >= 5 && slotsAt(c.cls, c.level)[2] ? `, ${c.slots[2] ?? 0} de nivel 3` : ''}` : ''}{c.cls === 'fighter' ? ` · Tomar aliento: ${c.secondWind}` : ''}{c.cls === 'paladin' ? ` · Imposición de manos: ${c.channel} PG` : ''}{c.cls === 'barbarian' ? ` · Furia: ${c.channel}` : ''}{c.species === 'dragonborn' ? ` · Ataque de aliento: ${c.racial ?? 0}` : ''}{c.species === 'tiefling' && c.level >= 3 ? ` · Reprensión infernal: ${c.racial ?? 0}` : ''}</Text>
-      {slotsOf(c) ? (
-        <Pressable style={st.featureCard} onPress={() => setExpanded(expanded === 'spells' ? undefined : 'spells')}>
-          <Text style={st.featureTitle}>✦ Espacios de conjuro {expanded === 'spells' ? '▴' : '▾'}</Text>
-          <Slots s={slotsOf(c)!} size={26} />
-          <Text style={st.small}>Nivel 1: {c.slots[0]}/{slotsAt(c.cls, c.level)[0]} · Nivel 2: {c.slots[1]}/{slotsAt(c.cls, c.level)[1]}{slotsAt(c.cls, c.level)[2] ? ` · Nivel 3: ${c.slots[2] ?? 0}/${slotsAt(c.cls, c.level)[2]}` : ''}</Text>
-          {expanded === 'spells' ? <Text style={st.small}>Las esferas muestran los espacios disponibles: violeta nivel 1, azul nivel 2 y dorada nivel 3; gris cuando se gastan. Los trucos no gastan espacios. {c.cls === 'warlock' ? 'Magia del pacto: todos los espacios son del mismo nivel y se recuperan con un descanso corto o largo.' : 'Los espacios se recuperan con un descanso largo.'}</Text> : null}
-        </Pressable>
-      ) : null}
-      <Pressable style={st.featureCard} onPress={() => setExpanded(expanded === 'hitdice' ? undefined : 'hitdice')}>
-        <Text style={st.featureTitle}>⚄ Dados de golpe · {c.hitDice}/{c.level} ▾</Text>
-        {expanded === 'hitdice' ? <Text style={st.small}>Se utilizan para recuperar puntos de golpe durante un descanso corto. Disponibles: {c.hitDice} de {c.level}.</Text> : null}
-      </Pressable>
-      {SPELL_CARDS[c.cls]?.length ? (
-        <>
-          <Text style={st.itemName}>Conjuros y trucos</Text>
-          <Text style={st.small}>Resumen de los conjuros disponibles en el combate de Mazmorreo. Despliega una tarjeta para conocer su efecto.</Text>
-          {SPELL_CARDS[c.cls]!.filter(sp => sp.from !== undefined ? c.level >= sp.from : sp.level === 0 || (sp.level === 1 && slotsAt(c.cls, c.level)[0] > 0) || (sp.level === 2 && slotsAt(c.cls, c.level)[1] > 0) || (sp.level === 3 && slotsAt(c.cls, c.level)[2] > 0)).map(sp => {
-            const key = `spell-${sp.name}`;
-            return (
-              <Pressable key={key} accessibilityRole="button" onPress={() => setExpanded(expanded === key ? undefined : key)} style={st.featureCard}>
-                <Text style={st.featureTitle}>{sp.level === 0 ? '✧' : '✦'} {sp.name} · {sp.level === 0 ? 'Truco' : `Nivel ${sp.level}`} {expanded === key ? '▴' : '▾'}</Text>
-                {expanded === key ? <Text style={st.small}>{sp.cost}. {sp.desc}</Text> : null}
-              </Pressable>
-            );
-          })}
-        </>
-      ) : null}
-      <Text style={st.itemName}>Rasgos y habilidades adquiridos</Text>
-      {([
-        ['clase', '⚔ Clase', CLASSES[c.cls].blurb],
-        ['especie', '✦ Especie', SPECIES[c.species].blurb],
-        ...Array.from({ length: c.level }, (_, i) => i + 1).flatMap(level =>
-          (LEVEL_FEATURES[level]?.[c.cls] ?? []).map((desc, i) => [`nivel-${level}-${i}`, `✧ Nivel ${level}`, desc])),
-        ...(c.feats ?? []).map(feat => [`feat-${feat}`, '★ Dote', feat === 'alert' ? 'Alerta: añade competencia a la iniciativa.' : feat === 'savage' ? 'Atacante salvaje: mejora el daño de un arma una vez por turno.' : feat]),
-      ] as string[][]).map(([key, title, desc]) => (
-        <Pressable key={key} accessibilityRole="button" accessibilityLabel={title} onPress={() => setExpanded(expanded === key ? undefined : key)} style={st.featureCard}>
-          <Text style={st.featureTitle}>{title} {expanded === key ? '▴' : '▾'}</Text>
-          {expanded === key ? <Text style={st.small}>{desc}</Text> : null}
+      {/* Recursos: cada espacio de conjuro y cada dado de golpe es una marca, llena si queda y vacía si se gastó. */}
+      {section('Recursos')}
+      {[0, 1, 2].filter(i => lvl[i] > 0).map(i => (
+        <Pressable key={`sl${i}`} style={st.res} onPress={() => setTip(`Espacios de conjuro de nivel ${i + 1}: quedan ${c.slots[i] ?? 0} de ${lvl[i]}. Los trucos no gastan espacios. ${c.cls === 'warlock' ? 'Magia del pacto: se recuperan con un descanso corto o largo.' : 'Se recuperan con un descanso largo.'}`)} accessibilityRole="button" accessibilityLabel={`Espacios de nivel ${i + 1}: ${c.slots[i] ?? 0} de ${lvl[i]}`}>
+          <Text style={st.resName}>Conjuros de nivel {i + 1}</Text>
+          <View style={st.pips}>{Array.from({ length: lvl[i] }, (_, k) => <Image key={k} source={IMG[k < (c.slots[i] ?? 0) ? ORB[i] : 'esfera_gastada']} style={{ width: 18, height: 18 }} />)}</View>
         </Pressable>
       ))}
+      <Pressable style={st.res} onPress={() => setTip(`Dados de golpe (d${CLASSES[c.cls].hitDie}): se gastan en un descanso corto para recuperar puntos de golpe. Quedan ${c.hitDice} de ${c.level}.`)} accessibilityRole="button" accessibilityLabel={`Dados de golpe: ${c.hitDice} de ${c.level}`}>
+        <Text style={st.resName}>Dados de golpe · d{CLASSES[c.cls].hitDie}</Text>
+        <View style={st.pips}>{Array.from({ length: c.level }, (_, k) => <View key={k} style={[st.pip, k < c.hitDice && st.pipOn]} />)}</View>
+      </Pressable>
+      {res.map(([n, v]) => <View key={n} style={st.res}><Text style={st.resName}>{n}</Text><Text style={st.kvVal}>{v}</Text></View>)}
+      {SPELL_CARDS[c.cls]?.length ? (<>
+        {section('Conjuros y trucos')}
+        {SPELL_CARDS[c.cls]!.filter(sp => sp.from !== undefined ? c.level >= sp.from : sp.level === 0 || (sp.level === 1 && lvl[0] > 0) || (sp.level === 2 && lvl[1] > 0) || (sp.level === 3 && lvl[2] > 0)).map(sp => (
+          row({ id: `spell-${sp.name}`, title: sp.name, tag: `${sp.level === 0 ? 'Truco' : `Nv. ${sp.level}`} · ${sp.cost}`, desc: sp.desc })
+        ))}
+      </>) : null}
+      {section('Rasgos')}
+      {row({ id: 'clase', title: CLASSES[c.cls].name, tag: 'Clase', desc: CLASSES[c.cls].blurb })}
+      {row({ id: 'especie', title: SPECIES[c.species].name, tag: 'Especie', desc: SPECIES[c.species].blurb })}
+      {Array.from({ length: c.level }, (_, i) => i + 1).flatMap(level => (LEVEL_FEATURES[level]?.[c.cls] ?? []).map((desc, i) => {
+        const name = desc.split(/[:.]/)[0];
+        return row({ id: `nivel-${level}-${i}`, title: name.length < 40 ? name : `Rasgo de nivel ${level}`, tag: `Nivel ${level}`, desc });
+      }))}
+      {(c.feats ?? []).map(feat => row({ id: `feat-${feat}`, title: feat === 'alert' ? 'Alerta' : feat === 'savage' ? 'Atacante salvaje' : feat, tag: 'Dote', desc: feat === 'alert' ? 'Alerta: añade competencia a la iniciativa.' : feat === 'savage' ? 'Atacante salvaje: mejora el daño de un arma una vez por turno.' : feat }))}
       </>) : null}
       </View>
     </ScrollView>
@@ -694,12 +750,12 @@ function MonsterSheet({ id, info, onFlip }: { id: string; info: CardInfo; onFlip
   );
 }
 
-function Stat({ icon, label, value, onPress }: { icon: ImgKey; label: string; value: string; onPress?: () => void }) {
+function Stat({ icon, label, value, max, onPress }: { icon: ImgKey; label: string; value: string; max?: string; onPress?: () => void }) {
   return (
-    <Pressable style={st.statBox} onPress={onPress}>
-      <Image source={IMG[icon]} style={{ width: 34, height: 34 }} />
-      <Text style={st.abilName}>{label}</Text>
-      <Text style={st.statVal}>{value}</Text>
+    <Pressable style={st.statBox} onPress={onPress} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={`${label}: ${value}${max ?? ''}`}>
+      <Image source={IMG[icon]} style={{ width: 26, height: 26 }} />
+      <Text style={st.statVal}>{value}{max ? <Text style={st.statMax2}>{max}</Text> : null}</Text>
+      <Text style={st.statLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{label}</Text>
     </Pressable>
   );
 }
@@ -763,28 +819,51 @@ const st = StyleSheet.create({
   artHint: { fontFamily: F.italic, color: C.textDim, fontSize: 13 },
   modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.85)', alignItems: 'center', justifyContent: 'center' },
   face: { position: 'absolute', width: '100%', height: '100%', backfaceVisibility: 'hidden' },
-  backFace: { borderRadius: 10, overflow: 'hidden', borderWidth: 2, borderColor: C.gold },
+  backFace: { borderRadius: 10, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(224,181,110,0.45)' },
   sheet: { flex: 1, backgroundColor: C.panel },
-  sheetTabs: { flexDirection: 'row', backgroundColor: C.panel, borderBottomWidth: 1, borderColor: C.border },
-  sheetTab: { flex: 1, flexDirection: 'row', gap: 4, paddingHorizontal: 2, paddingVertical: 9, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 2, borderColor: 'transparent' },
-  sheetTabActive: { borderColor: C.goldHi },
-  sheetTabText: { fontFamily: F.textBold, fontSize: TAB_FS, color: C.textDim, flexShrink: 1 },
-  sheetName: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 24, textAlign: 'center' },
-  sheetSub: { fontFamily: F.italic, color: C.textDim, fontSize: 18, textAlign: 'center', marginBottom: 8 },
-  row: { flexDirection: 'row', justifyContent: 'space-around', marginBottom: 6 },
-  abil: { width: '33%', alignItems: 'center', marginBottom: 4 },
-  abilName: { fontFamily: F.title, color: C.gold, fontSize: 13 },
-  abilVal: { fontFamily: F.textBold, color: C.text, fontSize: 18 },
-  abilSave: { fontFamily: F.text, color: C.textDim, fontSize: 15 },
-  statBox: { alignItems: 'center' },
-  statVal: { fontFamily: F.textBold, color: C.text, fontSize: 20 },
-  small: { fontFamily: F.rules, color: C.text, fontSize: 15, lineHeight: 22 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
-  slot: { width: 60, height: 60, margin: 3, borderWidth: 1, borderColor: C.border, borderRadius: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0006' },
-  slotSel: { borderColor: C.goldHi, borderWidth: 2 },
-  slotOn: { borderColor: C.gold },
-  onMark: { position: 'absolute', right: 2, top: 2, width: 16, height: 16, borderRadius: 8, backgroundColor: C.goldHi, alignItems: 'center', justifyContent: 'center' },
-  itemBox: { marginTop: 6, padding: 8, borderWidth: 1, borderColor: C.border, borderRadius: 6 },
+  sheetHead: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, paddingBottom: 8, backgroundColor: '#15110c' },
+  sheetPortrait: { width: 58, height: 72, borderRadius: 6, overflow: 'hidden', borderWidth: 1, borderColor: '#c9a25a' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 4 },
+  chip: { fontFamily: F.rules, fontSize: 11, paddingHorizontal: 7, paddingVertical: 1, borderWidth: 1, borderRadius: 99, overflow: 'hidden' },
+  sheetTabs: { flexDirection: 'row', gap: 3, padding: 3, marginHorizontal: 8, marginBottom: 2, borderRadius: 8, backgroundColor: 'rgba(0,0,0,0.35)', borderWidth: 1, borderColor: 'rgba(224,181,110,0.12)' },
+  sheetTab: { flex: 1, flexDirection: 'row', gap: 4, paddingHorizontal: 2, paddingVertical: 7, alignItems: 'center', justifyContent: 'center', borderRadius: 6 },
+  sheetTabActive: { backgroundColor: 'rgba(224,181,110,0.14)', borderWidth: 1, borderColor: 'rgba(224,181,110,0.35)' },
+  sheetTabText: { fontFamily: F.rules, fontSize: 13, color: C.textDim, flexShrink: 1 },
+  sheetName: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 19 },
+  sheetSub: { fontFamily: F.italic, color: C.textDim, fontSize: 16 },
+  section: { fontFamily: F.rulesBold, color: '#b8894a', fontSize: 11, letterSpacing: 1, marginTop: 6, marginBottom: 6, textTransform: 'uppercase' },
+  row: { flexDirection: 'row', gap: 8, marginBottom: 10 },
+  abilGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8, marginBottom: 6 },
+  abil: { width: '31.5%', alignItems: 'center', paddingVertical: 7, borderRadius: 8, borderWidth: 1, borderColor: 'rgba(224,181,110,0.14)', backgroundColor: 'rgba(255,255,255,0.025)' },
+  abilName: { fontFamily: F.rulesBold, color: '#b8894a', fontSize: 11 },
+  abilVal: { fontFamily: F.rulesBold, color: C.text, fontSize: 21, marginVertical: 1 },
+  abilSave: { fontFamily: F.rules, color: '#8d857a', fontSize: 11 },
+  statBox: { flex: 1, alignItems: 'center', paddingVertical: 7, borderRadius: 8, borderWidth: 1, borderColor: 'rgba(224,181,110,0.14)', backgroundColor: 'rgba(255,255,255,0.025)' },
+  statVal: { fontFamily: F.rulesBold, color: C.text, fontSize: 18 },
+  statMax2: { fontFamily: F.rules, color: '#8d857a', fontSize: 13 },
+  statLabel: { fontFamily: F.rules, color: '#8d857a', fontSize: 11 },
+  kv: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 7, borderBottomWidth: 1, borderColor: 'rgba(224,181,110,0.1)' },
+  kvKey: { fontFamily: F.rules, color: '#c9bca6', fontSize: 13 },
+  kvVal: { fontFamily: F.rulesBold, color: C.text, fontSize: 13 },
+  res: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 8, borderBottomWidth: 1, borderColor: 'rgba(224,181,110,0.1)' },
+  resName: { fontFamily: F.rules, color: '#c9bca6', fontSize: 13 },
+  pips: { flexDirection: 'row', flexWrap: 'wrap', gap: 3, justifyContent: 'flex-end', maxWidth: '55%' },
+  pip: { width: 12, height: 12, borderRadius: 3, borderWidth: 1, borderColor: '#8a6a2c', transform: [{ rotate: '45deg' }], margin: 2 },
+  pipOn: { backgroundColor: C.goldHi, borderColor: C.goldHi },
+  feat: { paddingVertical: 9, borderBottomWidth: 1, borderColor: 'rgba(224,181,110,0.1)' },
+  featName: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 14, flex: 1 },
+  featTag: { fontFamily: F.rules, color: '#8d857a', fontSize: 11, marginHorizontal: 6 },
+  small: { fontFamily: F.rules, color: C.text, fontSize: 14, lineHeight: 20 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-start', gap: 6 },
+  slot: { width: 58, height: 58, borderWidth: 1, borderColor: 'rgba(224,181,110,0.16)', borderRadius: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.35)' },
+  slotSel: { borderColor: C.goldHi, borderWidth: 1.5, backgroundColor: 'rgba(224,181,110,0.12)' },
+  slotOn: { borderColor: 'rgba(224,181,110,0.5)' },
+  onMark: { position: 'absolute', right: 3, top: 3, width: 14, height: 14, borderRadius: 7, backgroundColor: C.goldHi, alignItems: 'center', justifyContent: 'center' },
+  equipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 },
+  equip: { flexBasis: '48%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 6, padding: 6, borderRadius: 6, borderWidth: 1, borderColor: 'rgba(224,181,110,0.3)', backgroundColor: 'rgba(224,181,110,0.06)' },
+  equipSlot: { fontFamily: F.rules, color: '#8d857a', fontSize: 10.5 },
+  equipName: { fontFamily: F.rulesBold, color: C.text, fontSize: 12.5 },
+  itemBox: { marginTop: 10, padding: 10, borderWidth: 1, borderColor: 'rgba(224,181,110,0.3)', borderRadius: 8, backgroundColor: 'rgba(0,0,0,0.3)' },
   itemName: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 14, marginBottom: 2 },
   featureCard: { borderWidth: 1, borderColor: C.border, borderRadius: 7, backgroundColor: '#211f1a', padding: 8, marginBottom: 5 },
   featureTitle: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 15 },
