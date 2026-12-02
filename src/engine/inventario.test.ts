@@ -49,3 +49,13 @@ test('la llave de zona no sale del grupo aunque las mochilas estén llenas al ir
   expect((g.chest ?? []).map((i: any) => i.id)).toEqual(['potion_healing']);
   expect(lines.join(' ')).toMatch(/Amuleto de corteza/);
 });
+
+test('el objetivo desplegado explica qué abre la salida sin decir dónde está', () => {
+  const { newGame } = require('./game');
+  const { enterZone, objectiveHints } = require('./dungeon');
+  const g = newGame(7, 'Brakka', 'fighter', 'human');
+  enterZone(g, 'b2');
+  expect(objectiveHints(g)[0]).toMatch(/amuleto de corteza/);
+  g.done.push('b2_key');
+  expect(objectiveHints(g).join(' ')).not.toMatch(/amuleto/);
+});

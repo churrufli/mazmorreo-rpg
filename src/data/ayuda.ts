@@ -102,6 +102,7 @@ export const AYUDA_COMBATE: { title: string; text: string }[] = [
 
 export const NOVEDADES: { version: string; items: string[] }[] = [
   { version: 'v0.149', items: [
+    'Tocad el objetivo para ver qué abre la salida (sin decir dónde está) y las pistas pendientes de la zona. Rayo de escarcha deja al enemigo ralentizado si acierta. Las llaves ya no acaban en el baúl si un aliado se va con las mochilas llenas.',
     'Interfaz renovada fuera del combate: botones y paneles con esquina cortada y filo fino, el oro reservado para la acción principal y los textos de los botones sin mayúsculas forzadas.',
     'Pantalla principal: «Continuar aventura» abre la última partida y enseña con quién, dónde y cuándo jugasteis; «Partidas», «Ajustes» y «Participa» van en una fila pequeña.',
     'Confirmaciones más claras: «Seguir jugando» arriba y destacado; salir, debajo y en segundo plano.',
