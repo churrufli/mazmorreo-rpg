@@ -27,10 +27,10 @@ export const COMO_FUNCIONA: { icon: string; title: string; sub: string; img?: Im
     '**Quién alcanza a quién cuerpo a cuerpo** (vale igual para vosotros y para los enemigos): hay que estar **al lado**.',
     '· **Vanguardia**: alcanza a la vanguardia enemiga (si está vacía, a su retaguardia).',
     '· **Retaguardia**: a nadie, salvo a los que llegan por la espalda.',
-    '· **Flanco**: solo al enemigo **del extremo** de cada fila de ese lado, y solo él te alcanza a ti. Los de en medio tienen a un compañero delante: solo te pueden disparar. Si cae el del extremo, el siguiente pasa a estar a tu lado. **Flanqueo**: +2 a tu ataque si ese enemigo tiene también al lado a un aliado de vuestra vanguardia. **Solo en un flanco**, te atacan con ventaja; con un compañero allí, no. Desde la retaguardia hay que **Correr** (gasta también la acción).',
+    '· **Flanco**: solo al enemigo **del extremo** de cada fila de ese lado, y solo él te alcanza a ti. Los de en medio tienen a un compañero delante: solo te pueden disparar. Si cae el del extremo, el siguiente pasa a estar a tu lado. **Flanqueo**: +2 a tu ataque si ese enemigo tiene también al lado a un aliado de vuestra vanguardia. **Solo en un flanco**, te atacan cuerpo a cuerpo con ventaja; con un compañero allí, no. Desde la retaguardia hay que **Correr** (gasta también la acción).',
     '· **Cornisa**: solo a quien también esté arriba. Se trepa con Atletismo CD 12 (15 si el suelo resbala) y caben dos. Da **+2 a la CA** contra los de abajo y **+2 al disparar** contra ellos mientras nadie te tenga encima.',
     '· Un monstruo con **alcance** llega una casilla más: en el flanco, también el segundo desde el extremo.',
-    '**A distancia y con conjuros** se llega a cualquiera desde cualquier sitio. Disparar o lanzar un conjuro de ataque con un enemigo a tu lado tiene **desventaja**.',
+    '**A distancia y con conjuros** se llega a cualquiera desde cualquier sitio. Disparar o lanzar un conjuro de ataque con un enemigo a tu lado tiene **desventaja** (también en el flanco, que está al lado del enemigo del extremo), salvo si ese enemigo duerme o está paralizado.',
     '**Alejarte de un enemigo que tienes al lado** (cambiar de fila, ir o volver del flanco, subir o bajar de la cornisa) provoca su **ataque de oportunidad**, salvo que te destrabes.',
     '**Proteger**: desde la vanguardia, con tu acción, cubres a un aliado de la retaguardia. El primer ataque contra él tiene desventaja.',
     'Los enemigos también se mueven: los goblins y las manadas sin sitio delante **rodean al grupo** para atacar a la retaguardia (se ve venir), y algunos tiradores **suben a la cornisa**.',
@@ -102,6 +102,7 @@ export const AYUDA_COMBATE: { title: string; text: string }[] = [
 
 export const NOVEDADES: { version: string; items: string[] }[] = [
   { version: 'v0.149', items: [
+    'Ventajas y desventajas revisadas: al pulsar MOVER se avisa si allí dispararéis con desventaja (vanguardia y flanco), y la tirada lo llama «enemigo al lado». Un enemigo dormido o paralizado ya no da desventaja al disparar. Solo en un flanco, os atacan con ventaja quienes os pegan de cerca, ya no los arqueros del fondo.',
     'Cuando una decisión dice «Ya lo puedes ver en el mapa», lo descubierto parpadea en amarillo, pero lo que hay alrededor sigue bajo la niebla hasta que lleguéis.',
     'Brezna ya no lucha sola contra un grupo completo: llega con sus arbustos. El cuadro de Victoria y las novedades del pueblo se leen mejor, cada dato y cada aviso en su fila. Nuevo texto para el kobold de la ventisca.',
     'Las flechas que vuelan en combate son nuevas: asta de madera, plumas rojas y punta de acero, con una estela clara detrás.',
