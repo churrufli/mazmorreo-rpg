@@ -917,15 +917,19 @@ function chest(g: Game, id: string): Ev {
   tally(g, { chests: 1, gold: c.gold });
   const lines = [`Dentro hay ${c.gold} monedas de oro.`];
   const items: string[] = [];
-  if (c.item) {
-    const itemId = DESIGN_ITEM[c.item.id] ?? c.item.id;
+  const left: string[] = [];
+  // Algunos cofres guardan más de un objeto (`more_items`), como el del rodeo del Bosque profundo.
+  for (const it of [c.item, ...(c.more_items ?? [])]) {
+    if (!it) continue;
+    const itemId = DESIGN_ITEM[it.id] ?? it.id;
     if (ITEMS[itemId]) {
       const who = giveItem(g, itemId);
       items.push(itemId);
-      if (!who) g.chestLeft = { ...g.chestLeft, [id]: [itemId] };
+      if (!who) left.push(itemId);
       lines.push(isTrophy(itemId) ? `${ITEMS[itemId].name}: trofeo de la aventura. Se guardará en el baúl de la posada.` : who ? `${who.name} guarda: ${ITEMS[itemId].name}.` : NO_ROOM(ITEMS[itemId].name));
     }
   }
+  if (left.length) g.chestLeft = { ...g.chestLeft, [id]: left };
   return { kind: 'msg', title: 'Cofre', img: 'cofre_cerrado', img2: 'cofre_abierto', items: ['monedas', ...items], lines, save: true };
 }
 
