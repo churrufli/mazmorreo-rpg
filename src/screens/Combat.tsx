@@ -887,7 +887,7 @@ export function Combat() {
         ) : null}
       </View>
       {landscape || esc.on ? null : <View style={{ paddingHorizontal: 6 }}>{infoStrip}</View>}
-      <View testID="combat-controls" style={[st.actions, esc.on && { alignSelf: 'center', borderWidth: 1, borderTopLeftRadius: 8, borderTopRightRadius: 8 }, { height: landscape ? height : esc.on ? 160 : 166 + ins.bottom, width: controlsWidth, flexGrow: 0, flexShrink: 0, paddingTop: landscape ? top + 4 : 4, paddingBottom: ins.bottom + 4 }]}>
+      <View testID="combat-controls" style={[st.actions, esc.on && { alignSelf: 'center', borderWidth: 1, borderTopLeftRadius: 8, borderTopRightRadius: 8 }, { height: landscape ? height : esc.on ? 160 : 166 + ins.bottom, width: controlsWidth, flexGrow: 0, flexShrink: 0, paddingTop: landscape ? top + 4 : 4, paddingBottom: ins.bottom + 4 }, (tip || rerollAsk) && !cb.result && { overflow: 'visible' }]}>
         {/* El panel toma el cuero de la pestaña abierta: Atacar rojo, Habilidades azul, Objetos verde. */}
         <Piel tono={GROUP_TINT[activeGroup]} opacity={GROUP_TINT[activeGroup] ? 0.2 : 0.7} />
         {/* Móvil apaisado: la franja del turno va arriba de la columna de botones y el campo gana alto para las cartas. */}
@@ -938,7 +938,8 @@ export function Combat() {
                 ))}
               </View>
             ) : null}
-            <ScrollView style={{ maxHeight: tip.odds ? 110 : 150, flexGrow: 0 }} nestedScrollEnabled>
+            {/* El cuadro sube por encima del pie si hace falta; el texto largo se desplaza dentro (nunca queda cortado). */}
+            <ScrollView style={{ maxHeight: Math.max(tip.odds ? 110 : 150, Math.round(height * (tip.odds ? 0.26 : 0.36))), flexGrow: 0 }} nestedScrollEnabled persistentScrollbar>
               {tip.a?.off ? <Text style={st.stripOff}>{tip.a.off}</Text> : null}
               {tip.text ? <Text style={st.stripTxt}>{tip.text}</Text> : null}
               {tip.parts?.map((p, i) => (
