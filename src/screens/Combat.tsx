@@ -83,7 +83,7 @@ const LABEL_H = 13;
 /** Alto de la línea de combate entre los dos bandos. */
 const DIVIDER = 16;
 /** Alto que añade cada banda de zona además de sus cartas: su rótulo centrado encima, márgenes y borde. */
-const BAND_PAD = LABEL_H + 6;
+const BAND_PAD = LABEL_H + 13;
 /** Zonas del campo a las que lleva cada opción de movimiento. */
 type Zone = 'party-front' | 'party-back' | 'flank-left' | 'flank-right' | 'ledge';
 const MOVE_IDS = ['row', 'flank', 'ledge'];
@@ -576,7 +576,7 @@ export function Combat() {
           </View>
         );
       })}
-      {slots !== undefined ? <View style={st.budgetItem} accessible accessibilityLabel={`Espacios de conjuro: ${slots}`}><Text style={st.budgetTxt}>{`✦ ${slots}`}</Text></View> : null}
+      {slots !== undefined ? <View style={st.budgetItem} accessible accessibilityLabel={`Espacios de conjuro: ${slots}`}><Image source={IMG.esfera_violeta} style={{ width: 13, height: 13 }} /><Text style={st.budgetTxt}>{slots}</Text></View> : null}
     </Pressable>
   ) : null;
   const showBudget = () => {
@@ -590,7 +590,7 @@ export function Combat() {
         { h: `● Acción: ${left('action') ? 'disponible' : 'gastada'}`, t: 'Atacar, lanzar un conjuro, esquivar o huir.' },
         { h: `◆ Acción adicional: ${left('bonus') ? 'disponible' : 'gastada'}`, t: 'Pociones y algunos rasgos y conjuros rápidos.' },
         { h: `⇅ Movimiento: ${left('move') ? 'disponible' : 'gastado'}`, t: 'Cambiar de fila, ir al flanco o trepar a la cornisa con MOVER.' },
-        ...(slots !== undefined ? [{ h: `✦ Espacios de conjuro: ${slots}`, t: 'Los conjuros que no son trucos gastan uno.' }] : []),
+        ...(slots !== undefined ? [{ h: `Espacios de conjuro (esfera violeta): ${slots}`, t: 'Los conjuros que no son trucos gastan uno.' }] : []),
       ],
     });
   };
@@ -777,7 +777,7 @@ export function Combat() {
       </View>
       {/* Campo de batalla: enemigos arriba, línea de combate y vuestro grupo abajo, sin paneles de texto en medio. */}
       <View style={{ flex: 1, minHeight: 0 }} onLayout={e => setArea(e.nativeEvent.layout.height)}>
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'space-evenly' }}>
+        <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, justifyContent: 'space-evenly' }}>
           <View>
             {ledgeZone ? renderLedge() : null}
             <View style={{ flexDirection: 'row', alignItems: 'stretch' }}>
@@ -852,6 +852,7 @@ export function Combat() {
           <Text style={[st.goalTxt, cb.goal.status === 'ok' && { color: '#7fcf8f' }, cb.goal.status === 'fail' && { color: C.textDim, textDecorationLine: 'line-through' }]} numberOfLines={1}>
             {cb.goal.status === 'ok' ? '✓ ' : ''}{cb.goal.g.text}
           </Text>
+          <Icon path={mdiInformationOutline} size={14} color={C.textDim} />
         </Pressable>
       ) : null}
       <Pressable onPress={() => setLogOpen(o => !o)} accessibilityRole="button" accessibilityLabel={logOpen ? 'Plegar el registro' : 'Desplegar el registro'} style={st.lastRow}>
@@ -1317,9 +1318,9 @@ const st = StyleSheet.create({
   menuItem: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingHorizontal: 12 },
   menuTxt: { fontFamily: F.rulesBold, color: UI.ink.hi, fontSize: 14 },
   // Zonas del campo: sin paneles; un rótulo pequeño centrado entre dos líneas finas, y la zona se ilumina al mover.
-  band: { borderRadius: UI.radius.lg, paddingTop: LABEL_H, paddingBottom: 2, marginVertical: 1, borderWidth: 1, borderColor: 'transparent' },
+  band: { borderRadius: UI.radius.lg, paddingTop: LABEL_H + 7, paddingBottom: 2, marginVertical: 1, borderWidth: 1, borderColor: 'transparent' },
   side: { alignItems: 'center', marginHorizontal: 2, gap: 4 },
-  zoneLabelRow: { position: 'absolute', top: 0, left: 0, right: 0, height: LABEL_H, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  zoneLabelRow: { position: 'absolute', top: 0, left: 0, right: 0, height: LABEL_H, zIndex: 3, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   zoneRule: { width: 22, height: StyleSheet.hairlineWidth, backgroundColor: UI.line.soft },
   zoneRuleEnemy: { backgroundColor: 'rgba(224,134,111,0.4)' },
   zoneRuleLive: { backgroundColor: C.goldHi, width: 30 },
@@ -1387,7 +1388,7 @@ const st = StyleSheet.create({
   budgetItem: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 5, height: 20, borderRadius: UI.radius.pill, borderWidth: 1, borderColor: UI.line.soft, backgroundColor: 'rgba(224,181,110,0.08)' },
   budgetTxt: { fontFamily: F.rulesBold, color: UI.ink.hi, fontSize: 11, lineHeight: 14 },
   budgetTxtUsed: { color: UI.ink.low, textDecorationLine: 'line-through' },
-  actionGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 5, paddingHorizontal: 2, paddingVertical: 3 },
+  actionGrid: { flexGrow: 1, alignContent: 'center', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 5, paddingHorizontal: 2, paddingVertical: 3 },
   gridBtn: { width: '49.4%', flexGrow: 0, flexShrink: 0, minWidth: 0, marginHorizontal: 0, marginVertical: 0 },
   goal: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 20 },
   moveInfo: { gap: 2, paddingVertical: 2 },
