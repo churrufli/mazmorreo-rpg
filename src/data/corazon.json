@@ -2227,6 +2227,27 @@
               ]
             },
             {
+              "type": "chest",
+              "id": "b2_c07",
+              "locked": false,
+              "lock_dc": null,
+              "gold": 12,
+              "item": {
+                "id": "potion_healing",
+                "name": "Poción de curación",
+                "srd_item": "Potion of Healing",
+                "description": "Un frasco rojo envuelto en musgo."
+              },
+              "more_items": [
+                {
+                  "id": "potion_healing",
+                  "name": "Poción de curación",
+                  "srd_item": "Potion of Healing",
+                  "description": "Un frasco rojo envuelto en musgo."
+                }
+              ]
+            },
+            {
               "type": "prop",
               "prop": "fallen_tree",
               "count": 1

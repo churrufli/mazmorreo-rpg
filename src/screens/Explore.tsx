@@ -449,7 +449,7 @@ export function Explore() {
   const hero = g.party.find(c => c.isHero)!;
   const sheetChar = g.party.find(c => c.id === sheet);
   // Fichas del grupo: una por fila con uno o dos personajes; en dos columnas con tres o cuatro.
-  const twoCols = g.party.length > 2;
+  const twoCols = g.party.length > 1;
   const partyH = Math.ceil(g.party.length / (twoCols ? 2 : 1)) * 50 + 14;
   const here = g.drops?.[dropKey(g)] ?? [];
   const restImg: ImgKey = ADVS[advOf(g.zone)].restImg;
