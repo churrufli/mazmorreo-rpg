@@ -33,3 +33,19 @@ test('comparar equipo: la CA con y sin la armadura, y el arma frente a la que ll
   expect(compareItem(hero, 'potion_healing')).toBeUndefined();
   expect(JSON.stringify(hero)).toBe(before);
 });
+
+test('la llave de zona no sale del grupo aunque las mochilas estén llenas al irse un aliado', () => {
+  const { newGame } = require('./game');
+  const { handOver } = require('./dungeon');
+  const { MAX_ITEMS } = require('./rules');
+  const g = newGame(7, 'Brakka', 'fighter', 'human');
+  const hero = g.party[0];
+  hero.items = [...hero.items.filter((i: any) => i.id === 'longsword'), ...Array.from({ length: MAX_ITEMS }, () => newItem('potion_healing'))].slice(0, MAX_ITEMS);
+  const ally = createHero('Tiko Manosrápidas', 'rogue', 'halfling');
+  ally.items = [newItem('bark_amulet')];
+  const lines = handOver(g, ally);
+  expect(hero.items.some((i: any) => i.id === 'bark_amulet')).toBe(true);
+  expect(hero.items.length).toBeLessThanOrEqual(MAX_ITEMS);
+  expect((g.chest ?? []).map((i: any) => i.id)).toEqual(['potion_healing']);
+  expect(lines.join(' ')).toMatch(/Amuleto de corteza/);
+});
