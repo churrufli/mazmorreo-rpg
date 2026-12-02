@@ -578,12 +578,20 @@ function Sheet({ c, party, onGive, onDrop, onUse, onFlip }: { c: Char; party?: C
   );
   const equipped = c.items.filter(i => equipState(c, i)?.on);
   const slotName = (i: Item) => { const d = ITEMS[i.id]; return d.armor ? 'Armadura' : d.kind === 'shield' ? 'Escudo' : d.weapon?.ranged ? 'A distancia' : 'Cuerpo a cuerpo'; };
-  const itemCell = (item: Item | undefined, i: number) => (
-    <Pressable key={item ? item.uid : `v${i}`} accessibilityRole={item ? 'button' : undefined} accessibilityLabel={item ? ITEMS[item.id].name : undefined}
+  // Objetos iguales sin equipar en una sola casilla con su cantidad (el autor 2026-12-02); cada uno sigue ocupando su hueco.
+  const stacks: { item: Item; n: number }[] = [];
+  for (const item of c.items) {
+    const same = !equipState(c, item)?.on && stacks.find(x => x.item.id === item.id && !equipState(c, x.item)?.on);
+    if (same) same.n++; else stacks.push({ item, n: 1 });
+  }
+  const cells = [...stacks, ...Array.from({ length: Math.max(0, MAX_ITEMS - c.items.length) }, () => undefined)];
+  const itemCell = (item: Item | undefined, i: number, n = 1) => (
+    <Pressable key={item ? item.uid : `v${i}`} accessibilityRole={item ? 'button' : undefined} accessibilityLabel={item ? `${ITEMS[item.id].name}${n > 1 ? ` ×${n}` : ''}` : undefined}
       style={[st.slot, item && equipState(c, item)?.on && st.slotOn, item && sel === item.uid && st.slotSel]} onPress={() => item && setSel(item.uid === sel ? undefined : item.uid)}>
       {/* Al seleccionarlo, el objeto da un pequeño salto; la marca de equipado aparece con rebote. */}
       {item ? <PopIn key={`${item.uid}:${sel === item.uid}`} skip={sel !== item.uid} from={0.82}><Image source={IMG[ITEMS[item.id].img]} style={{ width: 46, height: 46 }} /></PopIn> : null}
       {item && equipState(c, item)?.on ? <View style={st.onMark}><Icon path={mdiCheck} size={11} color={C.bg} /></View> : null}
+      {n > 1 ? <Text style={st.stackN}>×{n}</Text> : null}
     </Pressable>
   );
   return (
@@ -664,7 +672,7 @@ function Sheet({ c, party, onGive, onDrop, onUse, onFlip }: { c: Char; party?: C
         <Text style={st.abilSave}>{c.items.length} / {MAX_ITEMS} huecos</Text>
       </View>
       <View style={st.grid}>
-        {Array.from({ length: MAX_ITEMS }).map((_, i) => itemCell(c.items[i], i))}
+        {cells.map((x, i) => itemCell(x?.item, i, x?.n))}
       </View>
       {it ? (
         <View style={st.itemBox}>
@@ -858,6 +866,7 @@ const st = StyleSheet.create({
   slot: { width: 58, height: 58, borderWidth: 1, borderColor: 'rgba(224,181,110,0.16)', borderRadius: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.35)' },
   slotSel: { borderColor: C.goldHi, borderWidth: 1.5, backgroundColor: 'rgba(224,181,110,0.12)' },
   slotOn: { borderColor: 'rgba(224,181,110,0.5)' },
+  stackN: { position: 'absolute', right: 3, bottom: 1, fontFamily: F.rulesBold, fontSize: 12, color: C.goldHi, textShadowColor: '#000', textShadowRadius: 3 },
   onMark: { position: 'absolute', right: 3, top: 3, width: 14, height: 14, borderRadius: 7, backgroundColor: C.goldHi, alignItems: 'center', justifyContent: 'center' },
   equipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 },
   equip: { flexBasis: '48%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 6, padding: 6, borderRadius: 6, borderWidth: 1, borderColor: 'rgba(224,181,110,0.3)', backgroundColor: 'rgba(224,181,110,0.06)' },

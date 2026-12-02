@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Image, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { mdiAlertOutline, mdiDiceMultipleOutline, mdiPencilOutline, mdiShareVariantOutline, mdiTrashCanOutline } from '@mdi/js';
 import { useEscritorio } from '../ui/escritorio';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,6 +21,49 @@ import { CAMBIOS } from '../versionWeb';
 import { useFxMode } from '../ui/movimiento';
 import { exportGame, importGame } from '../engine/copia';
 import { abrirCopia, compartirCopia } from '../platform';
+
+/** Los dos faroles de la entrada de la mina en la imagen del título (fracción de su ancho y alto, 720×1279). */
+const FAROLES = [[0.281, 0.466], [0.622, 0.497]];
+/**
+ * Halo cálido sobre cada farol que tiembla como una llama (el autor 2026-12-02: «parpadeo suave de los faroles»).
+ * Solo en el móvil, donde la imagen cubre la pantalla y se sabe dónde caen; con efectos reducidos queda quieto y sin efectos no sale.
+ */
+function Faroles() {
+  const { width, height } = useWindowDimensions();
+  const esc = useEscritorio();
+  const fx = useFxMode();
+  const vs = useRef(FAROLES.map(() => new Animated.Value(0.7))).current;
+  useEffect(() => {
+    if (fx !== 'full') return;
+    // Cada farol con su propio ritmo: subidas y bajadas cortas de duración desigual.
+    const runs = vs.map((v, i) => Animated.loop(Animated.sequence(
+      [0.95, 0.6, 0.85, 0.5, 1, 0.7, 0.9, 0.65].map((to, k) => Animated.timing(v, { toValue: to, duration: 90 + ((k * 7 + i * 13) % 5) * 70, easing: Easing.inOut(Easing.quad), useNativeDriver: true })),
+    )));
+    runs.forEach(r => r.start());
+    return () => runs.forEach(r => r.stop());
+  }, [fx, vs]);
+  if (esc.on || fx === 'off') return null;
+  const k = Math.max(width / 720, height / 1279), ox = (width - 720 * k) / 2, oy = (height - 1279 * k) / 2;
+  const r = 70 * k;
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      {FAROLES.map(([fx0, fy0], i) => (
+        <Animated.View key={i} style={{ position: 'absolute', left: ox + fx0 * 720 * k - r, top: oy + fy0 * 1279 * k - r, width: r * 2, height: r * 2, opacity: vs[i] }}>
+          <Svg width={r * 2} height={r * 2}>
+            <Defs>
+              <RadialGradient id={`farol${i}`} cx="50%" cy="50%" r="50%">
+                <Stop offset="0" stopColor="#ffd27a" stopOpacity={0.55} />
+                <Stop offset="0.35" stopColor="#ff9a3c" stopOpacity={0.22} />
+                <Stop offset="1" stopColor="#ff8a2a" stopOpacity={0} />
+              </RadialGradient>
+            </Defs>
+            <Circle cx={r} cy={r} r={r} fill={`url(#farol${i})`} />
+          </Svg>
+        </Animated.View>
+      ))}
+    </View>
+  );
+}
 
 /** Motas de luz que suben despacio, como polvo o ascuas. */
 function Particles({ n: n0 = 24, h }: { n?: number; h?: number }) {
@@ -78,6 +121,7 @@ export function Title() {
   const scale = logo.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] });
   return (
     <Bg src={IMG.titulo} dim={0.15} wash>
+      <Faroles />
       <Particles />
       <View style={[st.titleWrap, { paddingTop: ins.top + 40 }]}>
         <Animated.View style={{ alignSelf: 'stretch', alignItems: 'center', opacity: logo, transform: [{ scale }] }}>

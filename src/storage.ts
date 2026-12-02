@@ -1,3 +1,4 @@
+import { Dimensions } from 'react-native';
 import { createMMKV } from 'react-native-mmkv';
 import type { Game } from './engine/game';
 
@@ -39,7 +40,9 @@ export const setFlag = (k: string, on: boolean) => kv.set(`opt:${k}`, on ? 'on' 
 export const getLevel = (k: string, def: number) => { const v = Number(kv.getString(`vol:${k}`)); return kv.getString(`vol:${k}`) != null && v >= 0 && v <= 10 ? v : def; };
 export const setLevel = (k: string, v: number) => kv.set(`vol:${k}`, String(v));
 /** Zoom del mapa: se conserva entre pantallas y al cerrar el juego. */
-export const getZoom = () => { const v = Number(kv.getString('opt:zoom')); return v >= 0.5 && v <= 2.6 ? v : 1.4; };
+/** Zoom inicial del mapa según la pantalla: 1,4 en un móvil normal y más en las grandes, para que la sala la llene (el autor 2026-12-02). */
+const zoomPorPantalla = () => { const { width, height } = Dimensions.get('window'); return Math.max(1.2, Math.min(2.2, Math.min(width, height) / 280)); };
+export const getZoom = () => { const v = Number(kv.getString('opt:zoom')); return v >= 0.5 && v <= 2.6 ? v : zoomPorPantalla(); };
 export const setZoom = (v: number) => kv.set('opt:zoom', String(v));
 export const getDev = () => kv.getString('opt:dev') === 'on';
 export const setDev = (on: boolean) => kv.set('opt:dev', on ? 'on' : 'off');
