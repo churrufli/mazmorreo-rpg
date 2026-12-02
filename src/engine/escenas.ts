@@ -5,7 +5,7 @@ import { ABIL_NAME, Ability, ClassId, ITEMS, MONSTERS, SKILLS, Skill, SpeciesId 
 import { GOALS } from '../data/objetivos';
 import { TONE_LINES, Tone } from '../data/comentarios';
 import { ADVS, advOf } from './aventuras';
-import { logEvs, reached, contentById, dropKey, encounterById, encounterGroup, lightUp, rolledEnemies, Ev, giveItem, ShownRoll } from './dungeon';
+import { logEvs, reached, contentById, dropKey, encounterById, encounterGroup, rolledEnemies, Ev, giveItem, ShownRoll } from './dungeon';
 import type { Game } from './game';
 import { die, pick, roll } from './rng';
 import { setElems } from './elementos';
@@ -145,7 +145,7 @@ export function applyEffect(g: Game, e: Effect, who?: Char): { lines: string[]; 
   if (e.remove && !g.done.includes(e.remove)) { g.done.push(e.remove); g.fallen = { ...g.fallen, [e.remove]: {} }; }
   if (e.reveal && !g.found.includes(e.reveal)) {
     g.found.push(e.reveal);
-    lightUp(g, e.reveal);
+    // Solo parpadea en amarillo en el mapa: lo que hay alrededor sigue bajo la niebla hasta que lo veáis (el autor 2026-12-02).
     // El descubrimiento se registra en el juego, pero el relato no presupone
     // que exista un saco, pared, puerta o pasadizo visible en la ilustración.
     lines.push('Ya lo puedes ver en el mapa.');
@@ -257,7 +257,9 @@ export function sizeEncounter(g: Game, ids: string[], boss: boolean) {
   }
   const lvl = Math.max(1, Math.min(8, Math.round(team.reduce((n, c) => n + c.level, 0) / Math.max(1, team.length))));
   // Modo desafío: todos los combates con el presupuesto moderado de los jefes.
-  const target = (boss || g.hard ? BUDGET[lvl][0] : LOW[lvl]) * team.length;
+  // Igual los «elite» (jefes de sala como Brezna): con el presupuesto bajo se quedaban sin escolta (el autor 2026-12-02).
+  const elite = ids.some(x => (encounterById(x) as { elite?: boolean } | undefined)?.elite);
+  const target = (boss || elite || g.hard ? BUDGET[lvl][0] : LOW[lvl]) * team.length;
   // Las decisiones que añaden o quitan un enemigo no cuentan aquí: se aplican encima (ver enemiesOf).
   const cap = maxFoesFor(team.length);
   const xpOf = (e: any) => MONSTERS[e.srd_creature]?.xp ?? 0;

@@ -321,11 +321,11 @@
             {
               "type": "scene",
               "id": "m1_q02",
-              "title": "El kobold del puente",
+              "title": "El kobold rezagado",
               "img": "escena_kobold_puente",
               "decision": true,
               "after": "m1_e02",
-              "text": "Un kobold herido se aferra a la cuerda del puente y os mira aterrado. No parece dispuesto a luchar.",
+              "text": "Un kobold resbala sobre el hielo en plena ventisca. Al veros suelta la lanza y chilla de miedo. No parece dispuesto a luchar.",
               "question": "¿Qué decidís?",
               "options": [
                 {
