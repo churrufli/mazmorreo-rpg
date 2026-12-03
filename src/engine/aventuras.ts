@@ -40,7 +40,10 @@ export interface Adv {
    * como tarde al entrar en la sala del jefe y es el mínimo con el que se sale de ella.
    */
   level: number;
-  /** Multiplicador de los PX de sus combates (por defecto 1): el nivel objetivo llega hacia la mitad de la aventura. */
+  /**
+   * Multiplicador de los PX de sus combates (por defecto 1): el nivel objetivo llega hacia la mitad de la aventura.
+   * El autor 2026-12-02: se subía ya en la primera zona; ahora 2, 1, 2 y 4 (Hondaroca sigue en 2 porque su zona 1 es la más dura).
+   */
   xpScale?: number;
   /** Dónde acompaña el aliado de la aventura anterior («por la linde»). */
   escortWhere?: string;
@@ -81,7 +84,7 @@ export const ADVS: Record<AdvId, Adv> = {
       ...Object.fromEntries(BD.allies.map(a => [a.id, a.name])), [BD.traitor.id]: BD.traitor.name, corazon: BD.boss.name,
     },
     faces: { maren: 'ally_maren', anselmo: 'ally_kallux', ivelle: 'ally_ivelle', telmo: 'ally_telmo', ortiga: 'abuela_ortiga', corazon: 'corazon_hueco' },
-    prev: 'hondaroca', level: 3, xpScale: 2, escortWhere: 'por la linde', restImg: 'campamento',
+    prev: 'hondaroca', level: 3, xpScale: 1, escortWhere: 'por la linde', restImg: 'campamento',
     trapImg: 'trampa_bosque',
   },
   montana: {
@@ -94,7 +97,7 @@ export const ADVS: Record<AdvId, Adv> = {
     allyImg: { vurka: 'ally_vurka', durnok: 'ally_durnok', syrael: 'ally_ghaldra', aldric: 'ally_aldric' },
     speakers: { ...Object.fromEntries(MD.allies.map(a => [a.id, a.name])), sabio: MD.sage.name, dragon: MD.boss.name },
     faces: { vurka: 'ally_vurka', durnok: 'ally_durnok', syrael: 'ally_ghaldra', aldric: 'ally_aldric', sabio: 'ally_telmo', dragon: 'dragon_blanco_joven' },
-    prev: 'corazon_hueco', level: 4, xpScale: 3, escortWhere: 'por el paso nevado', restImg: 'hoguera_nieve',
+    prev: 'corazon_hueco', level: 4, xpScale: 2, escortWhere: 'por el paso nevado', restImg: 'hoguera_nieve',
     trapImg: 'trampa_montana',
   },
   // Basada en «Tomb of the Serpent Kings», de Skerples (Coins and Scrolls), CC BY-NC-SA.
@@ -109,7 +112,7 @@ export const ADVS: Record<AdvId, Adv> = {
     allyImg: { zeyna: 'ally_zeyna', hassim: 'ally_hassim', yara: 'ally_iskarra', teodor: 'ally_teodor' },
     speakers: { ...Object.fromEntries(TD.allies.map(a => [a.id, a.name])), [TD.npc.id]: TD.npc.name, xiximanter: TD.boss.name },
     faces: { zeyna: 'ally_zeyna', hassim: 'ally_hassim', yara: 'ally_iskarra', teodor: 'ally_teodor', baltoplat: 'baltoplat', xiximanter: 'xiximanter' },
-    prev: 'montana', level: 5, xpScale: 6, escortWhere: 'por la tumba falsa', restImg: 'campamento_tumba',
+    prev: 'montana', level: 5, xpScale: 4, escortWhere: 'por la tumba falsa', restImg: 'campamento_tumba',
     trapImg: 'trampa_tumba',
   },
 };
