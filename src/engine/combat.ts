@@ -40,6 +40,8 @@ export interface Unit {
   shield?: boolean;
   bless?: boolean;
   guided?: boolean;
+  /** Dado marcado bajo puesto sobre este enemigo: su próxima tirada de ataque o de salvación saca este número. */
+  doomed?: number;
   /** Escondido: el resultado de su Sigilo (lo que tiene que igualar la Percepción de quien le busque). */
   hidden?: number;
   /** Distraído con Ayudar: el próximo ataque de un aliado de quien ayuda contra él tiene ventaja (clave de quien ayuda). */
@@ -237,7 +239,7 @@ export interface Combat {
   noise?: boolean;
   noiseWarned?: boolean;
   /** Ataque fallado que se puede repetir con Inspiración heroica (decide el jugador). */
-  reroll?: { a: string; t: string; o: AtkOpts; adv: number; total: number };
+  reroll?: { a: string; t: string; o: AtkOpts; adv: number; total: number; d20: number; insp?: boolean; mark?: number };
   /** La pieza del flanco: el enemigo que corre a usarla, si ya se ha activado y los enemigos encerrados (la jaula). */
   runner?: string;
   fired?: boolean;
@@ -1044,7 +1046,9 @@ interface AtkOpts { name: string; toHit: number; dice: string; bonus: number; ty
   /** Modificador de característica del daño (Rozar lo hace al fallar; Hendir y Mella no lo suman). Con Mella, la otra arma ligera. */
   abilDmg?: number; offhand?: string;
   /** Repetición con Inspiración heroica: la misma ventaja o desventaja, sin volver a gastar estados. */
-  rerollAdv?: number }
+  rerollAdv?: number;
+  /** Dado marcado: el d20 sale con este número. */
+  forceD20?: number }
 
 /** Un enemigo grande en la vanguardia cubre a su tirador de detrás: media cobertura, +2 a la CA (SRD). */
 const coverOf = (cb: Combat, a: Unit, t: Unit) =>
@@ -1139,7 +1143,9 @@ function attack(g: Game, cb: Combat, a: Unit, t: Unit, o: AtkOpts): boolean {
   const { up, down } = why;
   const adv = o.rerollAdv ?? (up.length && down.length ? 0 : up.length ? 1 : down.length ? -1 : 0);
   const cover = coverOf(cb, a, t);
-  let d20 = rollD20(g, adv, isHalfling(g, a));
+  let d20 = o.forceD20 ?? a.doomed ?? rollD20(g, adv, isHalfling(g, a));
+  if (o.forceD20 !== undefined || a.doomed !== undefined) lastPair = undefined;
+  if (a.doomed !== undefined) { say(cb, `El dado marcado pesa sobre ${a.name}: saca un ${a.doomed}.`, 'info'); a.doomed = undefined; }
   const bless = a.bless || a.heroism ? die(g.rng, 4) : 0;
   const tac = tacticBonus(cb, a, t, o.ranged);
   const toHit = o.toHit - rustOf(a, o.name) + tac.n;
@@ -1164,7 +1170,11 @@ function attack(g: Game, cb: Combat, a: Unit, t: Unit, o: AtkOpts): boolean {
     if (o.mastery === 'graze' && (o.abilDmg ?? 0) > 0) { say(cb, `Rozar: el filo le alcanza igualmente.`, 'info'); applyDamage(g, cb, t, o.abilDmg!, o.type, a); }
     nick(g, cb, a, t, o);
     // Inspiración heroica: el jugador decide si repite el dado (SRD 5.2.1); se ofrece al acabar la acción.
-    if (a.side === 'party' && o.rerollAdv === undefined && canInspire(g, charOf(g, a))) cb.reroll = { a: a.key, t: t.key, o, adv, total };
+    // Dado marcado alto (el autor 2026-12-03): también se ofrece cambiar el d20 por él.
+    if (a.side === 'party' && o.rerollAdv === undefined) {
+      const insp = canInspire(g, charOf(g, a)), mark = highMark(g, d20);
+      if (insp || mark) cb.reroll = { a: a.key, t: t.key, o, adv, total, d20, insp: insp || undefined, mark };
+    }
     return false;
   }
   say(cb, `${a.name} usa ${o.name}${advTxt}: ${d20}+${toHit + bless} = ${total}. ${crit ? '¡CRÍTICO!' : 'Impacta.'}`, crit ? 'big' : undefined);
@@ -1275,6 +1285,36 @@ export function useInspiration(g: Game, cb: Combat) {
   if (!checkEnd(g, cb)) planAll(g, cb);
 }
 
+/** Dados marcados altos (18 o más) y bajos (3 o menos). */
+export const HIGH_MARK = 18, LOW_MARK = 3, MAX_MARKED = 2;
+/** El dado marcado alto más grande que mejora ese d20, si lo hay. */
+const highMark = (g: Game, d20: number) => { const v = Math.max(0, ...(g.marked ?? []).filter(x => x >= HIGH_MARK)); return v > d20 ? v : undefined; };
+/** El dado marcado bajo más pequeño, si lo hay. */
+export const lowMark = (g: Game) => { const v = (g.marked ?? []).filter(x => x <= LOW_MARK); return v.length ? Math.min(...v) : undefined; };
+const spendMark = (g: Game, v: number) => { const m = [...(g.marked ?? [])]; m.splice(m.indexOf(v), 1); g.marked = m; };
+
+/** El jugador gasta un dado marcado alto: el d20 del último ataque fallado pasa a ser ese número. */
+export function useMarked(g: Game, cb: Combat) {
+  const r = cb.reroll;
+  cb.reroll = undefined;
+  const a = cb.units.find(x => x.key === r?.a), t = cb.units.find(x => x.key === r?.t);
+  if (!r?.mark || !a || !t || cb.result || !conscious(a) || !alive(t) || !g.marked?.includes(r.mark)) return;
+  spendMark(g, r.mark);
+  say(cb, `${a.name} gasta un dado marcado: el ${r.d20} pasa a ser un ${r.mark}.`, 'big');
+  attack(g, cb, a, t, { ...r.o, rerollAdv: r.adv, forceD20: r.mark });
+  if (!checkEnd(g, cb)) planAll(g, cb);
+}
+
+/** Tras ganar un combate se tira un d20 de botín: si sale 18 o más, o 3 o menos, se guarda con su número (2 como mucho). */
+function lootMark(g: Game): string | undefined {
+  if ((g.marked?.length ?? 0) >= MAX_MARKED) return undefined;
+  const v = die(g.rng, 20);
+  if (v > LOW_MARK && v < HIGH_MARK) return undefined;
+  g.marked = [...(g.marked ?? []), v];
+  return v >= HIGH_MARK ? `Dado marcado: guardáis un ${v}. Si falláis un ataque, podréis cambiar el dado por él.`
+    : `Dado marcado: guardáis un ${v}. Ponedlo sobre un enemigo y su próxima tirada será ese ${v}.`;
+}
+
 /** El enemigo busca a quien se ha escondido: Percepción contra su Sigilo. Si iguala o supera, le encuentra. */
 function spot(g: Game, cb: Combat, e: Unit, t: Unit): boolean {
   const d20 = die(g.rng, 20), total = d20 + (MONSTERS[e.mon!].saves.wis ?? 0), ok = total >= t.hidden!;
@@ -1291,7 +1331,8 @@ function saveRoll(g: Game, cb: Combat, t: Unit, abil: Ability, dc: number, label
   else bonus = MONSTERS[t.mon!].saves[abil] ?? 0;
   if (t.bless || t.heroism) bonus += die(g.rng, 4);
   if (t.side === 'party') bonus += aura(g, cb);
-  const d20 = rollD20(g, adv, isHalfling(g, t));
+  const d20 = t.doomed ?? rollD20(g, adv, isHalfling(g, t));
+  if (t.doomed !== undefined) { lastPair = undefined; say(cb, `El dado marcado pesa sobre ${t.name}: saca un ${t.doomed}.`, 'info'); t.doomed = undefined; }
   const ok = d20 + bonus >= dc;
   setRoll(cb, { d20, total: d20 + bonus, label: `Salvación de ${label} de ${t.name} · CD ${dc}`, ok, enemy: t.side === 'enemy', who: t.name, save: true, ...pairOf() });
   say(cb, `Salvación de ${label} de ${t.name}: ${d20}${bonus >= 0 ? '+' : ''}${bonus} = ${d20 + bonus} contra CD ${dc}. ${ok ? `${t.name} la supera` : `${t.name} falla`}.`, ok ? 'miss' : undefined);
@@ -1600,6 +1641,8 @@ function finish(g: Game, cb: Combat, result: 'win' | 'lose' | 'fled') {
       msgs.push(`${c.name} usa Astucia mágica: recupera ${back} espacio${back > 1 ? 's' : ''} de pacto.`);
     }
     if (gold) msgs.push(`Botín: ${gold} monedas de oro.`);
+    const mark = lootMark(g);
+    if (mark) msgs.push(mark);
     const got = new Map<string, number>();
     const floor: string[] = [];
     for (const d of drops) {
@@ -1711,7 +1754,7 @@ export function moveInfo(g: Game, cb: Combat, a: Action): string {
 
 /** ¿Le queda al personaje algo útil que hacer (cambiar de fila también cuenta)? Si no, su turno acaba solo. */
 // Ir atrás no cuenta: si es lo único que queda, el turno acaba solo.
-export const hasUseful = (g: Game, cb: Combat) => actionsFor(g, cb).some(a => !a.off && !a.id.startsWith('flank') && a.id !== 'ledge' && a.id !== 'disengage:bonus' && !(a.id === 'row' && current(cb).row === 'front'));
+export const hasUseful = (g: Game, cb: Combat) => actionsFor(g, cb).some(a => !a.off && !a.id.startsWith('flank') && a.id !== 'ledge' && a.id !== 'disengage:bonus' && a.id !== 'die' && !(a.id === 'row' && current(cb).row === 'front'));
 
 export function actionsFor(g: Game, cb: Combat): Action[] {
   const u = current(cb);
@@ -1843,6 +1886,9 @@ export function actionsFor(g: Game, cb: Combat): Action[] {
     // Asustado por una momia de la vanguardia: no puede acercarse a ella.
     if (u.row === 'front' || fearOf(cb, u)?.row !== 'front') A.push({ id: 'row', label: u.row === 'front' ? 'Ir atrás' : 'Ir delante', cost: 'move', target: 'none' });
   }
+  // Dado marcado bajo (el autor 2026-12-03): sin gastar nada, sobre un enemigo; su próxima tirada saca ese número.
+  const low = lowMark(g);
+  if (low !== undefined) A.push({ id: 'die', label: `Dado marcado (${low})`, cost: 'free', target: 'enemy', detail: `su próxima tirada será ${low}` });
   A.push({ id: 'flee', label: 'Huir', cost: 'action', target: 'none' });
   // Quita lo que ya no se puede pagar este turno.
   return A.filter(a => (a.cost === 'action' ? !cb.acted : a.cost === 'bonus' ? !cb.bonus : a.cost === 'move' ? !cb.moved : true))
@@ -1861,7 +1907,7 @@ function slip(g: Game, cb: Combat, u: Unit): boolean {
   return true;
 }
 
-const KEEP_INVISIBLE = ['dodge', 'help', 'row', 'flank', 'ledge', 'potion', 'dust', 'surge', 'second_wind', 'rage', 'hide', 'adrenaline'];
+const KEEP_INVISIBLE = ['dodge', 'help', 'die', 'row', 'flank', 'ledge', 'potion', 'dust', 'surge', 'second_wind', 'rage', 'hide', 'adrenaline'];
 const CURE = 'cura el veneno';
 const COLD = 'resiste el frío';
 const ELIXIR = 'quita veneno y parálisis';
@@ -1878,6 +1924,7 @@ export function targetsFor(cb: Combat, a: Action): Unit[] {
   const u = current(cb);
   if (a.target === 'enemy-melee') return validTargets(cb, u, 'melee');
   if (a.id === 'protect') return protectable(cb, u);
+  if (a.id === 'die') return cb.units.filter(x => x.side === 'enemy' && conscious(x) && !isPiece(x) && x.doomed === undefined);
   if (a.target === 'enemy') {
     if (a.id === 'sleep') return validTargets(cb, u, 'ranged');
     return validTargets(cb, u, 'ranged');
@@ -2256,6 +2303,14 @@ export function perform(g: Game, cb: Combat, a: Action, targetKey?: string) {
       const abil: Ability = (m.saves.str ?? 0) >= (m.saves.dex ?? 0) ? 'str' : 'dex';
       if (saveRoll(g, cb, t!, abil, grappleDc(c), abil === 'str' ? 'Fuerza' : 'Destreza')) say(cb, `${t!.name} se zafa de ${u.name}.`, 'miss');
       else { t!.grappled = u.key; t!.plan = undefined; say(cb, `${u.name} agarra a ${t!.name}: no podrá cambiar de fila ni huir.`, 'big'); }
+      break;
+    }
+    case 'die': {
+      const low = lowMark(g);
+      if (low === undefined || !t) break;
+      spendMark(g, low);
+      t.doomed = low;
+      say(cb, `${u.name} pone un dado marcado sobre ${t.name}: su próxima tirada será un ${low}.`, 'big');
       break;
     }
     case 'help': t!.helped = u.key; say(cb, `${u.name} distrae a ${t!.name}: el próximo ataque de un aliado contra él tendrá ventaja.`, 'info'); break;

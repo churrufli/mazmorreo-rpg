@@ -9,7 +9,7 @@ import { C, P, F, UI } from '../theme';
 import { WEB_BAR } from '../platform';
 import { foeList } from '../ui/anuncio';
 import { useStore } from '../store';
-import { Action, FlankSide, HEALS, MASTERY_NAME, Unit, actionsFor, flankSideOf, autoTurn, behaviorOf, current, hasUseful, masteryOf, moveInfo, preview, targetsFor } from '../engine/combat';
+import { Action, FlankSide, HEALS, MASTERY_NAME, Unit, actionsFor, flankSideOf, autoTurn, behaviorOf, current, hasUseful, HIGH_MARK, LOW_MARK, masteryOf, moveInfo, preview, targetsFor } from '../engine/combat';
 import { Card, CardInfo, CardModal, resetFx, slotsOf } from '../ui/Card';
 import { statesOf } from '../ui/estados';
 import { ADVS, TOWNS, advOf } from '../engine/aventuras';
@@ -764,6 +764,13 @@ export function Combat() {
       {/* Cabecera compacta: asalto, retratos por iniciativa (el activo en dorado) y menú. */}
       <View style={[st.turns, lit('turns')]}>
         <View style={st.roundBox}><Text style={st.roundSmall}>Asalto</Text><Text style={st.roundNum}>{cb.round}</Text></View>
+        {/* Dados marcados guardados (el autor 2026-12-03): altos en oro, bajos en rojo. */}
+        {g.marked?.length ? (
+          <Pressable testID="combat-marked" accessibilityRole="button" accessibilityLabel={`Dados marcados: ${g.marked.join(' y ')}`} onPress={() => pushToast([{ t: `Dados marcados: los de ${HIGH_MARK} o más cambian un ataque fallado; los de ${LOW_MARK} o menos se ponen sobre un enemigo.`, kind: 'big' }])} style={st.roundBox}>
+            <Text style={st.roundSmall}>Dados</Text>
+            <View style={{ flexDirection: 'row', gap: 3 }}>{g.marked.map((v, i) => <Text key={i} style={[st.roundNum, { fontSize: 14 }, v <= LOW_MARK && { color: '#e0705a' }]}>{v}</Text>)}</View>
+          </Pressable>
+        ) : null}
         <ScrollView ref={turnsRef} horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ alignItems: 'center', gap: 7, paddingHorizontal: 7, paddingVertical: 4 }}>
           {cb.order.map((k, i) => {
             const u = cb.units.find(x => x.key === k);
@@ -955,14 +962,16 @@ export function Combat() {
             </View>
           </View>
         ) : null}
-        {/* Inspiración heroica: tras fallar, el jugador decide si repite el dado (SRD 5.2.1). */}
+        {/* Inspiración heroica y dado marcado alto: tras fallar, el jugador decide si repite o cambia el dado. */}
         {rerollAsk && !tip ? (
           <View testID="combat-reroll" style={[st.strip, { bottom: ins.bottom + 4 }]}>
             <Piel />
-            <Text style={st.stripTitle}>INSPIRACIÓN HEROICA</Text>
-            <Text style={st.stripTxt}>{`${me.name} ha fallado (${rerollAsk.total}). ¿Repites el dado? Te quedas con el nuevo resultado y la inspiración se gasta hasta la próxima aventura.`}</Text>
+            <Text style={st.stripTitle}>{rerollAsk.insp ? (rerollAsk.mark ? 'INSPIRACIÓN O DADO MARCADO' : 'INSPIRACIÓN HEROICA') : 'DADO MARCADO'}</Text>
+            <Text style={st.stripTxt}>{rerollAsk.insp ? `${me.name} ha fallado (${rerollAsk.total}). ¿Repites el dado? Te quedas con el nuevo resultado y la inspiración se gasta hasta la próxima aventura.${rerollAsk.mark ? ` O cambia el ${rerollAsk.d20} del dado por tu dado marcado: un ${rerollAsk.mark}.` : ''}`
+              : `${me.name} ha fallado con un ${rerollAsk.d20} en el dado. ¿Lo cambias por tu dado marcado, un ${rerollAsk.mark}?`}</Text>
             <View style={st.stripBtns}>
-              <Btn small combatTone="child" tint="oro" primary label="Repetir dado" onPress={() => reroll(true)} style={{ flex: 1, minHeight: 40 }} />
+              {rerollAsk.insp ? <Btn small combatTone="child" tint="oro" primary label="Repetir dado" onPress={() => reroll(true)} style={{ flex: 1, minHeight: 40 }} /> : null}
+              {rerollAsk.mark ? <Btn small combatTone="child" tint="oro" primary label={`Usar el ${rerollAsk.mark}`} onPress={() => reroll('mark')} style={{ flex: 1, minHeight: 40 }} /> : null}
               <Pressable accessibilityRole="button" accessibilityLabel="Conservar resultado" onPress={() => reroll(false)} style={st.stripClose}><Text style={st.stripCloseTxt}>Conservar</Text></Pressable>
             </View>
           </View>
