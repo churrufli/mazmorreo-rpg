@@ -57,3 +57,15 @@ describe('pasillos de la Fortaleza enana como en la ilustración', () => {
     expect(near(a, mid) && near(mid, b)).toBe(true);
   });
 });
+
+describe('tumba falsa como en la ilustración', () => {
+  // El pasillo de la despensa acababa una casilla antes del de la cámara del arquitecto y no se podía pasar de uno a otro.
+  test('[-4,28], [-3,28] y [-2,28] quedan seguidas', () => {
+    const g = newGame(1, 'Prueba', 'fighter', 'human');
+    enterZone(g, 's1');
+    const pass = passable(g, 's1');
+    expect(pass.has('-3,28')).toBe(true);
+    const near = (x: Hex, y: Hex) => neighbors(x).some(n => hkey(n) === hkey(y));
+    expect(near([-4, 28], [-3, 28]) && near([-3, 28], [-2, 28])).toBe(true);
+  });
+});
