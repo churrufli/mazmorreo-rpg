@@ -2,6 +2,11 @@
 
 Este documento resume hitos funcionales comprobados en el código y en las PR recientes. **No sustituye las notas de versión de cada APK**, cuyo número depende de la ejecución de GitHub Actions.
 
+## 3 de diciembre de 2026 — Dados marcados
+
+- `lootMark()` en `src/engine/combat.ts`: tras cada victoria, d20 de botín; con 18+ o 3- se guarda en `Game.marked` (2 como mucho).
+- Alto: tras un ataque fallado del grupo, la franja de repetición ofrece cambiar el d20 por él (`useMarked`). Bajo: acción libre «Dado marcado» sobre un enemigo (`Unit.doomed`), que fija su próximo ataque o salvación.
+
 ## 2 de diciembre de 2026 — Interfaz renovada y letra Atkinson
 
 - Sistema de diseño común (`FRAME` y `tintTone` en `src/theme.ts`, `FramePlate` y `PanelFrame` en `src/ui/kit.tsx`): esquina cortada y filo fino; oro solo para la acción principal.

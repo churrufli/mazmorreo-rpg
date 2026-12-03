@@ -50,6 +50,7 @@ export const ACTION_HELP: Record<string, string> = {
   hex_move: 'Acción adicional: tras caer el enemigo maldito, pasas Maleficio a otro sin gastar otro espacio, mientras mantengas la concentración.',
   breath: 'Acción y un uso de Ataque de aliento (tantos como tu bonificador de competencia por descanso largo): los enemigos de la fila elegida hacen una salvación de Destreza contra CD 8 + Constitución + competencia; 1d10 del daño de tu linaje (2d10 a nivel 5), la mitad si la superan. El área por filas es una adaptación de Mazmorreo y, a diferencia del SRD, ocupa toda la acción.',
   infernal_bolt: 'Legado infernal del tiefling. Acción, sin espacios: d20 + competencia + Carisma contra CA; 1d10 de fuego (2d10 a nivel 5) contra cualquier enemigo.',
+  die: 'Sin gastar nada: pones tu dado marcado bajo sobre un enemigo. Su próxima tirada de ataque o de salvación saca ese número. Los dados marcados se ganan al vencer, con suerte.',
   flee: 'Acción: el grupo huye y retrocede una casilla. Los enemigos se quedan como estaban.',
 };
 

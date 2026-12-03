@@ -103,6 +103,8 @@ export interface Game {
   flags?: string[];
   /** Aventura en la que cada personaje gastó ya su Inspiración heroica. */
   inspUsed?: Record<string, AdvId>;
+  /** Dados marcados (el autor 2026-12-03): d20 de botín guardados con su número, 2 como mucho. Altos (18+) para vuestros fallos; bajos (3-) para un enemigo. */
+  marked?: number[];
   /** Afinidad con cada aliado: charlas hechas y aventuras terminadas con él. */
   bond?: Record<string, { talks: number; advs: number }>;
   /** Encargos de los aliados que esperan en la posada: aventuras ya contadas. */

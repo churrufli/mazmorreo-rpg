@@ -62,6 +62,7 @@ export const COMO_FUNCIONA: { icon: string; title: string; sub: string; img?: Im
     'Con el grupo lleno, al conocer a alguien **eliges quién vuelve** a la posada.',
     '**Afinidad**: cada aventura terminada con un aliado abre una **charla nueva** con él en la posada. Son tres.',
     'Tras la tercera, gana **Inspiración heroica**: repite una tirada fallida una vez por aventura.',
+    '**Dados marcados**: tras cada victoria se tira un d20 de botín. Con **18 o más** o con **3 o menos**, lo guardáis con su número (2 como mucho; se ven junto al asalto). El alto cambia el dado de un ataque fallado; el bajo se pone sobre un enemigo, sin gastar nada, y su próxima tirada saca ese número.',
   ] },
   { icon: mdiCardsOutline, title: 'Las cartas', sub: 'Personajes y enemigos', text: [
     'Cada personaje y enemigo es **una carta**: ilustración delante, **ficha detrás**.',
@@ -102,6 +103,7 @@ export const AYUDA_COMBATE: { title: string; text: string }[] = [
 
 export const NOVEDADES: { version: string; items: string[] }[] = [
   { version: 'v0.149', items: [
+    'Dados marcados: tras cada victoria se tira un d20 de botín y, si sale 18 o más o 3 o menos, lo guardáis con su número (2 como mucho). Con uno alto cambiáis el dado de un ataque fallado; uno bajo se pone sobre un enemigo y su próxima tirada saca ese número. Cuando la dote Atacante salvaje mejora el daño, sale un aviso en pantalla.',
     'El resultado de cada decisión se lee mejor: arriba lo que elegisteis, luego la tirada, lo que pasa en cursiva y, aparte, lo que ganáis y quién lo guarda. En los mapas, los muros que ya veis se iluminan en todos los bordes: se nota por dónde no se puede pasar.',
     'Al entrar en una sala la veis entera, sin huecos de niebla; los pasillos siguen viéndose solo al recorrerlos. La carta ampliada de cada personaje sale como la dejasteis: girada o no, en su pestaña y en el mismo punto. La fuente helada de la fortaleza enana ya no enseña un hueco blanco, y el kobold que deja el arma tiene ilustración y opciones más claras.',
     'En el bosque, la montaña y la tumba los combates dan menos PX: el nuevo nivel llega hacia la mitad de la aventura y no ya en la primera zona.',
