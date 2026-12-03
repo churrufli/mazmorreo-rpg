@@ -280,7 +280,7 @@ const ledgeOpen = (cb: Combat) => cb.terrain !== 'narrow' || onLedge(cb, 'enemy'
 export type FlankSide = 'left' | 'right';
 /** Lado del flanco en que está una unidad: el suyo o, para la pieza y el enemigo que corre a ella, el de la pieza. */
 export const flankSideOf = (cb: Combat, u: Unit): FlankSide => u.flankAt ?? cb.goal?.g.piece?.side ?? 'right';
-/** Personaje solo en su flanco: los enemigos le atacan con ventaja. */
+/** Personaje solo en su flanco: los enemigos le atacan con ventaja cuerpo a cuerpo (el autor 2026-12-02: el arquero del fondo, no). */
 const aloneFlank = (cb: Combat, t: Unit) => t.side === 'party' && !!t.flank && !cb.units.some(x => x !== t && x.side === 'party' && x.flank && conscious(x) && flankSideOf(cb, x) === flankSideOf(cb, t));
 /**
  * Línea de visión desde el flanco (el autor 2026-11-30): de cada fila enemiga, solo el del extremo de ese lado ve a quien
@@ -1051,9 +1051,12 @@ const coverOf = (cb: Combat, a: Unit, t: Unit) =>
   a.side === 'party' && t.side === 'enemy' && t.row === 'back' && !t.flank && !t.ledge && cb.units.some(x => x.side === 'enemy' && conscious(x) && x.plan?.guard) ? 2
     // La cornisa: el parapeto da media cobertura (SRD) contra quien no ha trepado, a los dos bandos.
     : t.ledge && !a.ledge ? 2 : 0;
-/** Disparar con un enemigo encima da desventaja (SRD): en la vanguardia, en la cornisa o con los de la espalda. */
+/**
+ * Disparar con un enemigo encima da desventaja (SRD): en la vanguardia, en el flanco, en la cornisa o con los de la espalda.
+ * Como en el SRD, no cuenta el enemigo incapacitado (dormido o paralizado).
+ */
 function engaged(cb: Combat, a: Unit, t: Unit): boolean {
-  return t.side !== a.side && cb.units.some(x => conscious(x) && !isPiece(x) && adjacent(cb, a, x));
+  return t.side !== a.side && cb.units.some(x => conscious(x) && !x.asleep && !x.paralyzed && !isPiece(x) && adjacent(cb, a, x));
 }
 
 /** Pícaro de nivel 2 o más: Acción astuta (SRD 5.2.1). */
@@ -1080,12 +1083,12 @@ function tacticBonus(cb: Combat, a: Unit, t: Unit, ranged: boolean): { n: number
 }
 
 /** Motivos de ventaja y de desventaja de un ataque, sin gastar nada: los usan la tirada y la previsión. */
-function advFor(cb: Combat, a: Unit, t: Unit, ranged: boolean): { up: string[]; down: string[] } {
+export function advFor(cb: Combat, a: Unit, t: Unit, ranged: boolean): { up: string[]; down: string[] } {
   const up: string[] = [], down: string[] = [];
   if (t.dodge) down.push('esquiva');
   const guard = guardOf(cb, a, t);
   if (guard) down.push(`protegido por ${guard.name}`);
-  if (ranged && engaged(cb, a, t)) down.push('cuerpo a cuerpo');
+  if (ranged && engaged(cb, a, t)) down.push('enemigo al lado');
   if (t.guided) up.push('Saeta guía');
   if (t.restrained) up.push('objetivo apresado');
   if (a.restrained) down.push('apresado');
@@ -1100,7 +1103,7 @@ function advFor(cb: Combat, a: Unit, t: Unit, ranged: boolean): { up: string[]; 
   if (a.sapped) down.push('debilitado');
   if (a.reckless && !ranged) up.push('Ataque temerario');
   if (t.reckless && t.side !== a.side) up.push('objetivo temerario');
-  if (a.side === 'enemy' && aloneFlank(cb, t)) up.push('solo en el flanco');
+  if (a.side === 'enemy' && !ranged && aloneFlank(cb, t)) up.push('solo en el flanco');
   if (a.steady) up.push('Puntería firme');
   if (a.vex && a.vex === t.key) up.push('Hostigar');
   if (t.prone) { if (ranged) down.push('derribado'); else up.push('objetivo derribado'); }
@@ -1693,10 +1696,13 @@ export function moveInfo(g: Game, cb: Combat, a: Action): string {
   const [k, arg] = a.id.split(':');
   const cost = a.dash ? `movimiento + ${cunning(c) && !cb.bonus ? 'adicional' : 'acción'} (Correr)` : 'movimiento';
   const where = k === 'row' ? (u.row === 'front' ? 'back' : 'front') : k === 'flank' ? (arg ? 'flank' : 'front') : u.ledge ? u.row : 'ledge';
+  // Quien dispara sabe antes de ir que, con un enemigo al lado, lo hará con desventaja (el autor 2026-12-02).
+  const shoots = weapons(c).some(w => ITEMS[w.id].weapon!.ranged) || ['wizard', 'warlock'].includes(c.cls);
+  const close = shoots ? '; disparar, con desventaja' : '';
   const what = {
-    front: 'cuerpo a cuerpo con su vanguardia; cubres a los de detrás',
+    front: `cuerpo a cuerpo con su vanguardia; cubres a los de detrás${close}`,
     back: 'a salvo cuerpo a cuerpo si alguien aguanta delante',
-    flank: `solo te alcanzan los del extremo; +2 con un aliado delante${cb.units.some(x => x !== u && x.side === 'party' && x.flank && conscious(x) && flankSideOf(cb, x) === arg) ? '' : '; solo, ventaja contra ti'}`,
+    flank: `solo te alcanzan los del extremo; +2 con un aliado delante${close}${cb.units.some(x => x !== u && x.side === 'party' && x.flank && conscious(x) && flankSideOf(cb, x) === arg) ? '' : '; solo, ventaja cuerpo a cuerpo contra ti'}`,
     ledge: `Atletismo ${climbPct(c, cb)} %; +2 CA y +2 a distancia; sin cuerpo a cuerpo`,
   }[where];
   const foe = !u.disengaged ? oppFoe(cb, u) : undefined;

@@ -462,7 +462,7 @@ export function Combat() {
     const ps = targetsFor(cb, a).map(t => preview(g, cb, a, t)).filter((p): p is NonNullable<typeof p> => !!p && !p.save);
     if (!ps.length) return { adv: 0, melee: false };
     const adv = ps.every(p => p.adv < 0) ? -1 : ps.every(p => p.adv > 0) ? 1 : 0;
-    return { adv, melee: adv < 0 && ps.every(p => p.why.some(w => w.includes('cuerpo a cuerpo'))) };
+    return { adv, melee: adv < 0 && ps.every(p => p.why.some(w => w.includes('enemigo al lado'))) };
   };
   const explain = (a: Action) => { setSel(undefined); setTip({ title: a.label.toLocaleUpperCase('es-ES'), text: '', parts: descOf(a), odds: odds(a), a }); };
   // Imagen del objeto del que depende la acción (arma, poción, arrojadizo, varita o pergamino).
@@ -491,7 +491,7 @@ export function Combat() {
     if (advTag(a).melee && !seenAction('desventaja_cac')) {
       markAction('desventaja_cac');
       setSel(undefined);
-      return setTip({ title: a.label.toLocaleUpperCase('es-ES'), text: 'Disparar con un enemigo en vuestra vanguardia da desventaja: se tiran dos d20 y se queda el peor. Retrocede a la retaguardia o usa un arma cuerpo a cuerpo.', parts: descOf(a), odds: odds(a), a });
+      return setTip({ title: a.label.toLocaleUpperCase('es-ES'), text: 'Disparar con un enemigo a tu lado da desventaja: se tiran dos d20 y se queda el peor. Pasa en la vanguardia y en el flanco. Retrocede a la retaguardia, sube a la cornisa o usa un arma cuerpo a cuerpo.', parts: descOf(a), odds: odds(a), a });
     }
     const ts = targetsFor(cb, a);
     if (ts.length === 1) return go(a, ts[0].key); // Con varios, elige el jugador aunque tengan los mismos PG (el autor 2026-11-20).
