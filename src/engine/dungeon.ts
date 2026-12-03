@@ -214,6 +214,26 @@ export function closedDoors(g: Game): Map<string, string> {
   return new Map([...doorCells(g.zone)].filter(([, id]) => !g.done.includes(id) && chestVisible(g, id)));
 }
 
+/**
+ * Salas que se ven enteras al entrar: las marcadas como sala y las zonas anchas (con casillas rodeadas
+ * por completo de la misma sala). Un camino estrecho, aunque sea largo, solo se ve al recorrerlo.
+ */
+const OPEN_AREAS = new Map<string, Set<number>>();
+function openAreas(zone: string): Set<number> {
+  if (OPEN_AREAS.has(zone)) return OPEN_AREAS.get(zone)!;
+  const p = plan(zone);
+  const cells = cellMap(zone);
+  const rooms = zoneById(zone).rooms as (Room & { kind?: string })[];
+  const inner = new Map<number, number>();
+  for (const [q, r, i] of p.cells) if (neighbors([q, r]).every(n => cells.get(hkey(n)) === i)) inner.set(i, (inner.get(i) ?? 0) + 1);
+  const open = new Set(p.rooms.map((_, i) => i).filter(i => {
+    const kind = rooms.find(r => r.id === p.rooms[i])?.kind;
+    return kind === 'room' || (inner.get(i) ?? 0) >= (kind === 'corridor' ? 3 : 1);
+  }));
+  OPEN_AREAS.set(zone, open);
+  return open;
+}
+
 export function visibleCells(g: Game, reveal = false): Set<string> {
   const pass = passable(g, g.zone);
   // Sin niebla (modo desarrollador): todo el plano, con sus decorados y los muros de alrededor.
@@ -234,10 +254,15 @@ export function visibleCells(g: Game, reveal = false): Set<string> {
     }
     frontier = next;
   }
+  // Las salas y zonas abiertas (no los caminos) se ven enteras en cuanto se pisa una de sus casillas (el autor 2026-12-03).
+  const cells = cellMap(g.zone);
+  const secret = new Set(plan(g.zone).marks.filter(m => m.kind === 'secret' && !g.found.includes(m.id)).flatMap(m => m.path ?? []));
+  const open = openAreas(g.zone);
+  const lit = new Set(seenFrom.map(k => cells.get(k)).filter(i => i !== undefined && open.has(i)));
+  for (const [k, i] of cells) if (lit.has(i) && !secret.has(k)) vis.add(k);
   // Enseña la pared exterior detrás del suelo visible, aunque un decorado bloquee
   // la visión. Solo se añade el contorno fuera del plano: no revela otras casillas,
   // salas ni pasadizos secretos, y no cambia por dónde se puede andar.
-  const cells = cellMap(g.zone);
   for (const k of [...vis]) {
     if (!cells.has(k)) continue;
     for (const n of neighbors(k.split(',').map(Number) as Hex)) {

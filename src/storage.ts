@@ -61,3 +61,7 @@ export const getRapido = () => kv.getString('opt:rapido') === 'on';
 export const setRapido = (on: boolean) => kv.set('opt:rapido', on ? 'on' : 'off');
 export const getFxMode = () => kv.getString('opt:efectos') ?? undefined;
 export const setFxMode = (v: string) => kv.set('opt:efectos', v);
+
+/** Cómo se dejó la carta ampliada de cada personaje (girada o no, pestaña de la ficha y desplazamiento). */
+export const getCardView = (id: string): unknown => { try { return JSON.parse(kv.getString(`card:${id}`) ?? 'null'); } catch { return null; } };
+export const setCardView = (id: string, v: unknown) => kv.set(`card:${id}`, JSON.stringify(v));

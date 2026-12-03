@@ -18,6 +18,7 @@ import { ElementFx, FlashFx, GOOD_STATES, HealFx, ImpactFx, ShardsFx, StateFx, e
 import { DUR, EASE, fxFull, fxOn, useFxMode } from './movimiento';
 import { Destello, VfxSheet, sheetFor } from './Destello';
 import { slotsAt } from '../engine/rules';
+import { getCardView, setCardView } from '../storage';
 
 export interface CardInfo {
   name: string;
@@ -393,7 +394,9 @@ export function CardModal({ char, monster, info, onClose, party, onGive, onDrop,
 }) {
   const rot = useRef(new Animated.Value(0)).current;
   const pop = useRef(new Animated.Value(0)).current;
-  const [back, setBack] = useState(false);
+  const [back, setBack] = useState(() => !!char && cardView(char.id).back);
+  useEffect(() => { setBack(!!char && cardView(char.id).back); }, [char?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (char) saveCardView(char.id, { back }); }, [back]); // eslint-disable-line react-hooks/exhaustive-deps
   // Arte a pantalla completa: tocar la carta ampliada la enseña entera (el autor 2026-11-19).
   const [art, setArt] = useState(false);
   const { width, height } = useWindowDimensions();
@@ -525,8 +528,15 @@ const SPELL_CARDS: Partial<Record<Char['cls'], { name: string; level: number; co
 };
 
 type SheetTab = 'ficha' | 'habilidades' | 'inventario';
-const sheetPositions = new Map<string, { tab: SheetTab; offsets: Record<SheetTab, number> }>();
-const initialSheet = (id: string) => sheetPositions.get(id) ?? { tab: 'ficha' as SheetTab, offsets: { ficha: 0, habilidades: 0, inventario: 0 } };
+type CardView = { back: boolean; tab: SheetTab; offsets: Record<SheetTab, number> };
+// La carta ampliada sale como se dejó la última vez, también tras cerrar el juego (el autor 2026-12-03).
+const cardView = (id: string): CardView => {
+  const v = getCardView(id) as Partial<CardView> | null;
+  const tab = v?.tab === 'habilidades' || v?.tab === 'inventario' ? v.tab : 'ficha';
+  return { back: v?.back === true, tab, offsets: { ficha: 0, habilidades: 0, inventario: 0, ...v?.offsets } };
+};
+const saveCardView = (id: string, change: Partial<CardView>) => setCardView(id, { ...cardView(id), ...change });
+const initialSheet = cardView;
 
 // En la ficha, tocar la parte de arriba (fuera de los objetos) vuelve a la carta; deslizar solo desplaza.
 function Sheet({ c, party, onGive, onDrop, onUse, onFlip }: { c: Char; party?: Char[]; onGive?: (uid: string, to: string) => void; onDrop?: (uid: string) => void; onUse?: (uid: string, to: string) => void; onFlip: () => void }) {
@@ -539,7 +549,7 @@ function Sheet({ c, party, onGive, onDrop, onUse, onFlip }: { c: Char; party?: C
   const scroll = useRef<ScrollView>(null);
   const offsets = useRef(initialSheet(c.id).offsets);
   const changeTab = (nextTab: SheetTab) => {
-    sheetPositions.set(c.id, { tab: nextTab, offsets: offsets.current });
+    saveCardView(c.id, { tab: nextTab, offsets: offsets.current });
     setTab(nextTab);
   };
   const restoreScroll = () => scroll.current?.scrollTo({ y: offsets.current[tab], animated: false });
@@ -614,7 +624,7 @@ function Sheet({ c, party, onGive, onDrop, onUse, onFlip }: { c: Char; party?: C
     </View>
     <ScrollView ref={scroll} key={`${c.id}:${tab}`} style={st.sheet} contentContainerStyle={{ padding: 10, paddingTop: 8 }}
       onContentSizeChange={restoreScroll} scrollEventThrottle={100}
-      onScroll={e => { offsets.current[tab] = e.nativeEvent.contentOffset.y; sheetPositions.set(c.id, { tab, offsets: offsets.current }); }}>
+      onScroll={e => { offsets.current[tab] = e.nativeEvent.contentOffset.y; saveCardView(c.id, { tab, offsets: offsets.current }); }}>
       <View>
       {tab === 'ficha' ? (<>
       <View style={st.row}>

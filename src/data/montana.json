@@ -2563,16 +2563,17 @@
               "type": "scene",
               "id": "m3_ev01",
               "title": "El que deja el arma",
+              "img": "escena_kobold_estandarte",
               "decision": true,
               "on_return": true,
               "after": "m3_r08",
-              "text": "Un kobold rezagado arroja su daga. «No quiero seguir cargando oro para el dragón. Puedo marcharme sin dar la alarma».",
+              "text": "Un kobold rezagado tira su daga al suelo. «No quiero cargar más oro para el dragón. Dejadme ir y no daré la alarma».",
               "question": "¿Qué le decís?",
               "options": [
                 {
-                  "label": "Que se lleve a los demás",
+                  "label": "Que convenza a los porteadores",
                   "ok": {
-                    "text": "Se marcha a convencer a otro porteador de que no os cierre el paso.",
+                    "text": "Corre a hablar con los porteadores del carro. Ya no os cerrarán el paso.",
                     "sub": "m3_pat01"
                   },
                   "tone": "piedad"

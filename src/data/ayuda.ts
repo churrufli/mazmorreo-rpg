@@ -102,6 +102,7 @@ export const AYUDA_COMBATE: { title: string; text: string }[] = [
 
 export const NOVEDADES: { version: string; items: string[] }[] = [
   { version: 'v0.149', items: [
+    'Al entrar en una sala la veis entera, sin huecos de niebla; los pasillos siguen viéndose solo al recorrerlos. La carta ampliada de cada personaje sale como la dejasteis: girada o no, en su pestaña y en el mismo punto. La fuente helada de la fortaleza enana ya no enseña un hueco blanco, y el kobold que deja el arma tiene ilustración y opciones más claras.',
     'En el bosque, la montaña y la tumba los combates dan menos PX: el nuevo nivel llega hacia la mitad de la aventura y no ya en la primera zona.',
     'En la fortaleza enana se puede seguir por los dos pasillos que estaban cortados aunque el mapa los pintaba abiertos: el que sube desde el patio de los saqueadores y el que baja hacia el portón del glaciar.',
     'Ventajas y desventajas revisadas: al pulsar MOVER se avisa si allí dispararéis con desventaja (vanguardia y flanco), y la tirada lo llama «enemigo al lado». Un enemigo dormido o paralizado ya no da desventaja al disparar. Solo en un flanco, os atacan con ventaja quienes os pegan de cerca, ya no los arqueros del fondo.',
