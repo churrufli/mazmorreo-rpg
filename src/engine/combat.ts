@@ -1184,7 +1184,8 @@ function attack(g: Game, cb: Combat, a: Unit, t: Unit, o: AtkOpts): boolean {
   if (a.side === 'party' && !o.spell && !cb.savageUsed && charOf(g, a).feats?.includes('savage')) {
     const again = roll(g.rng, o.dice, crit);
     cb.savageUsed = true;
-    if (again > dice) { say(cb, `Atacante salvaje: repite el daño (${dice} → ${again}).`, 'info'); dice = again; }
+    // Con aviso en pantalla (el autor 2026-12-03): si no, la dote pasaba desapercibida.
+    if (again > dice) { say(cb, `Atacante salvaje: ${a.name} repite el daño (${dice} → ${again}).`, 'big'); dice = again; }
   }
   let dmg = Math.max(1, dice + o.bonus);
   if (a.rage && !o.ranged && !o.spell) dmg += 2;
