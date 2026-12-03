@@ -1,5 +1,5 @@
 import { newGame } from './game';
-import { cellMap, enterZone, fixMovedCells, hkey, plan, zoneById } from './dungeon';
+import { Hex, cellMap, enterZone, fixMovedCells, hkey, neighbors, passable, plan, zoneById } from './dungeon';
 
 describe('zona 1 de Hondaroca redibujada desde la ilustración', () => {
   test('una partida guardada con el plano antiguo vuelve a la entrada y conserva las salas vistas', () => {
@@ -40,5 +40,20 @@ describe('zona 1 de Hondaroca redibujada desde la ilustración', () => {
     const before = JSON.stringify(g);
     fixMovedCells(g);
     expect(JSON.stringify(g)).toBe(before);
+  });
+});
+
+describe('pasillos de la Fortaleza enana como en la ilustración', () => {
+  // Los dos tramos de cada pasillo solo se tocaban por una esquina y no se podía pasar de uno a otro.
+  test.each([
+    [[2, 15], [3, 15], [3, 16]],
+    [[-4, 27], [-3, 27], [-3, 28]],
+  ] as Hex[][])('%j, %j y %j quedan seguidas', (a, mid, b) => {
+    const g = newGame(1, 'Prueba', 'fighter', 'human');
+    enterZone(g, 'm3');
+    const pass = passable(g, 'm3');
+    expect(pass.has(hkey(mid))).toBe(true);
+    const near = (x: Hex, y: Hex) => neighbors(x).some(n => hkey(n) === hkey(y));
+    expect(near(a, mid) && near(mid, b)).toBe(true);
   });
 });
