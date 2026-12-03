@@ -37,3 +37,7 @@ export const markAction = (k: string) => set('seen:' + k, '1');
 /** Efectos visuales: completos, reducidos o desactivados. Sin valor guardado, se sigue la preferencia del sistema. */
 export const getFxMode = () => get('opt:efectos') ?? undefined;
 export const setFxMode = (v: string) => set('opt:efectos', v);
+
+/** Cómo se dejó la carta ampliada de cada personaje (girada o no, pestaña de la ficha y desplazamiento). */
+export const getCardView = (id: string): unknown => { try { return JSON.parse(get('card:' + id) ?? 'null'); } catch { return null; } };
+export const setCardView = (id: string, v: unknown) => set('card:' + id, JSON.stringify(v));
