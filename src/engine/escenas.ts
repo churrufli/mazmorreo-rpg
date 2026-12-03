@@ -372,7 +372,7 @@ export function chooseOption(g: Game, id: string, i: number, charId?: string, fo
   if (r.fight) st.fight = r.fight;
   g.scenes = { ...g.scenes, [id]: st };
   if (finished && !g.done.includes(id)) g.done.push(id);
-  evs.push({ kind: 'msg', title: s.title, img: s.img, rolls: rolls.length ? rolls : undefined, items: r.items.length ? r.items : undefined, lines, save: true });
+  evs.push({ kind: 'msg', title: s.title, img: s.img, rolls: rolls.length ? rolls : undefined, items: r.items.length ? r.items : undefined, lines, choice: lines[0].replace(/\.$/, ''), save: true });
   // El resultado de cada escena queda en el registro (el autor 2026-11-06).
   logEvs(g, evs);
   // Lo que se acaba de descubrir se enseña en el mapa antes de seguir (y antes del combate, si lo hay).
