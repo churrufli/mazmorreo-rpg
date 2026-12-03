@@ -104,6 +104,7 @@ export const AYUDA_COMBATE: { title: string; text: string }[] = [
 export const NOVEDADES: { version: string; items: string[] }[] = [
   { version: 'v0.149', items: [
     'Dados marcados: tras cada victoria se tira un d20 de botín y, si sale 18 o más o 3 o menos, lo guardáis con su número (2 como mucho). Con uno alto cambiáis el dado de un ataque fallado; uno bajo se pone sobre un enemigo y su próxima tirada saca ese número.',
+    'El resultado de cada decisión se lee mejor: arriba lo que elegisteis, luego la tirada, lo que pasa en cursiva y, aparte, lo que ganáis y quién lo guarda. En los mapas, los muros que ya veis se iluminan en todos los bordes: se nota por dónde no se puede pasar.',
     'Al entrar en una sala la veis entera, sin huecos de niebla; los pasillos siguen viéndose solo al recorrerlos. La carta ampliada de cada personaje sale como la dejasteis: girada o no, en su pestaña y en el mismo punto. La fuente helada de la fortaleza enana ya no enseña un hueco blanco, y el kobold que deja el arma tiene ilustración y opciones más claras.',
     'En el bosque, la montaña y la tumba los combates dan menos PX: el nuevo nivel llega hacia la mitad de la aventura y no ya en la primera zona.',
     'En la fortaleza enana se puede seguir por los dos pasillos que estaban cortados aunque el mapa los pintaba abiertos: el que sube desde el patio de los saqueadores y el que baja hacia el portón del glaciar.',
