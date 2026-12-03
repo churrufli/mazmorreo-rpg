@@ -283,7 +283,7 @@ export function Dialogue({ lines, hero, onDone, met, onMeet, bottom }: {
 }
 
 export interface MessageProps {
-  title: string; lines: string[]; table?: [string, string][]; intro?: string; img?: ImgKey; img2?: ImgKey; /** Objetos (id de ITEMS: al tocarlos se lee su descripción) o imágenes sueltas. */ items?: string[]; portrait?: ImgKey; rolls?: ShownRoll[];
+  title: string; lines: string[]; /** Resultado de una decisión: opción elegida arriba, narración en cursiva y datos aparte. */ choice?: string; table?: [string, string][]; intro?: string; img?: ImgKey; img2?: ImgKey; /** Objetos (id de ITEMS: al tocarlos se lee su descripción) o imágenes sueltas. */ items?: string[]; portrait?: ImgKey; rolls?: ShownRoll[];
   bg?: ImgKey; onDone?: () => void; children?: React.ReactNode;
   /** Victoria: título con un golpe de escala y las líneas apareciendo en cascada. */
   celebrate?: boolean;
@@ -309,11 +309,50 @@ export function useHold(ms: number): [boolean, () => void] {
   return [on, () => setOn(true)];
 }
 
+// Datos del resultado de una escena (oro, PG, objetos, mapa, reintento): van en letra de reglas, no en cursiva.
+const DATA = /guarda: |entrega: |monedas de oro\.$| PG\.$|^Ya lo (puedes ver|habíais)|no cabe en las mochilas|^Tras un descanso largo|^No lo consigue/;
+const GOT = /^(.+) guarda: (.+)\.$/;
+
+/** Reparte las líneas de un resultado: narración, datos y objetos guardados («objeto → quién»). Sin «¡Lo consigue!»: ya lo dice la tirada. */
+export function sceneResult(lines: string[], rolled: boolean) {
+  const rest = lines.filter(l => !(rolled && l === '¡Lo consigue!'));
+  return {
+    story: rest.filter(l => !DATA.test(l)),
+    facts: rest.filter(l => DATA.test(l) && !GOT.test(l)),
+    got: rest.map(l => GOT.exec(l)).filter((m): m is RegExpExecArray => !!m).map(m => `${m[2]} → ${m[1]}`),
+  };
+}
+
+function SceneResult({ res, items }: { res: ReturnType<typeof sceneResult>; items?: string[] }) {
+  const [look, setLook] = useState<string>();
+  const its = items?.filter(it => ITEMS[it]) ?? [];
+  return (
+    <View>
+      {res.story.map((l, i) => <FadeIn key={i} delay={i * 70} from={6} duration={DUR.panel}><Text style={st.story}>{l}</Text></FadeIn>)}
+      {res.facts.map((l, i) => <View key={i} style={st.sumRow}><View style={st.sumDot} /><Text style={st.summary}>{l}</Text></View>)}
+      {its.length || res.got.length ? (
+        <View style={st.loot}>
+          {its.length ? <View style={st.lootRow}>{its.map((it, i) => (
+            <Pressable key={i} onPress={() => setLook(x => (x === it ? undefined : it))} accessibilityRole="button" accessibilityLabel={`Ver ${ITEMS[it].name}`}>
+              <PopIn delay={i * 90}><Image source={IMG[ITEMS[it].img]} style={[st.lootImg, look === it && st.itemSel]} /></PopIn>
+            </Pressable>
+          ))}</View> : null}
+          <View style={{ flex: 1 }}>
+            {res.got.map((l, i) => <Text key={i} style={st.lootTxt}>{l}</Text>)}
+            {its.length && !look ? <Text style={st.lootHint}>Toca el objeto para leer qué hace.</Text> : null}
+          </View>
+        </View>
+      ) : null}
+      {look ? <View style={st.itemInfo}><FichaObjeto id={look} /></View> : null}
+    </View>
+  );
+}
+
 /**
  * Ventana de aviso con entrada animada. Va mostrando por pasos: la imagen (el cofre se abre),
  * cada tirada con su dado y al final el texto y los botones. Tocarla enseña todo de golpe.
  */
-export function Message({ title, lines, table, intro, img, img2, items, portrait, rolls = [], bg, low, onDone, children, celebrate, foe, hold = 0 }: MessageProps) {
+export function Message({ title, lines, choice, table, intro, img, img2, items, portrait, rolls = [], bg, low, onDone, children, celebrate, foe, hold = 0 }: MessageProps) {
   const pop = useRef(new Animated.Value(0)).current;
   const [shown, show] = useHold(hold);
   const { height } = useWindowDimensions();
@@ -337,6 +376,9 @@ export function Message({ title, lines, table, intro, img, img2, items, portrait
   const scale = pop.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] });
   // Las líneas del final entran en cascada (muy rápida: el texto se puede leer enseguida).
   const step = fxOn() ? 70 : 0;
+  // Resultado de una decisión (el autor 2026-12-03): qué elegisteis, la tirada, qué pasa en cursiva y lo que ganáis aparte.
+  const res = choice ? sceneResult(lines.slice(1), rolls.length > 0) : undefined;
+  const shownItems = res ? undefined : items;
   const panel = (
     <Animated.View style={{ width: esc.on ? Math.min(480, esc.col * 0.88) : '88%', opacity: pop, transform: [{ scale }] }}>
       <Pressable onPress={() => setK(steps)} accessibilityLabel={title}>
@@ -351,16 +393,18 @@ export function Message({ title, lines, table, intro, img, img2, items, portrait
           {celebrate ? <TitlePunch><Text style={[st.msgTitle, st.winTitle]}>{title}</Text></TitlePunch> : <Text style={st.msgTitle}>{title}</Text>}
           <View style={st.rule} />
           {intro ? <Text style={[st.msgLine, { fontFamily: F.italic }]}>{intro}</Text> : null}
+          {choice ? <View style={st.choice}><Text style={st.choiceTag}>ELEGISTEIS</Text><Text style={st.choiceTxt}>{choice}</Text></View> : null}
           {rollsShown.map((r, i) => <FadeIn key={i}><RollBadge r={r} /></FadeIn>)}
           {done ? (
             <View>
               {/* Textos largos (subida de nivel de todo el grupo): se desplazan y el botón queda siempre a la vista. */}
               <ScrollView style={{ maxHeight: height * (img || portrait ? 0.4 : 0.55) }}>
-              {items?.length ? <View style={st.items}>{items.map((it, i) => ITEMS[it]
+              {res ? <SceneResult res={res} items={items} /> : null}
+              {shownItems?.length ? <View style={st.items}>{shownItems.map((it, i) => ITEMS[it]
                 ? <Pressable key={i} onPress={() => setLook(x => (x === it ? undefined : it))} accessibilityRole="button" accessibilityLabel={`Ver ${ITEMS[it].name}`}><PopIn delay={i * 90}><Image source={IMG[ITEMS[it].img]} style={[st.itemImg, look === it && st.itemSel]} /></PopIn></Pressable>
                 : <PopIn key={i} delay={i * 90}><Image source={IMG[it as ImgKey]} style={st.itemImg} /></PopIn>)}</View> : null}
               {look && ITEMS[look] ? <View style={st.itemInfo}><FichaObjeto id={look} /></View> : null}
-              {!look && items?.some(it => ITEMS[it]) ? <Text style={st.itemHint}>Toca un objeto para leer qué hace.</Text> : null}
+              {!look && shownItems?.some(it => ITEMS[it]) ? <Text style={st.itemHint}>Toca un objeto para leer qué hace.</Text> : null}
               {table?.map(([k, v]) => (
                 <View key={k} style={st.tRow}>
                   <Text style={st.tKey}>{k}</Text>
@@ -368,7 +412,7 @@ export function Message({ title, lines, table, intro, img, img2, items, portrait
                 </View>
               ))}
               {table?.length ? <View style={{ height: 8 }} /> : null}
-              {victoryLines(lines).map((l, i) => (
+              {(res ? [] : victoryLines(lines)).map((l, i) => (
                 <FadeIn key={i} delay={i * step} from={6} duration={DUR.panel}>
                   {l.kind === 'level' ? <LevelUp text={l.title} hp={l.hp} />
                     : l.kind === 'feature' ? (
@@ -633,6 +677,15 @@ const st = StyleSheet.create({
   itemInfo: { borderWidth: 1, borderColor: C.border, borderRadius: 6, padding: 8, marginBottom: 8, backgroundColor: 'rgba(0,0,0,0.35)' },
   itemHint: { fontFamily: F.italic, color: C.textDim, fontSize: 12, textAlign: 'center', marginBottom: 6 },
   msgLine: { fontFamily: F.text, color: C.text, fontSize: 17, lineHeight: 23, marginBottom: 6 },
+  choice: { borderLeftWidth: 2, borderColor: C.gold, paddingLeft: 10, marginBottom: 10 },
+  choiceTag: { fontFamily: F.rulesBold, color: C.gold, fontSize: 11, letterSpacing: 1.2 },
+  choiceTxt: { fontFamily: F.rules, color: C.goldHi, fontSize: 15, lineHeight: 20 },
+  story: { fontFamily: F.italic, color: C.text, fontSize: 18, lineHeight: 24, marginBottom: 8 },
+  loot: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: C.border, borderRadius: 6, padding: 8, marginBottom: 8, backgroundColor: 'rgba(0,0,0,0.28)' },
+  lootRow: { flexDirection: 'row', gap: 4 },
+  lootImg: { width: 48, height: 48 },
+  lootTxt: { fontFamily: F.rulesBold, color: C.text, fontSize: 15, lineHeight: 20 },
+  lootHint: { fontFamily: F.rules, color: C.textDim, fontSize: 12, marginTop: 2 },
   d20: { position: 'absolute', alignSelf: 'center', top: '36%', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.6)', padding: 12, borderRadius: 12 },
   d20Label: { fontFamily: F.text, color: C.text, fontSize: 15, marginTop: 4 },
   d20Total: { fontFamily: F.titleBold, fontSize: 18 },

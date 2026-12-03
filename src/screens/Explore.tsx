@@ -159,6 +159,8 @@ const Ground = memo(function Ground({ zone, box, art, vis, pass, blocked, rooms,
                   <Rect x={0} y={0} width={box.w} height={box.h} fill="#000" />
                   {/* Lo que se ve sin pisar (también lo que desvela una decisión) queda en penumbra, para que sus objetos no floten en negro. */}
                   {[...vis].filter(k => floor(k) && !visited.includes(k)).map(k => { const [x, y] = center(...(k.split(',').map(Number) as Hex)); return <Circle key={`d${k}`} cx={X(x)} cy={Y(y)} r={S * 2.2} fill="url(#luz)" opacity={0.55} />; })}
+                  {/* Los muros que ya se ven también se iluminan: en cualquier borde se nota que no se puede pasar (el autor 2026-12-03). */}
+                  {walls.filter(k => !visited.includes(k)).map(k => { const [x, y] = center(...(k.split(',').map(Number) as Hex)); return <Circle key={`m${k}`} cx={X(x)} cy={Y(y)} r={S * 1.7} fill="url(#luz)" opacity={0.7} />; })}
                   {visited.map(k => { const [x, y] = center(...(k.split(',').map(Number) as Hex)); return <Circle key={k} cx={X(x)} cy={Y(y)} r={S * 3.2} fill="url(#luz)" />; })}
                 </Mask>
               ) : null}

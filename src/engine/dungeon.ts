@@ -342,7 +342,7 @@ export type Ev =
   /** Antes de un combate por el mapa: acercarse en sigilo, atacar o estudiarlos. */
   | { kind: 'approach'; id: string }
   | { kind: 'dialogue'; lines: DialogueLine[] }
-  | { kind: 'msg'; title: string; lines: string[]; table?: [string, string][]; intro?: string; bg?: ImgKey; img?: ImgKey; img2?: ImgKey; /** Objetos (id de ITEMS, que se pueden tocar para leerlos) o imágenes sueltas. */ items?: string[]; portrait?: ImgKey; rolls?: ShownRoll[]; save?: boolean; pass?: string;
+  | { kind: 'msg'; title: string; lines: string[]; /** Resultado de una decisión: la opción elegida (es la primera línea). */ choice?: string; table?: [string, string][]; intro?: string; bg?: ImgKey; img?: ImgKey; img2?: ImgKey; /** Objetos (id de ITEMS, que se pueden tocar para leerlos) o imágenes sueltas. */ items?: string[]; portrait?: ImgKey; rolls?: ShownRoll[]; save?: boolean; pass?: string;
       /** «La última vez…»: los mismos datos por partes, para enseñarlos como resumen visual. */ recap?: { adv: string; place: string; room?: string; goal: string; last?: string } }
   | { kind: 'rest'; id: string; long: boolean; name: string; text: string }
   | { kind: 'scene'; id: string }
