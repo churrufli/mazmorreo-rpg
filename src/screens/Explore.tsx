@@ -689,7 +689,6 @@ export function Explore() {
             <View style={st.topRow}>
               <Text style={st.zone} numberOfLines={1}>{zoneById(g.zone).name}</Text>
               <View style={{ flex: 1 }} />
-              <DadosMarcados marked={g.marked} />
               <View style={st.chip}>
                 <Image source={IMG.icono_oro} style={{ width: 15, height: 15 }} />
                 <Text style={st.gold}>{g.gold} po</Text>
@@ -716,6 +715,9 @@ export function Explore() {
                 {p.key !== 'none' ? <Icon path={mdiKeyVariant} size={14} color={p.key === 'got' ? C.goldHi : '#6b6256'} /> : null}
                 <Icon path={mdiInformationOutline} size={14} color={C.textDim} />
               </Pressable>
+              {/* Dados marcados en la segunda línea: el nombre de la zona se lee entero (el autor 2026-12-04). */}
+              <View style={{ flex: 1 }} />
+              <DadosMarcados marked={g.marked} size={20} />
             </View>
             <Pressable onPress={() => setGoalOpen(o => !o)} accessibilityRole="button" accessibilityLabel={`Objetivo: ${objective(g)}`} style={[st.goalBar, goalOpen && { alignItems: 'flex-start' }]}>
               <Icon path={mdiBullseyeArrow} size={16} color="#f1c97a" />
