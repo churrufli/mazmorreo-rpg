@@ -2,7 +2,7 @@
 import { newGame } from './game';
 import { bossEncounter, enterZone } from './dungeon';
 import { startCombat } from './combat';
-import { approachable, sneak, study, talked, traitsOf } from './sorpresa';
+import { approachable, foeCount, sneak, study, talked, traitsOf } from './sorpresa';
 
 describe('sorpresa y estudio', () => {
   it('se puede elegir cómo empezar salvo con el jefe o con un grupo del que se huyó', () => {
@@ -54,5 +54,15 @@ describe('sorpresa y estudio', () => {
     expect(ev.kind).toBe('msg');
     expect(g.studied).toContain('z1_e01');
     expect(traitsOf('Zombie')).toContain('cuesta tumbarlo');
+  });
+
+  it('estudiar habla de los enemigos que lucharán, ya ajustados al grupo, sin fijar el combate', () => {
+    const g = newGame(1, 'Prueba', 'wizard', 'human');
+    enterZone(g, 'z1');
+    // Dos ratas en el encuentro, pero el héroe solo de Hondaroca lucha contra una.
+    expect(foeCount(g, 'z1_e01')).toBe(1);
+    const ev = study(g, 'z1_e01');
+    expect(ev.kind === 'msg' && ev.title).toBe('Estudiarlo');
+    expect(g.encSize?.z1_e01).toBeUndefined();
   });
 });

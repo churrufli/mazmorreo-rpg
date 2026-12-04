@@ -26,6 +26,7 @@ import { Dialogue } from '../ui/Overlays';
 import { Galeria } from './Galeria';
 import { OptionsButton } from '../ui/Settings';
 import { useEscritorio } from '../ui/escritorio';
+import { DadosMarcados } from '../ui/DadosMarcados';
 
 type Place = 'menu' | 'tienda' | 'templo' | 'posada' | 'puerta' | 'diario' | 'galeria';
 const HEAL_COST = 10;
@@ -150,6 +151,7 @@ export function Town() {
       <View style={[st.top, { paddingTop: ins.top + 8 }]}>
         <Text style={[st.title, hc]}>{place === 'menu' ? town.name : place === 'galeria' ? 'Galería' : place[0].toUpperCase() + place.slice(1)}</Text>
         <View style={st.topRight}>
+          <DadosMarcados marked={g.marked} />
           {dev ? <Text style={st.gold}>∞ po</Text> : <GoldCount n={g.gold} />}
           {place !== 'menu' ? <Btn small label="Volver" onPress={() => { setPlace('menu'); say(''); }} /> : null}
           <OptionsButton />

@@ -3,7 +3,7 @@
 // Estudiar es la acción Estudio: una prueba de Inteligencia (Arcanos, Naturaleza o Religión) que desvela sus rasgos.
 import { MONSTERS, SKILLS, Skill } from '../data/srd';
 import { bossEncounter, contentById, encounterById, Ev, ShownRoll } from './dungeon';
-import { enemiesOf } from './escenas';
+import { foesNow } from './escenas';
 import type { Game } from './game';
 import { die } from './rng';
 import { Char, elvenBoots, isDown, passivePerception, skillBonus } from './rules';
@@ -21,7 +21,7 @@ export function talked(g: Game, id: string) {
   return !!room && g.done.includes(room.id) && room.contents.some((c: any) => c.type === 'dialogue' && c.talk === id);
 }
 
-const mons = (g: Game, id: string) => enemiesOf(g, id).map(e => MONSTERS[e.srd_creature]).filter(Boolean);
+const mons = (g: Game, id: string) => foesNow(g, id).map(e => MONSTERS[e.srd_creature]).filter(Boolean);
 
 /** CD de Sigilo: la Percepción pasiva del enemigo más atento (10 + su Sabiduría). */
 export const sneakDc = (g: Game, id: string) => 10 + Math.max(0, ...mons(g, id).map(m => m.saves.wis ?? 0));
@@ -49,6 +49,9 @@ export function sneak(g: Game, id: string): { ok: boolean; rolls: ShownRoll[] } 
   return { ok, rolls };
 }
 
+/** Cuántos enemigos lucharán en este combate (para hablar de uno o de varios). */
+export const foeCount = (g: Game, id: string) => foesNow(g, id).reduce((n, e) => n + e.count, 0);
+
 /** Lo que se sabe de cada criatura al estudiarla: resistencias, vulnerabilidades y rasgos especiales. */
 export function traitsOf(mon: string): string {
   const m = MONSTERS[mon];
@@ -70,11 +73,14 @@ export function study(g: Game, id: string): Ev {
   const d = die(g.rng, 20), bonus = skillBonus(c, skill);
   const ok = d + bonus >= STUDY_DC;
   g.studied = [...(g.studied ?? []), id];
-  const kinds = [...new Set(enemiesOf(g, id).map(e => e.srd_creature).filter(k => MONSTERS[k]))];
+  // Los mismos que lucharán: antes salían los del encuentro sin ajustar al grupo (el autor 2026-12-04).
+  const foes = foesNow(g, id);
+  const one = foeCount(g, id) === 1;
+  const kinds = [...new Set(foes.map(e => e.srd_creature))];
   return {
-    kind: 'msg', title: 'Estudiarlos',
+    kind: 'msg', title: one ? 'Estudiarlo' : 'Estudiarlos',
     rolls: [{ d20: d, bonus, dc: STUDY_DC, ok, text: `${SKILLS[skill].name} de ${c.name}` }],
-    lines: ok ? [`${c.name} los observa con calma y reconoce lo que son.`, ...kinds.map(traitsOf)] : [`${c.name} no saca nada en claro desde aquí.`],
+    lines: ok ? [one ? `${c.name} lo observa con calma y reconoce lo que es.` : `${c.name} los observa con calma y reconoce lo que son.`, ...kinds.map(traitsOf)] : [`${c.name} no saca nada en claro desde aquí.`],
   };
 }
 
@@ -94,7 +100,7 @@ export const LURKERS: Record<string, number> = {
  */
 export function ambush(g: Game, id: string): Ev | undefined {
   if (g.lurked?.includes(id)) return undefined;
-  const foes = enemiesOf(g, id).filter(e => e.count > 0 && MONSTERS[e.srd_creature]);
+  const foes = foesNow(g, id);
   if (!foes.length || !foes.every(e => e.srd_creature in LURKERS)) return undefined;
   g.lurked = [...(g.lurked ?? []), id];
   const up = g.party.filter(c => !isDown(c));
@@ -105,6 +111,6 @@ export function ambush(g: Game, id: string): Ev | undefined {
   g.ambush = id;
   return {
     kind: 'msg', title: '¡Emboscada!', img: MONSTERS[lead.srd_creature].img,
-    lines: ['Salen de su escondite antes de que los veáis.', 'Os han sorprendido: tiráis la iniciativa con desventaja.'],
+    lines: [foeCount(g, id) === 1 ? 'Sale de su escondite antes de que lo veáis.' : 'Salen de su escondite antes de que los veáis.', 'Os han sorprendido: tiráis la iniciativa con desventaja.'],
   };
 }

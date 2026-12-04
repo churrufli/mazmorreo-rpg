@@ -290,18 +290,26 @@ export function sizeEncounter(g: Game, ids: string[], boss: boolean) {
 }
 
 /**
+ * Los enemigos que lucharán de verdad (ajustados al grupo y a las escenas, con los grupos de la misma sala),
+ * calculados sobre una copia: mirarlos o estudiarlos no fija el tamaño del combate (el autor 2026-12-04).
+ */
+export function foesNow(g: Game, id: string, boss = false): any[] {
+  const t = { ...g };
+  const now = encounterGroup(g, id).now;
+  sizeEncounter(t, now, boss);
+  return now.flatMap(x => enemiesOf(t, x)).filter(e => e.count > 0 && MONSTERS[e.srd_creature]);
+}
+
+/**
  * Enemigo que se ve en el mapa y en «Enemigos a la vista»: el más potente (más PX, o el jefe) de los que
  * lucharán de verdad, ya ajustados al grupo y a las escenas, contando los grupos de la misma sala que
  * entran juntos (el autor 2026-11-27). Se calcula sobre una copia: mirar el mapa no fija el tamaño del combate.
  */
 export function firstFoe(g: Game, id: string, boss: boolean): any {
-  const t = { ...g };
-  const now = encounterGroup(g, id).now;
-  sizeEncounter(t, now, boss);
   const ref = contentById(id);
   const bossType = ref ? ADVS[advOf(ref.zone)].boss : undefined;
   const power = (e: any) => (e.srd_creature === bossType ? Infinity : MONSTERS[e.srd_creature]?.xp ?? -1);
-  const all = now.flatMap(x => enemiesOf(t, x)).filter(e => e.count > 0 && MONSTERS[e.srd_creature]);
+  const all = foesNow(g, id, boss);
   return all.sort((a, b) => power(b) - power(a))[0] ?? rolledEnemies(g, id)[0];
 }
 
