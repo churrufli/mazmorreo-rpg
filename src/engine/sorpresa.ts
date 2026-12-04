@@ -84,6 +84,35 @@ export function study(g: Game, id: string): Ev {
   };
 }
 
+/** Pasos seguidos hacia la oscuridad a partir de los cuales se va deprisa (el autor 2026-12-04). */
+export const RUSH_STEPS = 3;
+
+/**
+ * Ir deprisa por zonas sin ver (el autor 2026-12-04): si el grupo llega a unos enemigos tras avanzar
+ * hacia la oscuridad, tira Sigilo como al acercarse en sigilo. Si no lo logra al menos la mitad, os oyen
+ * llegar y os sorprenden (tiráis la iniciativa con desventaja). Nunca con quien ya sabe que estáis ahí
+ * ni con quien ya intentó emboscaros. Solo una vez por grupo de enemigos.
+ */
+export function rushed(g: Game, id: string): Ev | undefined {
+  if (talked(g, id) || g.lurked?.includes(id)) return undefined;
+  g.lurked = [...(g.lurked ?? []), id];
+  const dc = sneakDc(g, id);
+  const up = g.party.filter(c => !isDown(c));
+  if (!up.length) return undefined;
+  const rolls: ShownRoll[] = up.map(c => {
+    const d = elvenBoots(c) ? Math.max(die(g.rng, 20), die(g.rng, 20)) : die(g.rng, 20), bonus = skillBonus(c, 'stealth');
+    return { d20: d, bonus, dc, ok: d + bonus >= dc, text: `Sigilo de ${c.name}` };
+  });
+  if (rolls.filter(r => r.ok).length * 2 >= up.length) return undefined;
+  g.ambush = id;
+  const one = foeCount(g, id) === 1;
+  return {
+    kind: 'msg', title: one ? '¡Os ha oído llegar!' : '¡Os han oído llegar!', rolls,
+    img: MONSTERS[foesNow(g, id)[0]?.srd_creature]?.img,
+    lines: [`Entrabais deprisa en la oscuridad y ${one ? 'os ha visto' : 'os han visto'} antes que vosotros.`, 'Os han sorprendido: tiráis la iniciativa con desventaja.'],
+  };
+}
+
 /**
  * Criaturas que acechan y pueden emboscar al grupo, con su Sigilo del SRD 5.2.1 (sin la habilidad, su Destreza).
  * Solo los bichos del bosque: arañas, lobos, jabalíes y serpientes (el autor 2026-11-27).
