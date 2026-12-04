@@ -9,7 +9,7 @@ import { C, P, F, UI } from '../theme';
 import { WEB_BAR } from '../platform';
 import { foeList } from '../ui/anuncio';
 import { useStore } from '../store';
-import { Action, FlankSide, HEALS, MASTERY_NAME, Unit, actionsFor, flankSideOf, autoTurn, behaviorOf, current, hasUseful, HIGH_MARK, LOW_MARK, masteryOf, moveInfo, preview, targetsFor } from '../engine/combat';
+import { Action, FlankSide, HEALS, MASTERY_NAME, Unit, actionsFor, flankSideOf, autoTurn, behaviorOf, current, hasUseful, masteryOf, moveInfo, preview, targetsFor } from '../engine/combat';
 import { Card, CardInfo, CardModal, resetFx, slotsOf } from '../ui/Card';
 import { statesOf } from '../ui/estados';
 import { ADVS, TOWNS, advOf } from '../engine/aventuras';
@@ -19,6 +19,7 @@ import { FaceImage } from '../ui/FaceImage';
 import { fxFull, fxOn } from '../ui/movimiento';
 import { getDevOpt, getFlag, markAction, seenAction } from '../storage';
 import { D20, FadeIn, Message, MiniDie, revealMs, rollMs } from '../ui/Overlays';
+import { DadosMarcados } from '../ui/DadosMarcados';
 import { CLASSES, DmgType, ITEMS } from '../data/srd';
 import { setEndOpen } from '../sonido';
 import { Settings } from '../ui/Settings';
@@ -764,13 +765,8 @@ export function Combat() {
       {/* Cabecera compacta: asalto, retratos por iniciativa (el activo en dorado) y menú. */}
       <View style={[st.turns, lit('turns')]}>
         <View style={st.roundBox}><Text style={st.roundSmall}>Asalto</Text><Text style={st.roundNum}>{cb.round}</Text></View>
-        {/* Dados marcados guardados (el autor 2026-12-03): altos en oro, bajos en rojo. */}
-        {g.marked?.length ? (
-          <Pressable testID="combat-marked" accessibilityRole="button" accessibilityLabel={`Dados marcados: ${g.marked.join(' y ')}`} onPress={() => pushToast([{ t: `Dados marcados: los de ${HIGH_MARK} o más cambian un ataque fallado; los de ${LOW_MARK} o menos se ponen sobre un enemigo.`, kind: 'big' }])} style={st.roundBox}>
-            <Text style={st.roundSmall}>Dados</Text>
-            <View style={{ flexDirection: 'row', gap: 3 }}>{g.marked.map((v, i) => <Text key={i} style={[st.roundNum, { fontSize: 14 }, v <= LOW_MARK && { color: '#e0705a' }]}>{v}</Text>)}</View>
-          </Pressable>
-        ) : null}
+        {/* Dados marcados guardados (el autor 2026-12-03): d20 dibujados, altos en oro y bajos en rojo; al tocarlos, el apartado (2026-12-04). */}
+        {g.marked?.length ? <View testID="combat-marked" style={{ justifyContent: 'center' }}><DadosMarcados marked={g.marked} size={22} /></View> : null}
         <ScrollView ref={turnsRef} horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ alignItems: 'center', gap: 7, paddingHorizontal: 7, paddingVertical: 4 }}>
           {cb.order.map((k, i) => {
             const u = cb.units.find(x => x.key === k);
