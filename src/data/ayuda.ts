@@ -103,6 +103,7 @@ export const AYUDA_COMBATE: { title: string; text: string }[] = [
 
 export const NOVEDADES: { version: string; items: string[] }[] = [
   { version: 'v0.149', items: [
+    'Ir deprisa tiene su riesgo: si avanzáis hacia una zona negra lejana y os topáis con enemigos, el grupo tira Sigilo. Si falla más de la mitad, os oyen llegar y sois vosotros los sorprendidos. Explorando paso a paso no pasa.',
     'Los dados marcados tienen su propio apartado: se ven arriba en el mapa, en el pueblo y en combate, dibujados como d20 con su número. Al tocarlos salen en grande, con lo que hace cada uno. Al estudiar a los enemigos ya solo se habla de los que lucharán de verdad: si sale uno solo, no se cuentan los que el grupo no va a encontrar.',
     'Dados marcados: tras cada victoria se tira un d20 de botín y, si sale 18 o más o 3 o menos, lo guardáis con su número (2 como mucho). Con uno alto cambiáis el dado de un ataque fallado; uno bajo se pone sobre un enemigo y su próxima tirada saca ese número. Cuando la dote Atacante salvaje mejora el daño, sale un aviso en pantalla.',
     'El resultado de cada decisión se lee mejor: arriba lo que elegisteis, luego la tirada, lo que pasa en cursiva y, aparte, lo que ganáis y quién lo guarda. En los mapas, los muros que ya veis se iluminan en todos los bordes: se nota por dónde no se puede pasar.',
@@ -143,6 +144,7 @@ export const NOVEDADES: { version: string; items: string[] }[] = [
     'Animaciones rápidas en Ajustes.',
     'Los cuatro jefes avisan de su golpe grande y cambian de táctica a mitad de PG. Lo que hacéis antes en la aventura les quita algo.',
     'Al llegar a un grupo de enemigos podéis acercaros con sigilo (tiran la iniciativa con desventaja), estudiarlos o atacar.',
+    'Si avanzáis deprisa hacia la oscuridad (tocando una zona negra lejana) y os topáis con enemigos, el grupo tira Sigilo: si falla más de la mitad, os oyen llegar y os sorprenden ellos.',
     'La Tumba con sus reglas del SRD: el pudin y la gelatina se dividen, la momia maldice (la curación se queda en la mitad hasta pasar por el templo) y asusta con su mirada, el pudin quema y corroe las armas que le golpean, y el basilisco petrifica (el pepino azul devuelve la carne).',
     'Ataques de oportunidad al salir de la vanguardia, Destrabarse, poner a salvo a un caído, agarrar y vigilar a un aliado.',
     'Moral enemiga en los grupos con jefe, salas angostas, resbaladizas o con humo, y combates largos que atraen a los vecinos.',

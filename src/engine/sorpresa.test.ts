@@ -2,7 +2,7 @@
 import { newGame } from './game';
 import { bossEncounter, enterZone } from './dungeon';
 import { startCombat } from './combat';
-import { approachable, foeCount, sneak, study, talked, traitsOf } from './sorpresa';
+import { approachable, foeCount, rushed, sneak, study, talked, traitsOf } from './sorpresa';
 
 describe('sorpresa y estudio', () => {
   it('se puede elegir cómo empezar salvo con el jefe o con un grupo del que se huyó', () => {
@@ -64,5 +64,25 @@ describe('sorpresa y estudio', () => {
     const ev = study(g, 'z1_e01');
     expect(ev.kind === 'msg' && ev.title).toBe('Estudiarlo');
     expect(g.encSize?.z1_e01).toBeUndefined();
+  });
+
+  it('ir deprisa: si falla el Sigilo del grupo os sorprenden, y solo se tira una vez por grupo', () => {
+    let caught = 0, free = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const g = newGame(seed, 'Prueba', 'fighter', 'human');
+      enterZone(g, 'z1');
+      const ev = rushed(g, 'z1_e01');
+      if (ev) {
+        caught++;
+        expect(g.ambush).toBe('z1_e01');
+        expect(ev.kind === 'msg' && ev.rolls?.length).toBe(1);
+      } else {
+        free++;
+        expect(g.ambush).toBeUndefined();
+      }
+      expect(rushed(g, 'z1_e01')).toBeUndefined();
+    }
+    expect(caught).toBeGreaterThan(0);
+    expect(free).toBeGreaterThan(0);
   });
 });

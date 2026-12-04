@@ -1,4 +1,4 @@
-import { ambush, approachable, sneak, study } from './engine/sorpresa';
+import { RUSH_STEPS, ambush, approachable, rushed, sneak, study } from './engine/sorpresa';
 import { create } from 'zustand';
 import type { ImgKey } from './assets';
 import type { Ability, ClassId, SpeciesId } from './data/srd';
@@ -35,6 +35,8 @@ interface State {
   walking: Hex[];
   /** Casilla lejana o sin explorar hacia la que se avanza solo. */
   goal?: Hex;
+  /** Pasos seguidos hacia una casilla en la oscuridad: con RUSH_STEPS o más, se va deprisa (el autor 2026-12-04). */
+  rush?: number;
   /** Se ha pisado la puerta de la mazmorra: se pregunta antes de volver al pueblo (el autor 2026-11-29). */
   leaveAsk?: boolean;
   leave: (go: boolean) => void;
@@ -133,7 +135,7 @@ export const useStore = create<State>((set, get) => {
   };
 
   /** Resuelve los eventos automáticos (combate, cambio de zona) de la cola. */
-  const advance = (g: Game, queue: Ev[]): Partial<State> => {
+  const advance = (g: Game, queue: Ev[], rush = false): Partial<State> => {
     const q = guide(g, queue);
     while (q.length) {
       const ev = q[0];
@@ -156,7 +158,9 @@ export const useStore = create<State>((set, get) => {
       if (ev.kind === 'combat' && ev.walk && approachable(g, ev.id)) {
         // Los bichos del bosque pueden emboscaros antes de que los veáis: entonces no se elige cómo empezar.
         const hit = ambush(g, ev.id);
-        if (hit) { q.splice(0, 1, hit, { kind: 'combat', id: ev.id }); storage.save(g); break; }
+        // Ir deprisa por la oscuridad: os pueden oír llegar antes de que los veáis (el autor 2026-12-04).
+        const heard = hit ?? (rush ? rushed(g, ev.id) : undefined);
+        if (heard) { q.splice(0, 1, heard, { kind: 'combat', id: ev.id }); storage.save(g); break; }
         q[0] = { kind: 'approach', id: ev.id };
         break;
       }
@@ -216,10 +220,10 @@ export const useStore = create<State>((set, get) => {
         return;
       }
       const p = findPath(game, h, devOpt('mapa'));
-      if (p?.length) { set({ walking: p, goal: undefined }); return; }
+      if (p?.length) { set({ walking: p, goal: undefined, rush: undefined }); return; }
       // Casilla en la oscuridad: se avanza hacia ella hasta llegar, encontrar algo o no poder seguir.
       const t = pathToward(game, h, devOpt('mapa'));
-      if (t?.length) set({ walking: t, goal: h });
+      if (t?.length) set({ walking: t, goal: h, rush: 0 });
     },
     walkStep: () => {
       const [h, ...rest] = get().walking;
@@ -234,13 +238,14 @@ export const useStore = create<State>((set, get) => {
         if (evs.some(e => e.kind === 'rest')) g.restSeen = true;
         // Abrir un cofre o coger la llave guarda la partida: no se pierde aunque caiga el grupo después.
         if (evs.some(e => e.kind === 'msg' && e.save)) storage.save(g);
-        if (evs.length) return { walking: [], goal: undefined, ...advance(g, evs) };
+        const rush = get().rush === undefined ? undefined : get().rush! + 1;
+        if (evs.length) return { walking: [], goal: undefined, rush: undefined, ...advance(g, evs, (rush ?? 0) >= RUSH_STEPS) };
         // Topó con un elemento cerrado (solo un aviso) o un portal lo llevó a otro sitio: la marcha se para ahí.
-        if (hkey(g.pos) !== hkey(h)) return { walking: [], goal: undefined };
+        if (hkey(g.pos) !== hkey(h)) return { walking: [], goal: undefined, rush: undefined };
         const goal = get().goal;
-        if (!goal || hkey(goal) === hkey(g.pos)) return { walking: rest, goal: rest.length ? goal : undefined };
+        if (!goal || hkey(goal) === hkey(g.pos)) return { walking: rest, goal: rest.length ? goal : undefined, rush: rest.length ? rush : undefined };
         const p = pathToward(g, goal, devOpt('mapa'));
-        return p?.length ? { walking: p } : { walking: [], goal: undefined };
+        return p?.length ? { walking: p, rush } : { walking: [], goal: undefined, rush: undefined };
       });
     },
     next: () => mutate(g => advance(g, get().queue.slice(1))),
