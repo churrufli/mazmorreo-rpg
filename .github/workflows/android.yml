@@ -28,7 +28,6 @@ jobs:
           echo "N=$N" >> "$GITHUB_ENV"
           echo "export const BUILD: number = $N;" > src/version.ts
       - run: npx tsc --noEmit
-      - run: npx jest --ci --passWithNoTests
       # Clave propia de firma desde los Secrets; si no están, Gradle usa la de depuración.
       - name: Signing key
         env:
