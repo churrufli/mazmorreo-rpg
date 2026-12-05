@@ -110,7 +110,7 @@ npm run android
 
 ### Compilación del APK
 
-La compilación de publicación se inicia **manualmente** en **[Actions → Android APK](../../actions/workflows/android.yml)** mediante **Run workflow**, sobre la rama deseada (normalmente `master`). El flujo instala dependencias, comprueba TypeScript y Jest, genera un APK `assembleRelease`, lo adjunta como artefacto y publica una **pre-release** en GitHub Releases.
+La compilación de publicación se inicia **manualmente** en **[Actions → Android APK](../../actions/workflows/android.yml)** mediante **Run workflow**, sobre la rama deseada (normalmente `master`). El flujo instala dependencias, comprueba TypeScript (los tests ya se pasan en la validación de cada PR), genera un APK `assembleRelease`, lo adjunta como artefacto y publica una **pre-release** en GitHub Releases.
 
 **No** se ejecuta automáticamente en cada push. Una PR fusionada **no implica** que exista un APK nuevo.
 
