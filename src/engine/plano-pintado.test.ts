@@ -69,3 +69,18 @@ describe('tumba falsa como en la ilustración', () => {
     expect(near([-4, 28], [-3, 28]) && near([-3, 28], [-2, 28])).toBe(true);
   });
 });
+
+describe('pasillos sin salida como en la ilustración', () => {
+  // Pasillos que acababan en una casilla suelta aunque la ilustración los pinta abiertos hasta el siguiente tramo.
+  test.each([
+    ['m2', [2, 13], [3, 12], [4, 12]],
+    ['s4', [-5, 28], [-5, 27], [-4, 26]],
+  ] as [string, Hex, Hex, Hex][])('%s: %j, %j y %j quedan seguidas', (zone, a, mid, b) => {
+    const g = newGame(1, 'Prueba', 'fighter', 'human');
+    enterZone(g, zone);
+    const pass = passable(g, zone);
+    expect(pass.has(hkey(mid))).toBe(true);
+    const near = (x: Hex, y: Hex) => neighbors(x).some(n => hkey(n) === hkey(y));
+    expect(near(a, mid) && near(mid, b)).toBe(true);
+  });
+});
