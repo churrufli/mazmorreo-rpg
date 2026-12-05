@@ -121,6 +121,8 @@ describe('la pieza del flanco', () => {
       const cb = startCombat(g, 'z2_e04');
       const runner = cb.units.find(u => u.key === cb.runner)!;
       expect(runner.name).toMatch(/^Guardia del jefe goblin/);
+      // Desde 2026-12-05 la guardia son esbirros (7 PG): se le dan más para que llegue vivo al flanco.
+      runner.hp = runner.maxHp = 30;
       untilRound(g, cb, 2);
       for (let i = 0; i < 50 && !runner.flank && !cb.result; i++) enemyStep(g, cb);
       expect(runner.flank).toBe(true);

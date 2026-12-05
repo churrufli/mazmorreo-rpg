@@ -1546,13 +1546,13 @@
               "type": "encounter",
               "id": "z2_e02",
               "trigger": "seen",
-              "omen": "Un hilo pegajoso os roza la cara. Más adelante, algo grande se mueve despacio entre las sombras del techo.",
+              "omen": "Un hilo pegajoso os roza la cara. Más adelante, algo se mueve despacio entre las sombras del techo.",
               "can_reinforce": [],
               "enemies": [
                 {
-                  "srd_creature": "Giant Spider",
+                  "srd_creature": "Spider",
                   "name": "Tejedora de las ruinas",
-                  "count": 1,
+                  "count": 2,
                   "row": "front",
                   "weapon": "Mordisco venenoso",
                   "drop_weapon": false
@@ -1772,7 +1772,7 @@
               ],
               "enemies": [
                 {
-                  "srd_creature": "Goblin Warrior",
+                  "srd_creature": "Goblin Minion",
                   "name": "Guardia del jefe goblin",
                   "count": 3,
                   "row": "front",
@@ -5524,6 +5524,7 @@
     "room_count": "La zona 1 tiene 6 salas, la zona 2 tiene 7, la zona 3 tiene 7 y la zona 4 tiene 7. Los corredores cuentan como salas.",
     "boss": "Orvane es una variante original y reducida del Mage del SRD, diseñada como jefe de VD 3 y 700 PX. No es una reproducción exacta de la ficha oficial del Mage. Sus estadísticas, acciones y tácticas están incluidas en boss.stat_block. No tiene acciones legendarias ni resistencias legendarias.",
     "implementation_limits": "El esquema no incluye estadísticas individuales completas de todos los enemigos, algoritmos de IA, tiradas de iniciativa ni reglas completas de visibilidad por iluminación. Esos elementos deberán implementarse como reglas globales del motor. Los efectos de trampas se expresan en texto y requieren interpretación por el motor. Las clases, especies y niveles iniciales del protagonista deben generarse según las reglas de creación de personajes del SRD.",
-    "difficulty_caveat": "La dificultad indicada es orientativa y se basa en el nivel y tamaño del grupo al entrar en cada zona. El motor debe considerar la composición real del grupo, los recursos restantes, los descansos, la iniciativa y las capacidades de cada clase. No se garantiza que todos los encuentros tengan idéntica dificultad para las cuatro composiciones posibles."
+    "difficulty_caveat": "La dificultad indicada es orientativa y se basa en el nivel y tamaño del grupo al entrar en cada zona. El motor debe considerar la composición real del grupo, los recursos restantes, los descansos, la iniciativa y las capacidades de cada clase. No se garantiza que todos los encuentros tengan idéntica dificultad para las cuatro composiciones posibles.",
+    "difficulty_2026_12_05": "Desde 2026-12-05 (bot prudente, objetivo 30 de 80 partidas): la tejedora de z2_e02 son arañas pequeñas y la guardia de z2_e04, goblins esbirros. Se conservan sus PX declarados para no retrasar la subida de nivel."
   }
 }

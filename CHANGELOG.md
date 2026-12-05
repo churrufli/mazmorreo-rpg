@@ -2,6 +2,11 @@
 
 Este documento resume hitos funcionales comprobados en el código y en las PR recientes. **No sustituye las notas de versión de cada APK**, cuyo número depende de la ejecución de GitHub Actions.
 
+## 5 de diciembre de 2026 — Dificultad medida con el bot prudente
+
+- `niveles.test.ts` usa por defecto un bot prudente (`TOWN.low` 0,7 y `TOWN.calm`: vuelve al pueblo al 70 % de PG y no abre peleas opcionales de las escenas); `ESTATICO=1` recupera el de antes y `SEMILLA` cambia las semillas. Bárbaro y brujo ya llevan escolta.
+- Objetivo (victorias de 80): Hondaroca 30, Corazón 30, Montaña 35, Tumba 25. Retoques: `z2_e02` (arañas pequeñas) y `z2_e04` (esbirros) en Hondaroca; `b2_e01`, `b2_e05` (jabalíes), `b2_e06` (lobo) y `b2_e03` (arañas pequeñas) en Corazón, con sus PX declarados intactos.
+
 ## 3 de diciembre de 2026 — Dados marcados
 
 - `lootMark()` en `src/engine/combat.ts`: tras cada victoria, d20 de botín; con 18+ o 3- se guarda en `Game.marked` (2 como mucho).

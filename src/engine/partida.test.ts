@@ -11,7 +11,8 @@ import { chooseFeat, FeatId, gainXp, longRest, MAX_ITEMS } from './rules';
 export interface Rec { combats: { id: string; rounds: number; lost: number; down: number; result?: string }[]; acts: Record<string, number>; idle: number }
 export const REC: { cur?: Rec } = {};
 /** El bot va al pueblo a curarse (como una persona) solo si se activa: los tests normales siguen igual. */
-export const TOWN = { on: false, trips: 0 };
+// low: vuelve al pueblo por debajo de esa parte de los PG; calm: en las escenas evita las peleas opcionales (bot prudente, el autor 2026-12-05).
+export const TOWN = { on: false, trips: 0, low: 0.4, calm: false };
 /** El bot topa con los elementos dinámicos cerrados (derrumbe, puerta...) para resolverlos, solo si se activa. */
 export const BUMP = { on: false, bumps: 0 };
 /** El bot usa la cornisa y el flanco como zonas libres (2026-11-30), solo si se activa: así se mide su efecto. */
@@ -120,7 +121,7 @@ function play(cls: ClassId, sp: SpeciesId, seed?: number, start = 'z1', xp = 0, 
         // Como haría una persona: muy tocado o con un muerto, vuelve a un descanso ya visto y va al pueblo
         // (posada gratis, resucitar 50 po). Solo si hay un punto de descanso descubierto en la zona.
         const living = g.party.filter(c => !c.dead);
-        const low = living.reduce((a, c) => a + c.hp, 0) < 0.4 * living.reduce((a, c) => a + c.maxHp, 0);
+        const low = living.reduce((a, c) => a + c.hp, 0) < TOWN.low * living.reduce((a, c) => a + c.maxHp, 0);
         const restSeen = plan(g.zone).marks.some(m => m.kind === 'rest' && g.visited.includes(`${m.q},${m.r}`));
         if (TOWN.on && restSeen && (low || g.party.some(c => c.dead))) {
           for (const c of g.party) { if (c.dead && g.gold >= 50) { g.gold -= 50; c.dead = false; } if (!c.dead) longRest(c); }
@@ -128,10 +129,12 @@ function play(cls: ClassId, sp: SpeciesId, seed?: number, start = 'z1', xp = 0, 
         }
         if (g.done.includes(bossEncounter(g.zone))) return { g, log, result: 'win' };
       } else if (ev.kind === 'scene') {
-        // Escena: la primera opción que siga abierta, con quien mejor lo haría.
+        // Escena: la primera opción que siga abierta (el bot prudente, la primera sin pelea), con quien mejor lo haría.
         const { chooseOption, optionOpen, sceneById } = require('./escenas');
         const sc = sceneById(ev.id);
-        const i = sc.options.findIndex((_: any, k: number) => optionOpen(g, sc, k));
+        const open = (k: number) => optionOpen(g, sc, k);
+        const calm = TOWN.calm ? sc.options.findIndex((o: any, k: number) => open(k) && !o.ok?.fight && !o.fail?.fight) : -1;
+        const i = calm >= 0 ? calm : sc.options.findIndex((_: any, k: number) => open(k));
         if (i >= 0) queue.unshift(...chooseOption(g, ev.id, i));
       } else if (ev.kind === 'swap') {
         const { sendToInn } = require('./posada');
