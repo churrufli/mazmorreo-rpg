@@ -2,7 +2,7 @@ import React from 'react';
 import { Image, View } from 'react-native';
 import { mdiHandBackRight, mdiEye, mdiSkullCrossbones, mdiAlertDecagram, mdiFeather, mdiBottleTonicSkull, mdiCreation, mdiEyeOff, mdiArrowCollapseDown, mdiFire, mdiHandshake, mdiLinkVariant, mdiShieldOff, mdiLock, mdiRunFast, mdiSkull, mdiSleep, mdiStarFourPoints, mdiTarget } from '@mdi/js';
 import { ImgKey, IMG } from '../assets';
-import { fearOf, type Combat, type Unit } from '../engine/combat';
+import { fearOf, warnZone, type Combat, type Unit } from '../engine/combat';
 import { Icon } from './kit';
 
 /** Estados que se ven en las cartas: cada uno con su esfera de color, su icono y una explicación corta. */
@@ -62,7 +62,7 @@ export function statesOf(cb: Combat, u: Unit): StateTag[] {
   if (u.slowed) add('slowed');
   if (u.reckless) add('reckless');
   if (u.turned) add('turned');
-  if (u.warn) add('warn', `Prepara: ${u.mon === 'Treant' ? 'raíces bajo la retaguardia' : u.warn}`, u.aim ? `Contra la ${u.aim === 'back' ? 'retaguardia' : 'vanguardia'}.` : u.mon === 'Orvane' || u.mon === 'Xiximanter' ? 'Contra la vanguardia.' : undefined);
+  if (u.warn) add('warn', `Prepara: ${u.mon === 'Treant' ? 'raíces bajo la retaguardia' : u.warn}`, `Contra ${warnZone(cb, u)}.`);
   if (u.flying) add('flying');
   if (u.prone) add('prone');
   if (u.sapped) add('sapped', undefined, first(u.sapped) ? `Hasta su próximo ataque o el turno de ${first(u.sapped)}.` : undefined);

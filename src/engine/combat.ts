@@ -298,6 +298,8 @@ function seesFlank(cb: Combat, e: Unit, t: Unit, row: Row = e.row, n = 1): boole
 }
 /** En una fila, en tierra: ni en un flanco, ni en la cornisa, ni en la espalda. */
 const inRow = (u: Unit) => !u.flank && !u.ledge && !u.rear;
+/** Alguien de su bando en la vanguardia le tapa: sin eso no se puede esconder (el autor 2026-12-05). */
+const covered = (cb: Combat, u: Unit) => cb.units.some(x => x !== u && x.side === u.side && conscious(x) && inRow(x) && x.row === 'front');
 /**
  * ¿Están al lado (los 1,5 m del SRD)? Regla única de proximidad entre los dos bandos (el autor 2026-12-01): de aquí salen
  * los ataques de oportunidad, la desventaja al disparar, el Ataque furtivo, las tácticas de manada y el flanqueo.
@@ -1716,6 +1718,7 @@ function uselessWhy(g: Game, cb: Combat, a: Action): string | undefined {
   if (a.id === 'bless' && cb.units.filter(x => x.side === 'party' && alive(x)).every(x => x.bless)) return 'No es necesario: el grupo ya está bendecido.';
   if (a.id === 'hide' && u.hidden) return 'No es necesario: ya estás escondido.';
   if (a.id === 'hide' && u.row !== 'back') return 'Solo puedes esconderte desde la retaguardia.';
+  if (a.id === 'hide' && !covered(cb, u)) return 'No hay nadie en la vanguardia: estás a la vista de todos.';
   if (a.id === 'help' && !cb.units.some(x => x.side === 'party' && x !== u && conscious(x))) return 'No hay ningún aliado que pueda aprovechar la ayuda.';
   // Ir atrás se permite aunque la vanguardia quede vacía (el autor 2026-11-10): sin nadie delante, te alcanzan igual.
   if (a.detail === 'resiste veneno' && cb.units.filter(x => x.side === 'party' && alive(x)).every(x => x.resPoison)) return 'No es necesario: todos resistís ya el veneno.';
@@ -2560,7 +2563,9 @@ export function enemyTurn(g: Game, cb: Combat) {
     if (u.mon === 'Xiximanter') u.cool = true;
     let dmg = roll(g.rng, area.dice);
     if (u.mon === DRAGON && u.weakBreath) { u.weakBreath = false; dmg = Math.floor(dmg / 2); say(cb, 'El aire templado de las válvulas debilita el aliento: hace la mitad de daño.', 'info'); }
-    const hit = u.mon === DRAGON ? cb.units.filter(x => p.targets.includes(x.key) && conscious(x)) : cb.units.filter(x => x.side === 'party' && conscious(x) && x.row === 'front' && !x.ledge);
+    // La bola de fuego de Xiximanter estalla también en la cornisa; la Onda de Orvane no llega allí (el autor 2026-12-05).
+    const hit = u.mon === DRAGON ? cb.units.filter(x => p.targets.includes(x.key) && conscious(x))
+      : cb.units.filter(x => x.side === 'party' && conscious(x) && (x.ledge ? u.mon === 'Xiximanter' : x.row === 'front'));
     if (!hit.length) say(cb, 'El golpe no alcanza a nadie: os habíais apartado a tiempo.', 'info');
     if (area.petrify) {
       for (const t of hit.filter(x => !x.stoning)) {
@@ -2600,8 +2605,8 @@ export function enemyTurn(g: Game, cb: Combat) {
   if (!atks.length) { endTurn(g, cb); return; }
   let told = false;
   const lost: string[] = [];
-  // El Corazón Hueco había tensado las raíces bajo la retaguardia: esta vez llegan allí.
-  const roots = u.mon === 'Treant' && u.warn ? cb.units.filter(x => x.side === 'party' && conscious(x) && x.row === 'back') : [];
+  // El Corazón Hueco había tensado las raíces bajo la retaguardia: esta vez llegan allí y trepan a la cornisa (el autor 2026-12-05).
+  const roots = u.mon === 'Treant' && u.warn ? cb.units.filter(x => x.side === 'party' && conscious(x) && (x.row === 'back' || x.ledge)) : [];
   if (u.mon === 'Treant') u.warn = u.aim = undefined;
   for (let i = 0; i < p.targets.length; i++) {
     const pool = roots.length ? roots : reach(cb, u, ranged);
@@ -2707,7 +2712,7 @@ function decide(g: Game, cb: Combat, u: Unit): Plan | undefined {
   };
   if (m.reach) {
     // Raíces bajo la retaguardia (anunciadas): con todos los nudos rotos, solo un golpe.
-    const back = u.warn ? up.filter(x => x.row === 'back') : [];
+    const back = u.warn ? up.filter(x => x.row === 'back' || x.ledge) : [];
     if (back.length) {
       const n = knotsUp(cb) ? times : 1;
       return { kind: 'melee', targets: Array.from({ length: n }, () => chooseTarget(g, cb, u, back)!.key) };
@@ -2805,8 +2810,7 @@ export function behaviorOf(g: Game, cb: Combat, u: Unit): string[] {
   if (m.knot) return ['Alimenta al Corazón: mientras quede algún nudo, el Corazón se cura y resiste el daño.'];
   if (u.mon === 'Shrieker') return ['No ataca: si chilla, atrae a otra criatura.'];
   if (cb.morale !== undefined && moraleFoe(u)) out.push(`Moral del grupo: ${cb.morale}/3. A la tercera, los malheridos huyen.`);
-  if (u.warn) out.push(u.mon === 'Treant' ? 'Prepara un golpe de raíz contra la retaguardia.'
-    : `Prepara ${m.attacks.find(a => a.name === u.warn)?.name ?? u.warn} contra la ${u.mon === DRAGON && u.aim === 'back' ? 'retaguardia' : 'vanguardia'}.`);
+  if (u.warn) out.push(`Prepara ${u.mon === 'Treant' ? 'un golpe de raíz' : m.attacks.find(a => a.name === u.warn)?.name ?? u.warn} contra ${warnZone(cb, u)}.`);
   if (u.flying) out.push('En vuelo: solo se le alcanza a distancia o con conjuros.');
   if (u.ledge) out.push(`En la cornisa: media cobertura (+2 CA) contra disparos. Cuerpo a cuerpo hay que trepar (Atletismo CD ${ledgeDc(cb)}).`);
   if (u.rear) out.push('Ha llegado por la espalda: lucha cuerpo a cuerpo con vuestra retaguardia.');
@@ -2837,6 +2841,16 @@ function breathAim(cb: Combat): Row {
 }
 
 /**
+ * Zonas a las que llega el golpe anunciado de un jefe (el autor 2026-12-05): el flanco cuenta como vanguardia;
+ * la bola de fuego, el aliento y las raíces llegan también a la cornisa; la Onda de Orvane, no.
+ */
+export function warnZone(cb: Combat, u: Unit): string {
+  const parts = u.mon === 'Treant' || u.aim === 'back' ? ['la retaguardia'] : ['la vanguardia', 'el flanco'];
+  if (u.mon !== 'Orvane' && ledgeOpen(cb)) parts.push('la cornisa');
+  return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} y ${parts[parts.length - 1]}` : parts[0];
+}
+
+/**
  * Al acabar su turno, cada jefe anuncia el golpe grande del turno siguiente (diseño de jefes del 23-nov):
  * Orvane recarga la Onda, el Corazón tensa raíces bajo la retaguardia, Vharzûl toma aire y Xiximanter traza runas.
  */
@@ -2846,27 +2860,29 @@ function bossWarn(g: Game, cb: Combat, u: Unit) {
   if (u.warn) return;
   if (u.mon === 'Orvane' && area) {
     if (u.recharge![area.name] === false && die(g.rng, 6) >= area.save!.recharge!) u.recharge![area.name] = true;
-    if (u.recharge![area.name] !== false) { u.warn = area.name; say(cb, 'Orvane reúne energía: el próximo turno estallará contra la vanguardia.', 'big'); }
+    if (u.recharge![area.name] !== false) { u.warn = area.name; say(cb, `Orvane reúne energía: el próximo turno estallará contra ${warnZone(cb, u)}.`, 'big'); }
   } else if (u.mon === 'Xiximanter' && area) {
     // Una bola de fuego anunciada cada dos turnos, mientras le queden.
     if (u.cool) u.cool = false;
     else if ((u.spent ?? 0) < (area.save!.uses ?? 1) && u.recharge![area.name] !== false) {
       u.warn = area.name;
-      say(cb, 'Xiximanter traza runas de fuego: el próximo turno, bola de fuego contra la vanguardia.', 'big');
+      say(cb, `Xiximanter traza runas de fuego: el próximo turno, bola de fuego contra ${warnZone(cb, u)}.`, 'big');
     }
   } else if (u.mon === DRAGON && !u.flying) {
-    if (breathRound({ ...cb, round: cb.round + 1 })) { u.warn = area!.name; u.aim = breathAim(cb); say(cb, `Vharzûl toma aire: su aliento irá contra la ${u.aim === 'front' ? 'vanguardia' : 'retaguardia'}${onLedge(cb, 'party').length ? ' y la cornisa' : ''}.`, 'big'); }
+    if (breathRound({ ...cb, round: cb.round + 1 })) { u.warn = area!.name; u.aim = breathAim(cb); say(cb, `Vharzûl toma aire: su aliento irá contra ${warnZone(cb, u)}.`, 'big'); }
   } else if (u.mon === DRAGON && u.flying) {
     u.warn = area!.name; u.aim = breathAim(cb);
-    say(cb, `Vharzûl vuela en círculos y toma aire: al bajar, su aliento irá contra la ${u.aim === 'front' ? 'vanguardia' : 'retaguardia'}.`, 'big');
+    say(cb, `Vharzûl vuela en círculos y toma aire: al bajar, su aliento irá contra ${warnZone(cb, u)}.`, 'big');
   } else if (u.mon === 'Treant' && rootRound(cb.round + 1)) {
     u.warn = 'Raíz'; u.aim = 'back';
-    say(cb, 'Las raíces se tensan bajo la retaguardia: el próximo turno el Corazón golpeará allí.', 'big');
+    say(cb, `Las raíces se tensan bajo la retaguardia: el próximo turno el Corazón golpeará ${warnZone(cb, u)}.`, 'big');
   }
 }
 
 /** Anuncia (o corrige) lo que harán los enemigos: se llama al empezar cada turno y tras cada acción. */
 export function planAll(g: Game, cb: Combat) {
+  // Sin nadie delante que le tape, quien estaba escondido queda a la vista (el autor 2026-12-05).
+  for (const u of cb.units) if (u.side === 'party' && u.hidden && conscious(u) && !covered(cb, u)) { u.hidden = undefined; say(cb, `Ya no queda nadie en la vanguardia: ${u.name} queda a la vista.`, 'info'); }
   for (const u of cb.units) {
     if (u.side !== 'enemy' || !conscious(u) || u.asleep || u.paralyzed || u.restrained || u.flank || runsNow(cb, u)) { u.plan = undefined; continue; }
     if (!u.plan || !planOk(cb, u, u.plan)) u.plan = decide(g, cb, u);

@@ -103,6 +103,7 @@ export const AYUDA_COMBATE: { title: string; text: string }[] = [
 
 export const NOVEDADES: { version: string; items: string[] }[] = [
   { version: 'v0.149', items: [
+    'Los golpes anunciados de los jefes dicen a qué zonas llegan: el flanco cuenta como vanguardia, y la bola de fuego de Xiximanter, el aliento de Vharzûl y las raíces del Corazón Hueco alcanzan también la cornisa (la Onda de Orvane, no). Sin nadie en la vanguardia no os podéis esconder, y quien ya estaba escondido queda a la vista.',
     'Ir deprisa tiene su riesgo: si avanzáis hacia una zona negra lejana y os topáis con enemigos, el grupo tira Sigilo. Si falla más de la mitad, os oyen llegar y sois vosotros los sorprendidos. Explorando paso a paso no pasa.',
     'Los dados marcados tienen su propio apartado: se ven arriba en el mapa, en el pueblo y en combate, dibujados como d20 con su número. Al tocarlos salen en grande, con lo que hace cada uno. Al estudiar a los enemigos ya solo se habla de los que lucharán de verdad: si sale uno solo, no se cuentan los que el grupo no va a encontrar.',
     'Dados marcados: tras cada victoria se tira un d20 de botín y, si sale 18 o más o 3 o menos, lo guardáis con su número (2 como mucho). Con uno alto cambiáis el dado de un ataque fallado; uno bajo se pone sobre un enemigo y su próxima tirada saca ese número. Cuando la dote Atacante salvaje mejora el daño, sale un aviso en pantalla.',
