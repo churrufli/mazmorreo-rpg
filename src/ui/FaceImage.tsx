@@ -17,5 +17,5 @@ export function FaceImage({ img, size }: { img: ImgKey; size: number }) {
 /** Versión SVG para fichas del mapa, centrada en el origen de su círculo. */
 export function SvgFaceImage({ img, radius, clipPath, opacity = 1 }: { img: ImgKey; radius: number; clipPath: string; opacity?: number }) {
   const frame = portraitFrame(img, radius * 2);
-  return <SvgImage href={IMG[img]} x={frame.x - radius} y={frame.y - radius} width={frame.width} height={frame.height} clipPath={clipPath} opacity={opacity} preserveAspectRatio="xMidYMid slice" />;
+  return <SvgImage href={IMG[img]} x={frame.x - radius} y={frame.y - radius} width={frame.width} height={frame.height} clipPath={clipPath} clipRule="nonzero" opacity={opacity} preserveAspectRatio="xMidYMid slice" />;
 }

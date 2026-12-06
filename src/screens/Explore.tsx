@@ -539,7 +539,7 @@ export function Explore() {
                     <Circle r={S * 0.82} fill="#1a1a1a" />
                     {sc.img && hasPortraitFrame(sc.img)
                       ? <SvgFaceImage img={sc.img} radius={S * 0.78} clipPath="url(#tok)" opacity={gone ? 0.5 : 1} />
-                      : <SvgImage href={IMG[sc.img ?? 'losa_secreta']} x={-S * 0.8} y={-S * 1.2} width={S * 1.6} height={S * 2.4} clipPath="url(#tok)" preserveAspectRatio="xMidYMid slice" opacity={gone ? 0.5 : 1} />}
+                      : <SvgImage href={IMG[sc.img ?? 'losa_secreta']} x={-S * 0.8} y={-S * 1.2} width={S * 1.6} height={S * 2.4} clipPath="url(#tok)" clipRule="nonzero" preserveAspectRatio="xMidYMid slice" opacity={gone ? 0.5 : 1} />}
                     {gone ? <Circle r={S * 0.82} fill="#6b6b6b" opacity={0.55} /> : null}
                     <Ring img="aro_plata" r={S} />
                   </G>
@@ -569,7 +569,7 @@ export function Explore() {
               // Agua y demás decorados planos del suelo: recortados con la forma de la casilla (el autor 2026-11-05).
               if (m.kind === 'prop' && HEX_PROPS.has(m.id)) return (
                 <G key={i} x={X(x)} y={Y(y)}>
-                  <SvgImage href={IMG[img]} x={-S} y={-S} width={S * 2} height={S * 2} clipPath="url(#hex)" preserveAspectRatio="xMidYMid slice" />
+                  <SvgImage href={IMG[img]} x={-S} y={-S} width={S * 2} height={S * 2} clipPath="url(#hex)" clipRule="nonzero" preserveAspectRatio="xMidYMid slice" />
                 </G>
               );
               const sz = m.kind === 'prop' ? S * 1.4 : S * 1.5;
