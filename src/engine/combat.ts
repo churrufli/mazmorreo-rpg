@@ -1067,6 +1067,9 @@ function engaged(cb: Combat, a: Unit, t: Unit): boolean {
 
 /** Pícaro de nivel 2 o más: Acción astuta (SRD 5.2.1). */
 const cunning = (c: Char) => c.cls === 'rogue' && c.level >= 2;
+/** Correr con la acción adicional: Acción astuta del pícaro o, en el orco, un uso de Descarga de adrenalina (el autor 2026-12-02). */
+const adrenalineDash = (c: Char, cb: Combat) => !cb.bonus && !cunning(c) && c.species === 'orc' && (c.racial ?? 0) > 0;
+const bonusDash = (c: Char, cb: Combat) => (cunning(c) && !cb.bonus) || adrenalineDash(c, cb);
 /** Probabilidad (en %) de trepar a la cornisa con Atletismo. */
 const climbPct = (c: Char, cb: Combat) => Math.max(5, Math.min(100, (21 - (ledgeDc(cb) - skillBonus(c, 'athletics'))) * 5));
 /** Aliados de la retaguardia que puede proteger quien está en la vanguardia. */
@@ -1741,7 +1744,7 @@ export function moveInfo(g: Game, cb: Combat, a: Action): string {
   const u = current(cb);
   const c = charOf(g, u);
   const [k, arg] = a.id.split(':');
-  const cost = a.dash ? `movimiento + ${cunning(c) && !cb.bonus ? 'adicional' : 'acción'} (Correr)` : 'movimiento';
+  const cost = a.dash ? `movimiento + ${bonusDash(c, cb) ? `adicional${adrenalineDash(c, cb) ? ', Descarga de adrenalina' : ''}` : 'acción'} (Correr)` : 'movimiento';
   const where = k === 'row' ? (u.row === 'front' ? 'back' : 'front') : k === 'flank' ? (arg ? 'flank' : 'front') : u.ledge ? u.row : 'ledge';
   // Quien dispara sabe antes de ir que, con un enemigo al lado, lo hará con desventaja (el autor 2026-12-02).
   const shoots = weapons(c).some(w => ITEMS[w.id].weapon!.ranged) || ['wizard', 'warlock'].includes(c.cls);
@@ -1886,7 +1889,7 @@ export function actionsFor(g: Game, cb: Combat): Action[] {
     const dash = u.row === 'back';
     for (const sd of [pieceSide, pieceSide === 'left' ? 'right' : 'left'] as FlankSide[])
       A.push({ id: `flank:${sd}`, label: `Ir al flanco ${sd === 'left' ? 'izquierdo' : 'derecho'}`, cost: 'move', target: 'none', dash: dash || undefined,
-        detail: `${livePiece(cb) && sd === pieceSide ? `junto a ${livePiece(cb)!.name}` : 'ataca de costado'}${dash ? ` · Correr: gasta ${cunning(c) && !cb.bonus ? 'la acción adicional' : 'la acción'}` : ''}` });
+        detail: `${livePiece(cb) && sd === pieceSide ? `junto a ${livePiece(cb)!.name}` : 'ataca de costado'}${dash ? ` · Correr: gasta ${adrenalineDash(c, cb) ? 'la adicional y un uso de Descarga de adrenalina' : bonusDash(c, cb) ? 'la acción adicional' : 'la acción'}` : ''}` });
     // Asustado por una momia de la vanguardia: no puede acercarse a ella.
     if (u.row === 'front' || fearOf(cb, u)?.row !== 'front') A.push({ id: 'row', label: u.row === 'front' ? 'Ir atrás' : 'Ir delante', cost: 'move', target: 'none' });
   }
@@ -1896,7 +1899,7 @@ export function actionsFor(g: Game, cb: Combat): Action[] {
   A.push({ id: 'flee', label: 'Huir', cost: 'action', target: 'none' });
   // Quita lo que ya no se puede pagar este turno.
   return A.filter(a => (a.cost === 'action' ? !cb.acted : a.cost === 'bonus' ? !cb.bonus : a.cost === 'move' ? !cb.moved : true))
-    .filter(a => !a.dash || !cb.acted || (cunning(c) && !cb.bonus))
+    .filter(a => !a.dash || !cb.acted || bonusDash(c, cb))
     .filter(a => a.id !== 'row' || rowSpace(cb, 'party', u.row === 'front' ? 'back' : 'front'))
     .map(a => { const off = uselessWhy(g, cb, a); return off ? { ...a, off } : a; });
 }
@@ -2045,8 +2048,16 @@ export function perform(g: Game, cb: Combat, a: Action, targetKey?: string) {
   if (a.cost === 'bonus') cb.bonus = true;
   if (a.cost === 'move') cb.moved = true;
   if (a.dash) {
-    if (cunning(c) && !cb.bonus) cb.bonus = true; else cb.acted = true;
-    say(cb, `${u.name} corre${cunning(c) && cb.bonus && !cb.acted ? ' (Acción astuta)' : ''}.`, 'info');
+    if (adrenalineDash(c, cb)) {
+      // Descarga de adrenalina del SRD: Correr como acción adicional y PG temporales iguales a la competencia.
+      cb.bonus = true;
+      c.racial = (c.racial ?? 1) - 1;
+      u.temp = Math.max(u.temp ?? 0, prof(c.level));
+      say(cb, `${u.name} corre con Descarga de adrenalina: ${prof(c.level)} PG temporales.`, 'big');
+    } else {
+      if (cunning(c) && !cb.bonus) cb.bonus = true; else cb.acted = true;
+      say(cb, `${u.name} corre${cunning(c) && cb.bonus && !cb.acted ? ' (Acción astuta)' : ''}.`, 'info');
+    }
   }
   let [kind, arg] = a.id.split(':');
   // Pergamino de conjuro: se gasta y el conjuro sale sin gastar espacio (se presta uno para el cálculo de siempre).

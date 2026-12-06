@@ -6,7 +6,6 @@ export type Ability = 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha';
 export type ClassId = 'fighter' | 'cleric' | 'rogue' | 'wizard' | 'ranger' | 'paladin' | 'barbarian' | 'warlock';
 /** Clases que puede elegir el héroe (el bárbaro también es aliado: Vurka, en la montaña). */
 export const HERO_CLASSES: ClassId[] = ['fighter', 'cleric', 'rogue', 'wizard', 'ranger', 'paladin', 'barbarian', 'warlock'];
-/** El orco solo lo tiene Vurka, aliada: no se elige al crear el héroe. */
 export type SpeciesId = 'human' | 'elf' | 'dwarf' | 'halfling' | 'dragonborn' | 'tiefling' | 'orc';
 
 export const ABIL_NAME: Record<Ability, string> = {

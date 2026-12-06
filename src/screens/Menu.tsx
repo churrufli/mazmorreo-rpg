@@ -316,7 +316,7 @@ function DeleteSlot({ slot, onClose }: { slot: number; onClose: (deleted: boolea
 }
 
 const CLS: ClassId[] = HERO_CLASSES;
-const SPS: SpeciesId[] = ['human', 'elf', 'dwarf', 'halfling', 'dragonborn', 'tiefling'];
+const SPS: SpeciesId[] = ['human', 'elf', 'dwarf', 'halfling', 'dragonborn', 'tiefling', 'orc'];
 
 const STEPS = ['Sexo', 'Especie', 'Clase', 'Atributos', 'Nombre'];
 const NEXT = ['Elegir especie', 'Elegir clase', 'Elegir atributos', 'Poner nombre', 'Empezar la aventura'];
