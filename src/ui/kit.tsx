@@ -98,6 +98,12 @@ export function Crop({ img, w, h, zoom, fy, topShare = 1 }: { img: ImgKey; w: nu
 }
 
 // Octógono: rectángulo con las esquinas cortadas en diagonal.
+/**
+ * Caja medida con onLayout redondeada hacia abajo. En Android `<Svg width>` se queda con la parte entera
+ * (parseInt en react-native-svg) y el filo derecho, dibujado con el ancho decimal, salía recortado.
+ */
+const caja = ({ width, height }: { width: number; height: number }) => ({ width: Math.floor(width), height: Math.floor(height) });
+
 const oct = (x: number, y: number, w: number, h: number, c: number) =>
   `M${x + c} ${y}H${x + w - c}L${x + w} ${y + c}V${y + h - c}L${x + w - c} ${y + h}H${x + c}L${x} ${y + h - c}V${y + c}Z`;
 
@@ -277,7 +283,7 @@ export function Btn({ img, tint, label, onPress, onLongPress, disabled, off, sma
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!disabled, selected: !!primary }}
       aria-pressed={combatTone ? !!primary : undefined}
-      onLayout={e => setBox(e.nativeEvent.layout)}
+      onLayout={e => setBox(caja(e.nativeEvent.layout))}
       style={({ pressed }) => [s.btn, small && s.btnSmall, combatTone && { marginVertical: 1, marginHorizontal: 1, paddingHorizontal: combatPadding, minHeight: 36, paddingVertical: 1 }, combatTone && tight && { paddingHorizontal: 18 }, imgPad ? { paddingLeft: imgPad } : null, two && { paddingVertical: small ? 4 : 8 }, pressed && (combatTone ? s.btnPressedCombat : s.btnPressed), dim && !combatTone && s.btnOff, style]}>
       {() => (
         <>
@@ -347,7 +353,7 @@ export function Panel({ children, style, tono }: { children: React.ReactNode; st
   const flat = StyleSheet.flatten(style) ?? {};
   // Un borde de aviso propio (rojo al borrar una partida) tiñe el marco; el resto va en dorado.
   const warn = flat.borderColor && flat.borderColor !== C.border && flat.borderColor !== C.gold ? String(flat.borderColor) : undefined;
-  return <View onLayout={e => setBox(e.nativeEvent.layout)} style={[s.panel, style, s.panelBare]}>
+  return <View onLayout={e => setBox(caja(e.nativeEvent.layout))} style={[s.panel, style, s.panelBare]}>
     {box ? <PanelFrame width={box.width} height={box.height} fill={String(flat.backgroundColor ?? s.panel.backgroundColor)} tex={t ? TEXTURA[t] : undefined} color={warn} /> : null}
     {children}
   </View>;
