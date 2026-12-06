@@ -166,8 +166,9 @@ const Ground = memo(function Ground({ zone, box, art, vis, pass, blocked, rooms,
                 </Mask>
               ) : null}
       </Defs>
-            {/* Zona pintada (el autor 2026-11-29): la ilustración hace de suelo y paredes, recortada a lo que se ve. */}
-            {pintado ? <SvgImage href={IMG[pintado.img]} x={X(0)} y={Y(0)} width={pintado.w} height={pintado.h} preserveAspectRatio="none" clipPath="url(#vista)" mask="url(#niebla)" /> : null}
+            {/* Zona pintada (el autor 2026-11-29): la ilustración hace de suelo y paredes, recortada a lo que se ve.
+                clipRule nonzero: en Android el recorte va por defecto en evenodd y los hexágonos solapados dejaban triángulos negros. */}
+            {pintado ? <SvgImage href={IMG[pintado.img]} x={X(0)} y={Y(0)} width={pintado.w} height={pintado.h} preserveAspectRatio="none" clipPath="url(#vista)" clipRule="nonzero" mask="url(#niebla)" /> : null}
             {walls.map(k => {
               // En la zona pintada solo se tapa con muro lo que es plano pero aún no se pisa (pasadizo secreto, derrumbe).
               if (pintado && !inPlan.has(k)) return null;
