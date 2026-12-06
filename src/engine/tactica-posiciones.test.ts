@@ -122,6 +122,26 @@ describe('combate táctico por posiciones', () => {
     expect(act(g, cb, 'flank')).toBeUndefined();
   });
 
+  it('orco: Correr hasta el flanco gasta la adicional y un uso de Descarga de adrenalina, con sus PG temporales', () => {
+    const { g, cb } = find();
+    const h = hero(cb);
+    const c = charOf(g, h);
+    c.species = 'orc';
+    c.racial = 1;
+    h.row = 'back';
+    h.temp = 0;
+    turnOf(cb, h);
+    const fl = act(g, cb, 'flank')!;
+    expect(fl.detail).toMatch(/Descarga de adrenalina/);
+    perform(g, cb, fl);
+    expect([h.flank, cb.acted, cb.bonus, c.racial, h.temp]).toEqual([true, false, true, 0, 2]);
+    // Sin usos, vuelve a gastar la acción.
+    h.flank = false; h.row = 'back';
+    turnOf(cb, h);
+    perform(g, cb, act(g, cb, 'flank')!);
+    expect(cb.acted).toBe(true);
+  });
+
   it('Acción astuta del pícaro: Correr y Destrabarse con la acción adicional', () => {
     const { g, cb } = find('rogue');
     const h = hero(cb);

@@ -37,13 +37,19 @@ export const FACE: Partial<Record<ImgKey, [number, number]>> = {
   hero_fighter_tiefling_b: px(291, 106), hero_cleric_tiefling_b: px(291, 76), hero_rogue_tiefling_b: px(261, 111), hero_wizard_tiefling_b: px(289, 101),
   hero_ranger_tiefling_b: px(196, 141), hero_paladin_tiefling_b: px(276, 109), hero_barbarian_tiefling_b: px(321, 166), hero_warlock_tiefling_b: px(291, 138),
   hero_warlock_human_b: px(297, 64), hero_warlock_elf_b: px(301, 71), hero_warlock_dwarf_b: px(286, 116), hero_warlock_halfling_b: px(272, 127),
+  // Orcos (3.72-3.79) y su versión del otro sexo; la bárbara es Vurka.
+  hero_fighter_orc: px(220, 130), hero_cleric_orc: px(290, 110), hero_rogue_orc: px(210, 160), hero_wizard_orc: px(275, 110),
+  hero_ranger_orc: px(205, 165), hero_paladin_orc: px(225, 110), hero_barbarian_orc: px(245, 165), hero_warlock_orc: px(235, 125),
+  hero_fighter_orc_b: px(255, 120), hero_cleric_orc_b: px(235, 115), hero_rogue_orc_b: px(260, 125), hero_wizard_orc_b: px(245, 85),
+  hero_ranger_orc_b: px(275, 180), hero_paladin_orc_b: px(255, 90), hero_barbarian_orc_b: px(268, 78), hero_warlock_orc_b: px(225, 95),
 };
 
 /** Sexo de la ilustración principal de cada héroe (la versión _b es la del otro sexo). */
 const MAN = new Set(['fighter_dwarf', 'fighter_human', 'cleric_elf', 'cleric_halfling', 'rogue_dwarf', 'rogue_elf', 'wizard_halfling', 'wizard_human',
   'ranger_halfling', 'ranger_human', 'paladin_elf', 'paladin_human', 'barbarian_dwarf', 'barbarian_halfling',
   'barbarian_tiefling', 'cleric_tiefling', 'ranger_tiefling', 'wizard_tiefling', 'warlock_human', 'warlock_halfling',
-  'fighter_dragonborn', 'rogue_dragonborn', 'paladin_dragonborn', 'warlock_dragonborn']);
+  'fighter_dragonborn', 'rogue_dragonborn', 'paladin_dragonborn', 'warlock_dragonborn',
+  'fighter_orc', 'rogue_orc', 'ranger_orc', 'barbarian_orc']);
 export type Sex = 'man' | 'woman';
 export const baseSex = (cls: string, sp: string): Sex => (MAN.has(`${cls}_${sp}`) ? 'man' : 'woman');
 /** Ilustración del héroe según clase, especie y sexo elegido. */
@@ -57,7 +63,7 @@ const NAMES: Record<SpeciesId, string[]> = {
   dwarf: ['Brakka', 'Dunrae', 'Grimna', 'Hrothi', 'Kardun', 'Morrik', 'Orsa', 'Rundra', 'Skarri', 'Thoryn', 'Vulka', 'Ymir'],
   halfling: ['Alby', 'Brindle', 'Corrin', 'Fenny', 'Jessamy', 'Kip', 'Merrow', 'Pip', 'Rosco', 'Tansy', 'Wyll', 'Quill'],
   dragonborn: ['Arkhes', 'Brasvor', 'Drakkis', 'Ghaldra', 'Iskarra', 'Khorvan', 'Mezzar', 'Nyxara', 'Rhazul', 'Sothrak', 'Tyrrha', 'Vorrash'],
-  orc: ['Vurka'],
+  orc: ['Azhga', 'Brokka', 'Dhurak', 'Gharra', 'Hrogan', 'Korrha', 'Mogra', 'Ruzga', 'Shagra', 'Thrukka', 'Urzha', 'Zogra'],
   tiefling: ['Azhrel', 'Belyth', 'Caelzar', 'Damaris', 'Ephyra', 'Kallux', 'Lilthra', 'Nephis', 'Orzhia', 'Seraxis', 'Vexra', 'Ysmer'],
 };
 
