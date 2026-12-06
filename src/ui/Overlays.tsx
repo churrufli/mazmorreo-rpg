@@ -9,6 +9,7 @@ import { mdiBullseyeArrow } from '@mdi/js';
 import type { Char } from '../engine/rules';
 import { FaceImage } from './FaceImage';
 import { FACE } from '../data/caras';
+import { PORTRAIT_FRAMES } from '../data/portraitFrames';
 import type { DialogueLine, ShownRoll } from '../engine/dungeon';
 import type { Roll } from '../engine/combat';
 import { speaker } from '../engine/aventuras';
@@ -30,18 +31,19 @@ export function Portrait({ img, size = 64 }: { img: ImgKey; size?: number }) {
 
 /**
  * Medallón de peligro de «Enemigos a la vista» (el autor 2026-11-27): borde dorado envejecido, remaches de
- * hierro y un resplandor rojo. La ilustración (2:3) se ancla arriba, con la cara a un tercio del medallón.
+ * hierro y un resplandor rojo. La ilustración (2:3), ampliada al doble del medallón, se centra en la cara de la criatura.
  */
 const MEDAL = 150;
 function FoeMedal({ img }: { img: ImgKey }) {
-  const h = MEDAL * 1.5;
-  const faceY = FACE[img]?.[1] ?? 0.2;
-  const top = -Math.max(0, Math.min(h - MEDAL, faceY * h - MEDAL * 0.36));
+  const h = MEDAL * 2, w = h * (2 / 3);
+  const [fx, fy] = PORTRAIT_FRAMES[img] ?? FACE[img] ?? [0.5, 0.2];
+  const left = Math.min(0, Math.max(MEDAL - w, MEDAL / 2 - fx * w));
+  const top = Math.min(0, Math.max(MEDAL - h, MEDAL * 0.4 - fy * h));
   const rivet = (pos: ViewStyle) => <View style={[st.rivet, pos]} />;
   return (
     <View style={st.medal}>
       <View style={st.medalIn}>
-        <Image source={IMG[img]} resizeMode="cover" style={{ position: 'absolute', left: 0, top, width: MEDAL, height: h }} />
+        <Image source={IMG[img]} resizeMode="cover" style={{ position: 'absolute', left, top, width: w, height: h }} />
       </View>
       {rivet({ top: -2, left: MEDAL / 2 - 1 })}
       {rivet({ bottom: -2, left: MEDAL / 2 - 1 })}

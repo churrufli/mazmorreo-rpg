@@ -103,7 +103,7 @@ export const AYUDA_COMBATE: { title: string; text: string }[] = [
 
 export const NOVEDADES: { version: string; items: string[] }[] = [
   { version: 'v0.149', items: [
-    'Las caras de los orcos, también la de Vurka, salen centradas en las miniaturas: fichas del mapa, iniciativa, diálogos y retratos del grupo.',
+    'Las caras de los orcos, también la de Vurka, salen centradas en las miniaturas y en las cartas de combate. En «Enemigo a la vista», la criatura sale centrada en el medallón.',
     'Dificultad más pareja: en las ruinas de Hondaroca la tejedora son arañas pequeñas y la guardia del jefe, goblins esbirros. En el Bosque profundo, jabalíes y un lobo ocupan el lugar de los osos y del jabalí gigante, y en la maraña hay arañas pequeñas. Dan los mismos PX que antes.',
     'Los golpes anunciados de los jefes dicen a qué zonas llegan: el flanco cuenta como vanguardia, y la bola de fuego de Xiximanter, el aliento de Vharzûl y las raíces del Corazón Hueco alcanzan también la cornisa (la Onda de Orvane, no). Sin nadie en la vanguardia no os podéis esconder, y quien ya estaba escondido queda a la vista.',
     'Nueva especie: el orco. Aguante incansable (una vez por descanso largo se queda con 1 PG en vez de caer) y Descarga de adrenalina: PG temporales como acción adicional y, si corre de la retaguardia al flanco, lo hace con la adicional y gana esos PG. Retrato propio en las ocho clases, de hombre y de mujer.',
