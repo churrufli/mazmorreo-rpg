@@ -135,7 +135,7 @@ function CombatPlate({ tone, width: w, height: h, selected, dim }: { tone: strin
       <ClipPath id={`${id}c`}><Rect x={0.5} y={0.5} width={w - 1} height={h - 1} rx={r} /></ClipPath>
     </Defs>
     <Rect x={0.5} y={0.5} width={w - 1} height={h - 1} rx={r} fill={`url(#${id}f)`} />
-    <G clipPath={`url(#${id}c)`}>
+    <G clipPath={`url(#${id}c)`} clipRule="nonzero">
       {/* La piel de color de cada familia (texturas del autor), encima del degradado que la oscurece por abajo. */}
       <SvgImage href={IMG[PIEL[dim ? 'gris' : tone] ?? 'textura_ambar']} x={0} y={0} width={w} height={h} opacity={dim ? 0.35 : 0.7} preserveAspectRatio="xMidYMid slice" />
       <Rect x={0} y={0} width={w} height={h} fill={`url(#${id}s)`} />
@@ -163,7 +163,7 @@ function FramePlate({ tone, width: w, height: h, cut }: { tone: ReturnType<typeo
       </LinearGradient>
       <ClipPath id={`${id}c`}><Path d={oct(0, 0, w, h, c)} /></ClipPath>
     </Defs>
-    <G clipPath={`url(#${id}c)`}>
+    <G clipPath={`url(#${id}c)`} clipRule="nonzero">
       <Rect x={0} y={0} width={w} height={h} fill={`url(#${id}f)`} />
       <SvgImage href={IMG.fondo_cuero} x={0} y={0} width={w} height={h} opacity={tone.tex} preserveAspectRatio="xMidYMid slice" />
       <Path d={`M${c} 1.5H${w - c}`} stroke="#ffe6b0" strokeOpacity={0.1} strokeWidth={1} />
@@ -203,7 +203,7 @@ function SideImage({ img, width, height }: { img: ImgKey; width: number; height:
       </Mask>
       <ClipPath id={`${id}c`}><Path d={oct(inset, inset, width - inset * 2, h, Math.max(0, 42 * k - inset * 0.6))} /></ClipPath>
     </Defs>
-    <G clipPath={`url(#${id}c)`}>
+    <G clipPath={`url(#${id}c)`} clipRule="nonzero">
       <G mask={`url(#${id}m)`}>
         <SvgImage href={IMG[img]} x={inset} y={inset + y} width={iw} height={ih} preserveAspectRatio="none" />
       </G>
@@ -332,7 +332,7 @@ function PanelFrame({ width: w, height: h, fill, tex, color }: { width: number; 
   const c = Math.min(FRAME.cut.panel, w / 4, h / 4);
   return <Svg width={w} height={h} style={StyleSheet.absoluteFill} pointerEvents="none">
     <Defs><ClipPath id={id}><Path d={oct(0, 0, w, h, c)} /></ClipPath></Defs>
-    <G clipPath={`url(#${id})`}>
+    <G clipPath={`url(#${id})`} clipRule="nonzero">
       <Rect x={0} y={0} width={w} height={h} fill={fill} />
       <SvgImage href={IMG[tex ?? 'fondo_cuero']} x={0} y={0} width={w} height={h} opacity={tex ? 0.2 : 0.45} preserveAspectRatio="xMidYMid slice" />
     </G>

@@ -13,3 +13,4 @@ paths:
 - Tiradas siempre con `src/engine/rng.ts` para que los tests sean reproducibles.
 - Un cambio de reglas o de equilibrio lleva su test en `src/engine/*.test.ts`.
 - No toques `src/version.ts` a mano: lo escribe el workflow de la APK.
+- SVG: todo elemento con `clipPath` lleva `clipRule="nonzero"`. En Android el recorte va por defecto en evenodd y los solapes salen negros (lo comprueba `src/ui/clipRule.test.ts`).
