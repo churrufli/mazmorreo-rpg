@@ -141,6 +141,9 @@ const Ground = memo(function Ground({ zone, box, art, vis, pass, blocked, rooms,
   // el margen de los muros de fuera deja un pico negro sobre el suelo aún no visto (el autor 2026-11-30).
   const clipCells = new Set(vis);
   if (pintado) for (const k of vis) for (const n of neighbors(k.split(',').map(Number) as Hex)) if (inPlan.has(hkey(n))) clipCells.add(hkey(n));
+  // Pasadizo secreto sin descubrir (casilla del plano que no es suelo): se funde con una sombra en vez de taparlo con
+  // una baldosa de muro que desentonaba con el mapa pintado (el autor 2026-12-06).
+  const sombras = pintado ? [...clipCells].filter(k => inPlan.has(k) && !floor(k)) : [];
   const outline = wallOutline(zp.cells.filter(([q, r]) => vis.has(hkey([q, r])) && floor(hkey([q, r]))).map(([q, r]) => [q, r] as Hex), new Set(walls));
   return (
     <Svg width={box.w} height={box.h}>
@@ -154,6 +157,7 @@ const Ground = memo(function Ground({ zone, box, art, vis, pass, blocked, rooms,
               {/* Lo de fuera del plano se recorta con más margen para no comerse el grosor de los muros pintados (el autor 2026-11-30). */}
               {pintado ? <ClipPath id="vista">{[...clipCells].map(k => { const [x, y] = center(...(k.split(',').map(Number) as Hex)); return <Polygon key={k} points={hexPts(X(x), Y(y), inPlan.has(k) ? S + 0.5 : S * 1.8)} />; })}</ClipPath> : null}
               {/* Niebla de la zona pintada (el autor 2026-11-30): luz difuminada alrededor de lo pisado; lo que solo se ve queda en penumbra. */}
+              {pintado ? <RadialGradient id="sombra"><Stop offset="0" stopColor="#000" stopOpacity={1} /><Stop offset="0.5" stopColor="#000" stopOpacity={0.95} /><Stop offset="1" stopColor="#000" stopOpacity={0} /></RadialGradient> : null}
               {pintado ? <RadialGradient id="luz"><Stop offset="0" stopColor="#fff" stopOpacity={1} /><Stop offset="0.6" stopColor="#fff" stopOpacity={1} /><Stop offset="1" stopColor="#fff" stopOpacity={0} /></RadialGradient> : null}
               {pintado ? (
                 <Mask id="niebla" maskUnits="userSpaceOnUse" x={0} y={0} width={box.w} height={box.h}>
@@ -169,9 +173,10 @@ const Ground = memo(function Ground({ zone, box, art, vis, pass, blocked, rooms,
             {/* Zona pintada (el autor 2026-11-29): la ilustración hace de suelo y paredes, recortada a lo que se ve.
                 clipRule nonzero: en Android el recorte va por defecto en evenodd y los hexágonos solapados dejaban triángulos negros. */}
             {pintado ? <SvgImage href={IMG[pintado.img]} x={X(0)} y={Y(0)} width={pintado.w} height={pintado.h} preserveAspectRatio="none" clipPath="url(#vista)" clipRule="nonzero" mask="url(#niebla)" /> : null}
+            {sombras.map(k => { const [x, y] = center(...(k.split(',').map(Number) as Hex)); return <Circle key={`s${k}`} cx={X(x)} cy={Y(y)} r={S * 1.6} fill="url(#sombra)" />; })}
             {walls.map(k => {
-              // En la zona pintada solo se tapa con muro lo que es plano pero aún no se pisa (pasadizo secreto, derrumbe).
-              if (pintado && !inPlan.has(k)) return null;
+              // En la zona pintada no se dibujan baldosas de muro: la ilustración ya pinta las paredes.
+              if (pintado) return null;
               const [q, r] = k.split(',').map(Number);
               const [x, y] = center(q, r);
               return (
