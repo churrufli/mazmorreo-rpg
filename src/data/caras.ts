@@ -13,7 +13,7 @@ export const FACE: Partial<Record<ImgKey, [number, number]>> = {
   ally_brunna: px(242, 100), ally_tiko: px(252, 100), ally_edmund: px(250, 62), ally_liss: px(256, 70), orvane: px(250, 70),
   ally_anselmo: px(256, 60), ally_ivelle: px(256, 76), ally_maren: px(260, 80), ally_telmo: px(260, 64), abuela_ortiga: px(200, 138), corazon_hueco: px(256, 80),
   ally_kallux: px(281, 101), ally_ghaldra: px(331, 71), ally_iskarra: px(356, 86),
-  ally_vurka: px(256, 100), ally_durnok: px(256, 100), ally_syrael: px(256, 100), ally_aldric: px(256, 100), dragon_blanco_joven: px(256, 200),
+  ally_vurka: px(274, 81), ally_durnok: px(256, 100), ally_syrael: px(256, 100), ally_aldric: px(256, 100), dragon_blanco_joven: px(256, 200),
   hero_paladin_dwarf: px(256, 60), hero_paladin_elf: px(256, 52), hero_paladin_halfling: px(256, 160), hero_paladin_human: px(256, 50),
   hero_ranger_dwarf: px(256, 100), hero_ranger_elf: px(256, 84), hero_ranger_halfling: px(264, 80), hero_ranger_human: px(256, 76),
   // Versiones del otro sexo (3.xb).
@@ -38,10 +38,10 @@ export const FACE: Partial<Record<ImgKey, [number, number]>> = {
   hero_ranger_tiefling_b: px(196, 141), hero_paladin_tiefling_b: px(276, 109), hero_barbarian_tiefling_b: px(321, 166), hero_warlock_tiefling_b: px(291, 138),
   hero_warlock_human_b: px(297, 64), hero_warlock_elf_b: px(301, 71), hero_warlock_dwarf_b: px(286, 116), hero_warlock_halfling_b: px(272, 127),
   // Orcos (3.72-3.79) y su versión del otro sexo; la bárbara es Vurka.
-  hero_fighter_orc: px(220, 130), hero_cleric_orc: px(290, 110), hero_rogue_orc: px(210, 160), hero_wizard_orc: px(275, 110),
-  hero_ranger_orc: px(205, 165), hero_paladin_orc: px(225, 110), hero_barbarian_orc: px(245, 165), hero_warlock_orc: px(235, 125),
-  hero_fighter_orc_b: px(255, 120), hero_cleric_orc_b: px(235, 115), hero_rogue_orc_b: px(260, 125), hero_wizard_orc_b: px(245, 85),
-  hero_ranger_orc_b: px(275, 180), hero_paladin_orc_b: px(255, 90), hero_barbarian_orc_b: px(268, 78), hero_warlock_orc_b: px(225, 95),
+  hero_fighter_orc: px(266, 128), hero_cleric_orc: px(261, 96), hero_rogue_orc: px(247, 177), hero_wizard_orc: px(261, 87),
+  hero_ranger_orc: px(214, 160), hero_paladin_orc: px(252, 88), hero_barbarian_orc: px(268, 168), hero_warlock_orc: px(254, 98),
+  hero_fighter_orc_b: px(258, 109), hero_cleric_orc_b: px(246, 89), hero_rogue_orc_b: px(263, 102), hero_wizard_orc_b: px(248, 74),
+  hero_ranger_orc_b: px(318, 209), hero_paladin_orc_b: px(252, 71), hero_barbarian_orc_b: px(274, 81), hero_warlock_orc_b: px(248, 70),
 };
 
 /** Sexo de la ilustración principal de cada héroe (la versión _b es la del otro sexo). */

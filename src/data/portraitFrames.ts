@@ -15,7 +15,7 @@ export const PORTRAIT_FRAMES: Partial<Record<ImgKey, [number, number, number]>> 
   ally_ivelle: [0.5, 0.099, 5.8],
   ally_maren: [0.508, 0.104, 5.4],
   ally_telmo: [0.508, 0.083, 6.2],
-  ally_vurka: [0.5, 0.13, 4.8],
+  ally_vurka: [0.535, 0.105, 4.8],
   ally_durnok: [0.5, 0.13, 4.6],
   ally_syrael: [0.5, 0.1, 5.2],
   ally_aldric: [0.5, 0.1, 5.2],
