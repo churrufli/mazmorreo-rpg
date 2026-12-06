@@ -1,7 +1,7 @@
 // Jefes tácticos (diseño del 23-nov, aprobado el 27-nov): anuncio, mitad de PG y preparativos de los cuatro jefes.
 import { newGame, Game } from './game';
 import { enterZone, bossEncounter, bossPrep } from './dungeon';
-import { applyDamage, behaviorOf, Combat, endTurn, startCombat, Unit, validTargets } from './combat';
+import { actionsFor, applyDamage, behaviorOf, Combat, endTurn, enemyTurn, planAll, startCombat, Unit, validTargets, warnZone } from './combat';
 import { createAlly } from './rules';
 
 function boss(zone: string, flags: string[] = []): { g: Game; cb: Combat; b: Unit } {
@@ -73,5 +73,61 @@ describe('jefes', () => {
     const cb = startCombat(g, 'z1_e01');
     const foe = cb.units.find(u => u.side === 'enemy')!;
     expect(behaviorOf(g, cb, foe).length).toBeGreaterThan(0);
+  });
+
+  // Golpes anunciados con el campo actual (el autor 2026-12-05): flanco = vanguardia; cornisa según el golpe.
+  it('el aviso dice a qué zonas llega cada golpe', () => {
+    expect(warnZone(boss('z4').cb, boss('z4').b)).toBe('la vanguardia y el flanco');
+    const x = boss('s4');
+    expect(warnZone(x.cb, x.b)).toBe('la vanguardia, el flanco y la cornisa');
+    const c = boss('b4');
+    expect(warnZone(c.cb, c.b)).toBe('la retaguardia y la cornisa');
+  });
+
+  const blast = (zone: string) => {
+    const { g, cb, b } = boss(zone);
+    turnOf(cb, b);
+    endTurn(g, cb);
+    expect(b.warn).toBeTruthy();
+    const h = hero(cb);
+    h.row = 'back'; h.ledge = true;
+    turnOf(cb, b);
+    b.plan = { kind: 'area', targets: [] };
+    enemyTurn(g, cb);
+    return h.hp < h.maxHp;
+  };
+  it('la bola de fuego llega a la cornisa y la Onda de Orvane no', () => {
+    expect(blast('s4')).toBe(true);
+    expect(blast('z4')).toBe(false);
+  });
+
+  it('las raíces anunciadas del Corazón llegan a la cornisa', () => {
+    const { g, cb, b } = boss('b4');
+    const h = hero(cb);
+    h.row = 'front'; h.ledge = true; h.hp = h.maxHp = 500;
+    b.warn = 'Raíz'; b.aim = 'back';
+    b.plan = undefined;
+    turnOf(cb, b);
+    const n = cb.log.length;
+    enemyTurn(g, cb);
+    // Golpea al de la cornisa (media cobertura), no a la compañera de la vanguardia.
+    expect(cb.log.slice(n).some(l => l.t.includes('Raíz (media cobertura'))).toBe(true);
+  });
+
+  it('sin nadie en la vanguardia no se puede esconder, y quien lo estaba queda a la vista', () => {
+    const g = newGame(1, 'Prueba', 'rogue', 'human');
+    g.party[0].level = 3;
+    g.party.push(createAlly('tiko', 3, 900));
+    enterZone(g, 'z1');
+    const cb = startCombat(g, 'z1_e01');
+    const [r, a] = cb.units.filter(u => u.side === 'party');
+    r.row = 'back'; a.row = 'front';
+    turnOf(cb, r);
+    expect(actionsFor(g, cb).find(x => x.id === 'hide')!.off).toBeUndefined();
+    a.row = 'back';
+    expect(actionsFor(g, cb).find(x => x.id === 'hide')!.off).toContain('a la vista');
+    r.hidden = 20;
+    planAll(g, cb);
+    expect(r.hidden).toBeUndefined();
   });
 });

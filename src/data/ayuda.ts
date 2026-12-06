@@ -103,6 +103,7 @@ export const AYUDA_COMBATE: { title: string; text: string }[] = [
 
 export const NOVEDADES: { version: string; items: string[] }[] = [
   { version: 'v0.149', items: [
+    'Los golpes anunciados de los jefes dicen a qué zonas llegan: el flanco cuenta como vanguardia, y la bola de fuego de Xiximanter, el aliento de Vharzûl y las raíces del Corazón Hueco alcanzan también la cornisa (la Onda de Orvane, no). Sin nadie en la vanguardia no os podéis esconder, y quien ya estaba escondido queda a la vista.',
     'Nueva especie: el orco. Aguante incansable (una vez por descanso largo se queda con 1 PG en vez de caer) y Descarga de adrenalina: PG temporales como acción adicional y, si corre de la retaguardia al flanco, lo hace con la adicional y gana esos PG. Retrato propio en las ocho clases, de hombre y de mujer.',
     'Dos pasillos que acababan de golpe ya siguen como en el dibujo: en el bosque de pinos helado, el sendero de nieve que sube desde el túnel de raíces, y en las madrigueras, el paso junto a la guarida de Xiximanter.',
     'Ir deprisa tiene su riesgo: si avanzáis hacia una zona negra lejana y os topáis con enemigos, el grupo tira Sigilo. Si falla más de la mitad, os oyen llegar y sois vosotros los sorprendidos. Explorando paso a paso no pasa.',
