@@ -1,14 +1,16 @@
 // Estudio con el bot (solo informativo): victorias, dónde cae, nivel del grupo ante cada jefe y PX al empezar cada zona.
-// Ejecutar con: NIVELES=1 N=10 npx jest niveles --runInBand (ONLY=montana para una sola; XP2/XP3 cambian los PX iniciales; ZONAS=1 hace que el bot use la cornisa y el flanco).
+// Ejecutar con: NIVELES=1 N=10 npx jest niveles --runInBand (ONLY=montana para una sola; SEMILLA=1 cambia las semillas; XP2/XP3 cambian los PX iniciales; ZONAS=1 hace que el bot use la cornisa y el flanco).
 import { play, REC, TOWN, ZONES } from './partida.test';
 import * as combat from './combat';
 import { HERO_CLASSES } from '../data/srd';
 declare const process: { env: Record<string, string | undefined> };
 const N = Number(process.env.N ?? 10);
 const run = process.env.NIVELES ? test : test.skip;
-const ESC: Record<string, string> = { fighter: 'edmund', cleric: 'brunna', rogue: 'brunna', wizard: 'brunna', ranger: 'brunna', paladin: 'liss' };
+const ESC: Record<string, string> = { fighter: 'edmund', cleric: 'brunna', rogue: 'brunna', wizard: 'brunna', ranger: 'brunna', paladin: 'liss', barbarian: 'edmund', warlock: 'brunna' };
 run('niveles', () => {
   TOWN.on = true;
+  // Bot prudente (por defecto desde 2026-12-05): vuelve al pueblo al 70 % de PG y no abre peleas opcionales. ESTATICO=1, el de antes.
+  if (!process.env.ESTATICO) Object.assign(TOWN, { low: 0.7, calm: true });
   ZONES.on = !!process.env.ZONAS;
   const orig = combat.startCombat;
   let atBoss: number[] | undefined;
@@ -32,7 +34,7 @@ run('niveles', () => {
     const lv: Record<string, number> = {}; let wins = 0, n = 0; const where: Record<string, number> = {};
     for (const cls of HERO_CLASSES) for (let s = 1; s <= N; s++) {
       atBoss = undefined; n++; seenZ = new Set();
-      const r = play(cls as any, 'human', s * 7919, start, xp, 'asi', esc(cls));
+      const r = play(cls as any, 'human', s * 7919 + Number(process.env.SEMILLA ?? 0), start, xp, 'asi', esc(cls));
       if (r.result === 'win') wins++; else { const k = r.log.filter((l: string) => /:lose/.test(l))[0]?.split(':')[0] ?? r.g.zone; where[k] = (where[k] ?? 0) + 1; }
       const k = r.result === 'win' && atBoss ? (atBoss as number[]).join('').split('').sort().join('') : 'no llega';
       lv[k] = (lv[k] ?? 0) + 1;
