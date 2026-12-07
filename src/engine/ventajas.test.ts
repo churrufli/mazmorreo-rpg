@@ -70,7 +70,7 @@ describe('ventajas y desventajas', () => {
   it('con la retaguardia vacía, el de la espalda está al lado de la vanguardia', () => {
     const { cb } = find();
     const h = hero(cb);
-    const grupo = cb.units.filter(u => u.side === 'grupo');
+    const grupo = cb.units.filter(u => u.side === 'party');
     for (const u of grupo) { u.flank = false; u.ledge = false; u.row = 'front'; }
     const f = foes(cb);
     const r = f[f.length - 1];
