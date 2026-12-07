@@ -103,6 +103,7 @@ export const AYUDA_COMBATE: { title: string; text: string }[] = [
 
 export const NOVEDADES: { version: string; items: string[] }[] = [
   { version: 'v0.149', items: [
+    'Al disparar con desventaja porque tenéis un enemigo pegado, la tirada dice quién es: «Goblin a tu lado». Así se ve que la desventaja no es por el objetivo, por ejemplo al disparar desde la vanguardia a los que llegan por la espalda. Si vuestra retaguardia está vacía, los que llegan por la espalda se plantan junto a la vanguardia: cuentan como enemigos al lado.',
     'Las maestrías de arma se ven en combate: al golpear sale sobre el enemigo lo que le ha hecho (Debilitado, Hostigado, Derribado, Empujado, Ralentizado, Hendir) y, al fallar con el mandoble, Rozar. El enemigo hostigado lleva su icono. La daga +1 de Baltoplat tiene Mella.',
     'En Android, los botones y paneles ya no salen con el filo derecho cortado. En los mapas pintados, la entrada de un pasadizo secreto sin descubrir se funde con una sombra en vez de taparse con un trozo de muro.',
     'Las caras de los orcos, también la de Vurka, salen centradas en las miniaturas y en las cartas de combate. En «Enemigo a la vista», la criatura sale centrada en el medallón.',

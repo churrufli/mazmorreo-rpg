@@ -305,7 +305,7 @@ const covered = (cb: Combat, u: Unit) => cb.units.some(x => x !== u && x.side ==
 /**
  * ¿Están al lado (los 1,5 m del SRD)? Regla única de proximidad entre los dos bandos (el autor 2026-12-01): de aquí salen
  * los ataques de oportunidad, la desventaja al disparar, el Ataque furtivo, las tácticas de manada y el flanqueo.
- * Vanguardia con vanguardia; retaguardia con la espalda; cornisa con cornisa; el flanco, con el del extremo de cada fila
+ * Vanguardia con vanguardia; retaguardia con la espalda (y la vanguardia, si la retaguardia está vacía); cornisa con cornisa; el flanco, con el del extremo de cada fila
  * enemiga de ese lado (y con quien esté en ese mismo flanco). Quien vuela no está al lado de nadie.
  */
 export function adjacent(cb: Combat, a: Unit, b: Unit): boolean {
@@ -318,7 +318,9 @@ export function adjacent(cb: Combat, a: Unit, b: Unit): boolean {
   }
   if (a.rear || b.rear) {
     const o = a.rear ? b : a;
-    return !o.rear && o.side === 'party' && o.row === 'back';
+    if (o.rear || o.side !== 'party' || !inRow(o)) return false;
+    // Con vuestra retaguardia vacía, los de la espalda llegan a la vanguardia y la tienen al lado (el autor 2026-12-07).
+    return o.row === 'back' || !cb.units.some(u => u.side === 'party' && conscious(u) && inRow(u) && u.row === 'back');
   }
   return a.row === 'front' && b.row === 'front';
 }
@@ -1065,8 +1067,8 @@ const coverOf = (cb: Combat, a: Unit, t: Unit) =>
  * Disparar con un enemigo encima da desventaja (SRD): en la vanguardia, en el flanco, en la cornisa o con los de la espalda.
  * Como en el SRD, no cuenta el enemigo incapacitado (dormido o paralizado).
  */
-function engaged(cb: Combat, a: Unit, t: Unit): boolean {
-  return t.side !== a.side && cb.units.some(x => conscious(x) && !x.asleep && !x.paralyzed && !isPiece(x) && adjacent(cb, a, x));
+function engaged(cb: Combat, a: Unit, t: Unit): Unit | undefined {
+  return t.side !== a.side ? cb.units.find(x => conscious(x) && !x.asleep && !x.paralyzed && !isPiece(x) && adjacent(cb, a, x)) : undefined;
 }
 
 /** Pícaro de nivel 2 o más: Acción astuta (SRD 5.2.1). */
@@ -1101,7 +1103,9 @@ export function advFor(cb: Combat, a: Unit, t: Unit, ranged: boolean): { up: str
   if (t.dodge) down.push('esquiva');
   const guard = guardOf(cb, a, t);
   if (guard) down.push(`protegido por ${guard.name}`);
-  if (ranged && engaged(cb, a, t)) down.push('enemigo al lado');
+  // Dice quién da la desventaja (el autor 2026-12-07): si no, al disparar a la espalda parecía culpa del objetivo.
+  const near = ranged ? engaged(cb, a, t) : undefined;
+  if (near) down.push(`${near.name} a ${a.side === 'party' ? 'tu' : 'su'} lado`);
   if (t.guided) up.push('Saeta guía');
   if (t.restrained) up.push('objetivo apresado');
   if (a.restrained) down.push('apresado');
