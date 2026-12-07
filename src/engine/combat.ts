@@ -1061,8 +1061,8 @@ const coverOf = (cb: Combat, a: Unit, t: Unit) =>
  * Disparar con un enemigo encima da desventaja (SRD): en la vanguardia, en el flanco, en la cornisa o con los de la espalda.
  * Como en el SRD, no cuenta el enemigo incapacitado (dormido o paralizado).
  */
-function engaged(cb: Combat, a: Unit, t: Unit): boolean {
-  return t.side !== a.side && cb.units.some(x => conscious(x) && !x.asleep && !x.paralyzed && !isPiece(x) && adjacent(cb, a, x));
+function engaged(cb: Combat, a: Unit, t: Unit): Unit | undefined {
+  return t.side !== a.side ? cb.units.find(x => conscious(x) && !x.asleep && !x.paralyzed && !isPiece(x) && adjacent(cb, a, x)) : undefined;
 }
 
 /** Pícaro de nivel 2 o más: Acción astuta (SRD 5.2.1). */
@@ -1097,7 +1097,9 @@ export function advFor(cb: Combat, a: Unit, t: Unit, ranged: boolean): { up: str
   if (t.dodge) down.push('esquiva');
   const guard = guardOf(cb, a, t);
   if (guard) down.push(`protegido por ${guard.name}`);
-  if (ranged && engaged(cb, a, t)) down.push('enemigo al lado');
+  // Dice quién da la desventaja (el autor 2026-12-07): si no, al disparar a la espalda parecía culpa del objetivo.
+  const near = ranged ? engaged(cb, a, t) : undefined;
+  if (near) down.push(`${near.name} a ${a.side === 'party' ? 'tu' : 'su'} lado`);
   if (t.guided) up.push('Saeta guía');
   if (t.restrained) up.push('objetivo apresado');
   if (a.restrained) down.push('apresado');

@@ -42,11 +42,11 @@ describe('ventajas y desventajas', () => {
   it('desde el flanco se dispara con desventaja por el enemigo de al lado, salvo si duerme o está paralizado', () => {
     const { cb } = find();
     const { h, front, back } = toFlank(cb);
-    expect(advFor(cb, h, back, true).down).toContain('enemigo al lado');
+    expect(advFor(cb, h, back, true).down).toContain(`${back.name} a tu lado`);
     for (const u of [front, back]) u.asleep = true;
-    expect(advFor(cb, h, back, true).down).not.toContain('enemigo al lado');
+    expect(advFor(cb, h, back, true).down.some(w => w.endsWith(' a tu lado'))).toBe(false);
     for (const u of [front, back]) { u.asleep = false; u.paralyzed = true; }
-    expect(advFor(cb, h, back, true).down).not.toContain('enemigo al lado');
+    expect(advFor(cb, h, back, true).down.some(w => w.endsWith(' a tu lado'))).toBe(false);
   });
 
   it('solo en el flanco: ventaja para quien pega cuerpo a cuerpo, no para quien dispara', () => {
