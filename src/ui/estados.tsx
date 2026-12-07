@@ -1,12 +1,12 @@
 import React from 'react';
 import { Image, View } from 'react-native';
-import { mdiHandBackRight, mdiEye, mdiSkullCrossbones, mdiAlertDecagram, mdiFeather, mdiBottleTonicSkull, mdiCreation, mdiEyeOff, mdiArrowCollapseDown, mdiFire, mdiHandshake, mdiLinkVariant, mdiShieldOff, mdiLock, mdiRunFast, mdiSkull, mdiSleep, mdiStarFourPoints, mdiTarget } from '@mdi/js';
+import { mdiHandBackRight, mdiEye, mdiSkullCrossbones, mdiAlertDecagram, mdiFeather, mdiBottleTonicSkull, mdiCreation, mdiEyeOff, mdiArrowCollapseDown, mdiFire, mdiHandshake, mdiLinkVariant, mdiShieldOff, mdiLock, mdiRunFast, mdiSkull, mdiSleep, mdiStarFourPoints, mdiSwordCross, mdiTarget } from '@mdi/js';
 import { ImgKey, IMG } from '../assets';
 import { fearOf, warnZone, type Combat, type Unit } from '../engine/combat';
 import { Icon } from './kit';
 
 /** Estados que se ven en las cartas: cada uno con su esfera de color, su icono y una explicación corta. */
-export type StateKey = 'dodge' | 'bless' | 'asleep' | 'paralyzed' | 'guided' | 'hidden' | 'restrained' | 'burn' | 'poisoned' | 'mark' | 'death' | 'helped' | 'sapped' | 'prone' | 'warn' | 'flying' | 'cursed' | 'stoning' | 'frightened' | 'corroded' | 'grappled' | 'watch' | 'slowed' | 'reckless' | 'turned';
+export type StateKey = 'dodge' | 'bless' | 'asleep' | 'paralyzed' | 'guided' | 'hidden' | 'restrained' | 'burn' | 'poisoned' | 'mark' | 'death' | 'helped' | 'sapped' | 'vexed' | 'prone' | 'warn' | 'flying' | 'cursed' | 'stoning' | 'frightened' | 'corroded' | 'grappled' | 'watch' | 'slowed' | 'reckless' | 'turned';
 
 export const STATES: Record<StateKey, { name: string; orb: ImgKey; icon: string; desc: string }> = {
   dodge: { name: 'Esquiva', orb: 'esfera_dorada', icon: mdiRunFast, desc: 'Los ataques contra él tienen desventaja hasta su siguiente turno.' },
@@ -21,6 +21,7 @@ export const STATES: Record<StateKey, { name: string; orb: ImgKey; icon: string;
   mark: { name: 'Marcado por', orb: 'esfera_roja', icon: mdiTarget, desc: 'Quien lo marcó le hace 1d6 de daño extra con cada golpe.' },
   helped: { name: 'Distraído', orb: 'esfera_turquesa', icon: mdiHandshake, desc: 'El próximo ataque de un aliado de quien le distrae tiene ventaja contra él.' },
   sapped: { name: 'Debilitado', orb: 'esfera_piedra', icon: mdiShieldOff, desc: 'Su próximo ataque tiene desventaja.' },
+  vexed: { name: 'Hostigado', orb: 'esfera_roja', icon: mdiSwordCross, desc: 'Maestría Hostigar: el próximo ataque de quien le hostigó tiene ventaja contra él.' },
   prone: { name: 'Derribado', orb: 'esfera_plata', icon: mdiArrowCollapseDown, desc: 'En el suelo: ataca con desventaja; cuerpo a cuerpo contra él hay ventaja y a distancia, desventaja. Se levanta en su turno.' },
   warn: { name: 'Prepara un golpe', orb: 'esfera_dorada', icon: mdiAlertDecagram, desc: 'Lo usará en su próximo turno. Podéis apartaros, esquivar o esconderos a tiempo.' },
   flying: { name: 'En vuelo', orb: 'esfera_celeste', icon: mdiFeather, desc: 'Cuerpo a cuerpo no se le alcanza: solo a distancia o con conjuros.' },
@@ -66,6 +67,8 @@ export function statesOf(cb: Combat, u: Unit): StateTag[] {
   if (u.flying) add('flying');
   if (u.prone) add('prone');
   if (u.sapped) add('sapped', undefined, first(u.sapped) ? `Hasta su próximo ataque o el turno de ${first(u.sapped)}.` : undefined);
+  const vexer = cb.units.find(x => x.vex === u.key && !x.dead && x.hp > 0);
+  if (vexer) add('vexed', undefined, `Hasta el próximo ataque de ${vexer.name.split(' ')[0]} o el final de su siguiente turno.`);
   if (u.helped) add('helped', undefined, first(u.helped) ? `Hasta el próximo turno de ${first(u.helped)}.` : undefined);
   if (u.guided) add('guided');
   if (u.hidden) add('hidden');
