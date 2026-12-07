@@ -51,9 +51,11 @@ export const resetFx = () => PLAYED.clear();
  * Carta: ilustración bajo el marco, nombre en la franja de arriba y PG/CA en la de abajo.
  * Los personajes se ven de la cabeza a la cintura; con full, la ilustración entera.
  */
-export function Card({ info, width, active, target, help, support, tagColor, dim, onPress, onLongPress, tag, fx, fxKey, fxDelay = 0, full, onBroken, pop, intent, minTouchSize = 0, selecting, interactionHint, miss, boss }: {
+export function Card({ info, width, active, target, help, support, tagColor, dim, onPress, onLongPress, tag, fx, fxKey, fxDelay = 0, full, onBroken, pop, intent, minTouchSize = 0, selecting, interactionHint, miss, boss, note }: {
   /** Un ataque contra esta carta acaba de fallar: se aparta y sale «Fallo». */
   miss?: number;
+  /** Maestría de arma que acaba de aplicarse: sale su rótulo en dorado («Derribado», «Empujado»…). */
+  note?: { id: number; t: string };
   /** Jefe: al romperse, más esquirlas y una onda. */
   boss?: boolean;
   info: CardInfo; width: number; active?: boolean; target?: boolean; dim?: boolean; tag?: string; fxDelay?: number; fxKey?: string;
@@ -168,6 +170,18 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
     const t = setTimeout(() => setMissShown(undefined), fxDelay + 950);
     return () => clearTimeout(t);
   }, [miss]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Maestría aplicada: rótulo dorado que sube y se desvanece, algo más lento que «Fallo» para que dé tiempo a leerlo.
+  const noteV = useRef(new Animated.Value(0)).current;
+  const [noteShown, setNoteShown] = useState<string>();
+  useEffect(() => {
+    if (!note) return;
+    if (fxKey) { if (PLAYED.get(`${fxKey}:note`) === note.id) return; PLAYED.set(`${fxKey}:note`, note.id); }
+    setNoteShown(note.t);
+    noteV.setValue(0);
+    Animated.timing(noteV, { toValue: 1, duration: 1400, delay: fxDelay, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
+    const t = setTimeout(() => setNoteShown(undefined), fxDelay + 1450);
+    return () => clearTimeout(t);
+  }, [note?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const dodgeX = missV.interpolate({ inputRange: [0, 0.12, 0.35, 1], outputRange: [0, -w * 0.09, 0, 0], extrapolate: 'clamp' });
   // Estados que llegan o se van: los nuevos aparecen con un aro (dorado si ayudan) y los que se van se desvanecen.
   const stateKeys = (info.states ?? []).map(t => t.key).join(',');
@@ -328,6 +342,13 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
             opacity: missV.interpolate({ inputRange: [0, 0.1, 0.7, 1], outputRange: [0, 1, 1, 0] }),
             transform: [{ translateY: missV.interpolate({ inputRange: [0, 1], outputRange: [6, -h * 0.08] }) }] }}>
             <Text style={[st.missTxt, { fontSize: Math.max(12, w * 0.15) }]}>Fallo</Text>
+          </Animated.View>
+        ) : null}
+        {noteShown ? (
+          <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 2, right: 2, top: h * 0.4, alignItems: 'center',
+            opacity: noteV.interpolate({ inputRange: [0, 0.08, 0.75, 1], outputRange: [0, 1, 1, 0] }),
+            transform: [{ translateY: noteV.interpolate({ inputRange: [0, 1], outputRange: [8, -h * 0.06] }) }, { scale: noteV.interpolate({ inputRange: [0, 0.1, 0.2, 1], outputRange: [0.6, 1.15, 1, 1] }) }] }}>
+            <Text style={[st.noteTxt, { fontSize: Math.max(11, w * 0.13) }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{noteShown}</Text>
           </Animated.View>
         ) : null}
         {tag ? <Text style={[st.tag, { top: Math.max(h * 0.12, ay + nameFs * (nameLines === 2 ? 2.3 : 1.5) + 3), width: w - 12 }, tagColor ? { color: tagColor } : null]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{tag}</Text> : null}
@@ -829,6 +850,7 @@ const st = StyleSheet.create({
   orbs: { position: 'absolute', flexDirection: 'row', justifyContent: 'center', gap: 2 },
   tag: { position: 'absolute', alignSelf: 'center', textAlign: 'center', fontFamily: F.rulesBold, color: C.goldHi, fontSize: 11, backgroundColor: 'rgba(0,0,0,0.72)', paddingHorizontal: 6, paddingVertical: 1, borderRadius: 99, overflow: 'hidden' },
   deadNote: { color: C.textDim, textAlign: 'center', fontFamily: F.text, fontSize: 14, marginTop: 8, paddingHorizontal: 6 },
+  noteTxt: { fontFamily: F.titleBold, color: C.goldHi, letterSpacing: 0.5, textShadowColor: '#000', textShadowRadius: 6 },
   missTxt: { fontFamily: F.titleBold, color: '#d8d2c4', letterSpacing: 1, textShadowColor: '#000', textShadowRadius: 5 },
   downTxt: { position: 'absolute', top: '40%', alignSelf: 'center', maxWidth: '90%', textAlign: 'center', fontFamily: F.titleBold, color: C.damage, fontSize: 14 },
   modalBtn: { flex: 1, minHeight: 32, paddingVertical: 2, paddingHorizontal: 10, marginVertical: 2 },

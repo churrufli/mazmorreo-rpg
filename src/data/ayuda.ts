@@ -104,6 +104,7 @@ export const AYUDA_COMBATE: { title: string; text: string }[] = [
 export const NOVEDADES: { version: string; items: string[] }[] = [
   { version: 'v0.149', items: [
     'La barra de experiencia, en la pantalla de victoria y en la carta del personaje, ahora es verde.',
+    'Las maestrías de arma se ven en combate: al golpear sale sobre el enemigo lo que le ha hecho (Debilitado, Hostigado, Derribado, Empujado, Ralentizado, Hendir) y, al fallar con el mandoble, Rozar. El enemigo hostigado lleva su icono. La daga +1 de Baltoplat tiene Mella.',
     'En Android, los botones y paneles ya no salen con el filo derecho cortado. En los mapas pintados, la entrada de un pasadizo secreto sin descubrir se funde con una sombra en vez de taparse con un trozo de muro.',
     'Las caras de los orcos, también la de Vurka, salen centradas en las miniaturas y en las cartas de combate. En «Enemigo a la vista», la criatura sale centrada en el medallón.',
     'Dificultad más pareja: en las ruinas de Hondaroca la tejedora son arañas pequeñas y la guardia del jefe, goblins esbirros. En el Bosque profundo, jabalíes y un lobo ocupan el lugar de los osos y del jabalí gigante, y en la maraña hay arañas pequeñas. Dan los mismos PX que antes.',
