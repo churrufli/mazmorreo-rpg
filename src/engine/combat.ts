@@ -211,6 +211,8 @@ export interface Combat {
   /** Cifra de daño (o curación) sobre cada carta; los golpes del mismo paso se suman. */
   pops?: Record<string, { id: number; n: number; kind: 'dmg' | 'heal' | 'crit'; step: number }>;
   popStep?: number;
+  /** Rótulo de la maestría que acaba de aplicarse sobre cada carta («Derribado», «Empujado»…). */
+  notes?: Record<string, { id: number; t: string }>;
   /** Último ataque, para animarlo: embestida cuerpo a cuerpo o proyectil a distancia. */
   swing?: { id: number; from: string; to: string; kind: 'melee' | 'arrow' | 'magic'; type: DmgType };
   result?: 'win' | 'lose' | 'fled';
@@ -421,7 +423,7 @@ export type Mastery = 'sap' | 'vex' | 'topple' | 'push' | 'cleave' | 'graze' | '
 export const MASTERY: Record<string, Mastery> = {
   // Las cuatro que faltaban (2026-11-27), adaptadas a las filas: Ralentizar impide cambiar de fila en su turno.
   greataxe: 'cleave', greataxe_plus1: 'cleave', halberd: 'cleave', greatsword: 'graze',
-  dagger: 'nick', silver_dagger: 'nick', scimitar: 'nick', longbow: 'slow', longbow_plus1: 'slow', light_crossbow: 'slow',
+  dagger: 'nick', silver_dagger: 'nick', dagger_plus1: 'nick', scimitar: 'nick', longbow: 'slow', longbow_plus1: 'slow', light_crossbow: 'slow',
   longsword: 'sap', longsword_plus1: 'sap', mace: 'sap', mace_plus1: 'sap', spear: 'sap', pick: 'sap',
   shortsword: 'vex', rapier_plus1: 'vex', shortbow: 'vex',
   quarterstaff: 'topple', battleaxe: 'topple', battleaxe_plus_one: 'topple',
@@ -429,7 +431,7 @@ export const MASTERY: Record<string, Mastery> = {
 };
 export const MASTERY_NAME: Record<Mastery, string> = { sap: 'Debilitar', vex: 'Hostigar', topple: 'Derribar', push: 'Empujar', cleave: 'Hendir', graze: 'Rozar', nick: 'Mella', slow: 'Ralentizar' };
 /** Armas ligeras: con Mella, la otra que se lleve golpea también (sin sumar la característica al daño). */
-const LIGHT = ['dagger', 'silver_dagger', 'scimitar', 'shortsword'];
+const LIGHT = ['dagger', 'silver_dagger', 'dagger_plus1', 'scimitar', 'shortsword'];
 /** Clases con el rasgo Maestría de armas. */
 const MASTERY_CLS = ['fighter', 'rogue', 'paladin', 'barbarian', 'ranger'];
 export const masteryOf = (c: Char, weapon: string): Mastery | undefined => (MASTERY_CLS.includes(c.cls) ? MASTERY[weapon] : undefined);
@@ -442,6 +444,8 @@ const fx = (cb: Combat, u: Unit, kind: FxKind, type?: DmgType) => {
   cb.fxId = (cb.fxId ?? 0) + 1;
   cb.fx = { ...cb.fx, [u.key]: { id: cb.fxId, kind, ...(type && !PHYSICAL.includes(type) ? { type } : {}) } };
 };
+/** Rótulo sobre la carta: así se ve en pantalla qué ha hecho la maestría (el autor 2026-12-07). */
+const note = (cb: Combat, u: Unit, t: string) => { cb.fxId = (cb.fxId ?? 0) + 1; cb.notes = { ...cb.notes, [u.key]: { id: cb.fxId, t } }; };
 const pop = (cb: Combat, u: Unit, n: number, kind: 'dmg' | 'heal' | 'crit') => {
   if (n <= 0) return;
   const prev = cb.pops?.[u.key];
@@ -1176,7 +1180,7 @@ function attack(g: Game, cb: Combat, a: Unit, t: Unit, o: AtkOpts): boolean {
     : up.length && down.length ? ` sin ventaja ni desventaja (${up[0]} contra ${down[0]})` : '') + (tac.why ? ` (${tac.why})` : '') + (cover ? ' (media cobertura: +2 CA)' : '');
   if (!hit) {
     say(cb, `${a.name} usa ${o.name}${advTxt}: ${d20}+${toHit + bless} = ${total}. Falla.`, 'miss');
-    if (o.mastery === 'graze' && (o.abilDmg ?? 0) > 0) { say(cb, `Rozar: el filo le alcanza igualmente.`, 'info'); applyDamage(g, cb, t, o.abilDmg!, o.type, a); }
+    if (o.mastery === 'graze' && (o.abilDmg ?? 0) > 0) { say(cb, `Rozar: el filo le alcanza igualmente.`, 'info'); note(cb, t, 'Rozar'); applyDamage(g, cb, t, o.abilDmg!, o.type, a); }
     nick(g, cb, a, t, o);
     // Inspiración heroica: el jugador decide si repite el dado (SRD 5.2.1); se ofrece al acabar la acción.
     // Dado marcado alto (el autor 2026-12-03): también se ofrece cambiar el d20 por él.
@@ -1230,7 +1234,7 @@ function attack(g: Game, cb: Combat, a: Unit, t: Unit, o: AtkOpts): boolean {
     // Hendir: una vez por turno, el golpe sigue hasta otro enemigo de la misma fila (sin sumar la característica).
     // A otro enemigo de la misma zona que también tenga al alcance (desde el flanco, solo los del extremo).
     const t2 = cb.units.find(x => x.side === t.side && x !== t && conscious(x) && sameZone(cb, x, t) && !x.flying && (a.side !== 'party' || validTargets(cb, a, 'melee').includes(x)));
-    if (t2) { cb.cleaveUsed = true; say(cb, `Hendir: el golpe sigue hasta ${t2.name}.`, 'info'); attack(g, cb, a, t2, { ...o, mastery: undefined, bonus: o.bonus - Math.max(0, o.abilDmg ?? 0) }); }
+    if (t2) { cb.cleaveUsed = true; say(cb, `Hendir: el golpe sigue hasta ${t2.name}.`, 'info'); note(cb, t2, 'Hendir'); attack(g, cb, a, t2, { ...o, mastery: undefined, bonus: o.bonus - Math.max(0, o.abilDmg ?? 0) }); }
   }
   if (t.mon === 'Black Pudding' && !o.ranged && !o.spell) corrode(g, cb, a, t, o);
   nick(g, cb, a, t, o);
@@ -1268,18 +1272,20 @@ function nick(g: Game, cb: Combat, a: Unit, t: Unit, o: AtkOpts) {
 /** Efecto de la maestría del arma tras un impacto. */
 function masteryHit(g: Game, cb: Combat, a: Unit, t: Unit, m: Mastery, dc: number) {
   const huge = HUGE.includes(t.mon ?? '');
-  if (m === 'sap') { t.sapped = a.key; say(cb, `Debilitar: ${t.name} atacará con desventaja en su próximo ataque.`, 'info'); }
-  if (m === 'vex') { a.vex = t.key; a.vexNew = true; say(cb, `Hostigar: ${a.name} tendrá ventaja en su próximo ataque contra ${t.name}.`, 'info'); }
+  if (m === 'sap') { t.sapped = a.key; note(cb, t, 'Debilitado'); say(cb, `Debilitar: ${t.name} atacará con desventaja en su próximo ataque.`, 'info'); }
+  if (m === 'vex') { a.vex = t.key; a.vexNew = true; note(cb, t, 'Hostigado'); say(cb, `Hostigar: ${a.name} tendrá ventaja en su próximo ataque contra ${t.name}.`, 'info'); }
   if (m === 'topple' && !huge && !t.prone) {
     // Salvación de Constitución sin dado grande en pantalla: el d20 que se ve es el del ataque.
     const d20 = die(g.rng, 20), total = d20 + (MONSTERS[t.mon!]?.saves.con ?? 0);
+    note(cb, t, total >= dc ? 'Resiste' : 'Derribado');
     if (total >= dc) say(cb, `Derribar: ${t.name} resiste (Constitución ${d20}${total - d20 >= 0 ? '+' : ''}${total - d20} = ${total} contra CD ${dc}).`, 'miss');
     else { t.prone = true; say(cb, `Derribar: ${t.name} cae al suelo (Constitución ${d20}${total - d20 >= 0 ? '+' : ''}${total - d20} = ${total} contra CD ${dc}).`, 'big'); }
   }
-  if (m === 'slow' && t.side === 'enemy' && !isBoss(t)) { t.slowed = true; say(cb, `Ralentizar: ${t.name} no podrá cambiar de fila en su próximo turno.`, 'info'); }
+  if (m === 'slow' && t.side === 'enemy' && !isBoss(t)) { t.slowed = true; note(cb, t, 'Ralentizado'); say(cb, `Ralentizar: ${t.name} no podrá cambiar de fila en su próximo turno.`, 'info'); }
   if (m === 'push' && !huge && t.side === 'enemy' && t.row === 'front' && !t.rear && rowSpace(cb, 'enemy', 'back')) {
     t.row = 'back';
     t.plan = undefined;
+    note(cb, t, 'Empujado');
     say(cb, `Empujar: ${t.name} sale despedido a la retaguardia.`, 'info');
   }
 }

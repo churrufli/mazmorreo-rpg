@@ -76,3 +76,29 @@ describe('maestrías nuevas', () => {
     throw new Error('Ralentizar no salta nunca');
   });
 });
+
+// El efecto se ve en pantalla (2026-12-07): rótulo sobre la carta del enemigo.
+describe('maestrías en pantalla', () => {
+  it('Debilitar deja el rótulo «Debilitado» sobre el objetivo', () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const { g, cb, foes } = setup('longsword', seed);
+      foes[0].ac = 1;
+      hit(g, cb, 'longsword', foes[0]);
+      if (!foes[0].sapped) continue;
+      expect(cb.notes?.[foes[0].key]?.t).toBe('Debilitado');
+      return;
+    }
+    throw new Error('Debilitar no salta nunca');
+  });
+
+  it('Rozar deja su rótulo al fallar', () => {
+    const { g, cb, foes } = setup('greatsword');
+    foes[0].ac = 40;
+    hit(g, cb, 'greatsword', foes[0]);
+    expect(cb.notes?.[foes[0].key]?.t).toBe('Rozar');
+  });
+
+  it('la daga +1 tiene Mella', () => {
+    expect(MASTERY.dagger_plus1).toBe('nick');
+  });
+});
