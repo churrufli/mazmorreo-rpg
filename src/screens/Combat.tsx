@@ -463,7 +463,7 @@ export function Combat() {
     const ps = targetsFor(cb, a).map(t => preview(g, cb, a, t)).filter((p): p is NonNullable<typeof p> => !!p && !p.save);
     if (!ps.length) return { adv: 0, melee: false };
     const adv = ps.every(p => p.adv < 0) ? -1 : ps.every(p => p.adv > 0) ? 1 : 0;
-    return { adv, melee: adv < 0 && ps.every(p => p.why.some(w => w.includes('enemigo al lado'))) };
+    return { adv, melee: adv < 0 && ps.every(p => p.why.some(w => w.endsWith(' a tu lado'))) };
   };
   const explain = (a: Action) => { setSel(undefined); setTip({ title: a.label.toLocaleUpperCase('es-ES'), text: '', parts: descOf(a), odds: odds(a), a }); };
   // Imagen del objeto del que depende la acción (arma, poción, arrojadizo, varita o pergamino).

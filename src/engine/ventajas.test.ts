@@ -42,11 +42,11 @@ describe('ventajas y desventajas', () => {
   it('desde el flanco se dispara con desventaja por el enemigo de al lado, salvo si duerme o está paralizado', () => {
     const { cb } = find();
     const { h, front, back } = toFlank(cb);
-    expect(advFor(cb, h, back, true).down).toContain('enemigo al lado');
+    expect(advFor(cb, h, back, true).down).toContain(`${back.name} a tu lado`);
     for (const u of [front, back]) u.asleep = true;
-    expect(advFor(cb, h, back, true).down).not.toContain('enemigo al lado');
+    expect(advFor(cb, h, back, true).down.some(w => w.endsWith(' a tu lado'))).toBe(false);
     for (const u of [front, back]) { u.asleep = false; u.paralyzed = true; }
-    expect(advFor(cb, h, back, true).down).not.toContain('enemigo al lado');
+    expect(advFor(cb, h, back, true).down.some(w => w.endsWith(' a tu lado'))).toBe(false);
   });
 
   it('solo en el flanco: ventaja para quien pega cuerpo a cuerpo, no para quien dispara', () => {
@@ -65,5 +65,23 @@ describe('ventajas y desventajas', () => {
     const moves = actionsFor(g, cb).filter(a => a.id === 'row' || a.id.startsWith('flank'));
     expect(moves.length).toBeGreaterThan(0);
     for (const a of moves) expect(moveInfo(g, cb, a)).toContain('disparar, con desventaja');
+  });
+
+  it('con la retaguardia vacía, el de la espalda está al lado de la vanguardia', () => {
+    const { cb } = find();
+    const h = hero(cb);
+    const grupo = cb.units.filter(u => u.side === 'party');
+    for (const u of grupo) { u.flank = false; u.ledge = false; u.row = 'front'; }
+    const f = foes(cb);
+    const r = f[f.length - 1];
+    r.rear = true;
+    r.row = 'front';
+    for (const u of f) if (u !== r) u.hp = 0;
+    const t = f[0];
+    t.hp = 1; t.asleep = true;
+    expect(advFor(cb, h, t, true).down).toContain(`${r.name} a tu lado`);
+    const other = grupo.find(u => u !== h)!;
+    other.row = 'back';
+    expect(advFor(cb, h, t, true).down.some(w => w.endsWith(' a tu lado'))).toBe(false);
   });
 });
