@@ -66,4 +66,22 @@ describe('ventajas y desventajas', () => {
     expect(moves.length).toBeGreaterThan(0);
     for (const a of moves) expect(moveInfo(g, cb, a)).toContain('disparar, con desventaja');
   });
+
+  it('con la retaguardia vacía, el de la espalda está al lado de la vanguardia', () => {
+    const { cb } = find();
+    const h = hero(cb);
+    const party = cb.units.filter(u => u.side === 'party');
+    for (const u of party) { u.flank = false; u.ledge = false; u.row = 'front'; }
+    const f = foes(cb);
+    const r = f[f.length - 1];
+    r.rear = true;
+    r.row = 'front';
+    for (const u of f) if (u !== r) u.hp = 0;
+    const t = f[0];
+    t.hp = 1; t.asleep = true;
+    expect(advFor(cb, h, t, true).down).toContain(`${r.name} a tu lado`);
+    const other = party.find(u => u !== h)!;
+    other.row = 'back';
+    expect(advFor(cb, h, t, true).down.some(w => w.endsWith(' a tu lado'))).toBe(false);
+  });
 });

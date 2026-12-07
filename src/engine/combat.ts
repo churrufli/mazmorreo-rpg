@@ -303,7 +303,7 @@ const covered = (cb: Combat, u: Unit) => cb.units.some(x => x !== u && x.side ==
 /**
  * ¿Están al lado (los 1,5 m del SRD)? Regla única de proximidad entre los dos bandos (el autor 2026-12-01): de aquí salen
  * los ataques de oportunidad, la desventaja al disparar, el Ataque furtivo, las tácticas de manada y el flanqueo.
- * Vanguardia con vanguardia; retaguardia con la espalda; cornisa con cornisa; el flanco, con el del extremo de cada fila
+ * Vanguardia con vanguardia; retaguardia con la espalda (y la vanguardia, si la retaguardia está vacía); cornisa con cornisa; el flanco, con el del extremo de cada fila
  * enemiga de ese lado (y con quien esté en ese mismo flanco). Quien vuela no está al lado de nadie.
  */
 export function adjacent(cb: Combat, a: Unit, b: Unit): boolean {
@@ -316,7 +316,9 @@ export function adjacent(cb: Combat, a: Unit, b: Unit): boolean {
   }
   if (a.rear || b.rear) {
     const o = a.rear ? b : a;
-    return !o.rear && o.side === 'party' && o.row === 'back';
+    if (o.rear || o.side !== 'party' || !inRow(o)) return false;
+    // Con vuestra retaguardia vacía, los de la espalda llegan a la vanguardia y la tienen al lado (el autor 2026-12-07).
+    return o.row === 'back' || !cb.units.some(u => u.side === 'party' && conscious(u) && inRow(u) && u.row === 'back');
   }
   return a.row === 'front' && b.row === 'front';
 }
