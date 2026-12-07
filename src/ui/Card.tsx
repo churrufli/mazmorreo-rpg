@@ -658,7 +658,7 @@ function Sheet({ c, party, onGive, onDrop, onUse, onFlip }: { c: Char; party?: C
           <Text style={st.kvKey}>Experiencia</Text>
           <Text style={st.kvVal}>{c.xp}<Text style={st.kvKey}> / {next} · nivel {c.level + 1}</Text></Text>
         </View>
-        <Bar value={xpPct * 100} max={100} color={C.goldHi} height={6} />
+        <Bar value={xpPct * 100} max={100} color={UI.sem.heal} height={6} />
       </Pressable>
       {section('Características')}
       <View style={st.abilGrid}>

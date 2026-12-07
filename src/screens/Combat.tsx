@@ -1488,5 +1488,5 @@ const xb = StyleSheet.create({
   box: { marginBottom: 10 },
   txt: { fontFamily: F.rules, color: C.text, fontSize: 12, textAlign: 'center', marginBottom: 4 },
   bar: { height: 8, borderRadius: 4, backgroundColor: 'rgba(0,0,0,0.45)', overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
-  fill: { height: '100%', backgroundColor: C.goldHi },
+  fill: { height: '100%', backgroundColor: UI.sem.heal },
 });
