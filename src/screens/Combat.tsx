@@ -628,6 +628,7 @@ export function Combat() {
           fx={cb.fx?.[u.key]}
           pop={cb.pops?.[u.key]}
           miss={misses[u.key]}
+          note={cb.notes?.[u.key]}
           boss={u.side === 'enemy' && u.mon === ADVS[advOf(g.zone)].boss}
           intent={intentOf(u)}
           fxKey={u.key}
