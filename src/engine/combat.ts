@@ -30,6 +30,8 @@ export interface Unit {
   row: Row;
   init: number;
   initD20?: number;
+  /** Sorprendido (SRD 5.2.1): el d20 de iniciativa que descartó por la desventaja, para enseñarlo apagado. */
+  initLost?: number;
   encounter?: string;
   enemyIdx?: number;
   weapon?: string;
@@ -1395,7 +1397,8 @@ export function startCombat(g: Game, encounterId: string): Combat {
   // Sorpresa (SRD 5.2.1): los enemigos a los que os acercasteis sin ser vistos tiran la iniciativa con desventaja.
   if (g.surprise && group.now.includes(g.surprise)) {
     for (const u of cb.units.filter(x => x.side === 'enemy')) {
-      const d = Math.min(u.initD20!, die(g.rng, 20));
+      const o = die(g.rng, 20), d = Math.min(u.initD20!, o);
+      u.initLost = Math.max(u.initD20!, o);
       u.init += d - u.initD20!;
       u.initD20 = d;
     }
@@ -1405,7 +1408,8 @@ export function startCombat(g: Game, encounterId: string): Combat {
   // Emboscada (sorpresa del SRD 5.2.1, al revés): los bichos del bosque os sorprendieron y sois vosotros quienes tiráis con desventaja.
   if (g.ambush && group.now.includes(g.ambush)) {
     for (const u of cb.units.filter(x => x.side === 'party')) {
-      const d = Math.min(u.initD20!, die(g.rng, 20));
+      const o = die(g.rng, 20), d = Math.min(u.initD20!, o);
+      u.initLost = Math.max(u.initD20!, o);
       u.init += d - u.initD20!;
       u.initD20 = d;
     }

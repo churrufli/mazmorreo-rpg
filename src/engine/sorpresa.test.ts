@@ -27,6 +27,11 @@ describe('sorpresa y estudio', () => {
       surprised++;
       const cb = startCombat(g, 'z1_e01');
       expect(cb.log.some(l => l.t.includes('sorprendido'))).toBe(true);
+      // Se guarda el dado descartado para enseñarlo: es el mayor de los dos, y solo en los enemigos.
+      for (const u of cb.units) {
+        if (u.side === 'party') expect(u.initLost).toBeUndefined();
+        else expect(u.initLost).toBeGreaterThanOrEqual(u.initD20!);
+      }
       expect(g.surprise).toBeUndefined();
     }
     // El pícaro mediano tiene pericia en Sigilo: casi siempre lo consigue.
