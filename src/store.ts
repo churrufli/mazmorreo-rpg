@@ -5,10 +5,10 @@ import type { Ability, ClassId, SpeciesId } from './data/srd';
 import { afterDefeat, clone, Game, newGame } from './engine/game';
 import { chooseOption, leaveScene, sceneSpent, spentMsg } from './engine/escenas';
 import { allyCap, endAdventure, sendToInn } from './engine/posada';
-import { migrateElements } from './engine/elementos';
+import { migrateGame } from './engine/copia';
 import { guide } from './engine/guia';
 import { stabilize } from './engine/muerte';
-import { markReturn, react, atEntrance, atTownRest, backToPrevious, previousZone, rereadAt, bossEncounter, devPass, doRest, dropKey, enterZone, Ev, findPath, giveItem, storeTrophies, Hex, hkey, passable, pathToward, step, trap, logEvs, lastTime, fixMovedCells } from './engine/dungeon';
+import { markReturn, react, atEntrance, atTownRest, backToPrevious, previousZone, rereadAt, bossEncounter, devPass, doRest, dropKey, enterZone, Ev, findPath, giveItem, storeTrophies, Hex, hkey, passable, pathToward, step, trap, logEvs, lastTime } from './engine/dungeon';
 import { ADVS, ADV_LIST, AdvId, TOWNS, TownId, advOf, firstZone, wonAdv } from './engine/aventuras';
 import { ITEMS } from './data/srd';
 import { Action, actionsFor, autoTurn, Combat, devWin, endTurn, enemyTurn, perform, startCombat, withDice, useInspiration, useMarked } from './engine/combat';
@@ -204,8 +204,7 @@ export const useStore = create<State>((set, get) => {
     loadSlot: slot => {
       const g = storage.load(slot);
       if (!g) return;
-      fixMovedCells(g);
-      migrateElements(g);
+      migrateGame(g);
       const recap = lastTime(g);
       set({ game: g, combat: undefined, queue: recap ? [recap] : [], walking: [], screen: 'game' });
     },
@@ -294,7 +293,7 @@ export const useStore = create<State>((set, get) => {
       if (cb.result === 'lose') {
         // Una derrota devuelve al último guardado: 10 % menos de oro, PG llenos y una poción más.
         const last = storage.load(get().game!.slot);
-        if (last) { fixMovedCells(last); migrateElements(last); afterDefeat(last); storage.save(last); }
+        if (last) { migrateGame(last); afterDefeat(last); storage.save(last); }
         set({ screen: 'defeat' });
         return;
       }

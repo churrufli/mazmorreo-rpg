@@ -5,8 +5,13 @@ import { Char, Item, MAX_ITEMS, createHero, newItem } from './rules';
 import type { Hex } from './dungeon';
 import type { AdvId, TownId } from './aventuras';
 
+/** Formato de la partida guardada. Se sube cuando un arreglo de migrateGame (copia.ts) dependa de él. */
+export const SAVE_FMT = 1;
+
 export interface Game {
   slot: number;
+  /** Formato con el que se guardó (falta en las partidas anteriores a la v0.149). */
+  fmt?: number;
   savedAt: number;
   /** Tiempo jugado (solo con el juego abierto y delante), en milisegundos. */
   playMs?: number;
@@ -127,7 +132,7 @@ export function newGame(slot: number, name: string, cls: ClassId, species: Speci
   if (!hard) hero.items.push(newItem('potion_healing'));
   return {
     ...(hard ? { hard: true } : {}),
-    slot, savedAt: Date.now(), rng: { seed: (Date.now() % 2147483647) | 0 }, variant: Math.floor(rand({ seed: Date.now() | 0 }) * 2147483647), place: 'dungeon', zone: 'z1',
+    slot, fmt: SAVE_FMT, savedAt: Date.now(), rng: { seed: (Date.now() % 2147483647) | 0 }, variant: Math.floor(rand({ seed: Date.now() | 0 }) * 2147483647), place: 'dungeon', zone: 'z1',
     pos: [0, 0], prev: [0, 0], visited: [], party: [hero], gold: 0, done: [], found: [],
     enemyHp: {}, fled: [], won: false, log: [], elems: {},
   };
