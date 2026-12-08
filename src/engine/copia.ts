@@ -1,4 +1,6 @@
-import type { Game } from './game';
+import { Game, SAVE_FMT } from './game';
+import { fixMovedCells } from './dungeon';
+import { migrateElements } from './elementos';
 
 /**
  * Copia de seguridad de una partida: un texto que se guarda fuera del juego (en Android con Compartir,
@@ -17,14 +19,27 @@ export function importGame(text: string, slot: number, build: number): { game: G
     return { error: 'El texto no es una copia de Mazmorreo. Pégalo entero, sin cortar.' };
   }
   const g = c?.game as Game | undefined;
-  if (c?.mazmorreo !== 1 || !g || typeof g !== 'object' || !Array.isArray(g.party) || !g.party.length || !g.zone || !g.rng || !Array.isArray(g.visited)) {
+  if (c?.mazmorreo !== 1 || !g || typeof g !== 'object' || !Array.isArray(g.party) || !g.zone || !g.rng || !Array.isArray(g.visited)) {
     return { error: 'El texto no es una copia de Mazmorreo. Pégalo entero, sin cortar.' };
   }
+  if (!g.party.length) return { error: 'La copia no tiene ningún personaje y no se puede restaurar.' };
   // Una copia de una versión más nueva puede traer datos que esta no entiende.
   if (build && typeof c.build === 'number' && c.build > build) {
     return { error: `La copia es de la versión v0.${c.build} y tienes la v0.${build}. Actualiza el juego antes de restaurarla.` };
   }
   g.slot = slot;
-  g.log ??= [];
+  migrateGame(g);
   return { game: g };
+}
+
+/**
+ * Pone al día una partida guardada con una versión anterior. Todos los arreglos de partidas antiguas van aquí,
+ * y se aplica al cargar un archivo, al volver al último guardado tras una derrota y al restaurar una copia.
+ * Cada arreglo debe poder repetirse sin cambiar nada en una partida que ya está al día.
+ */
+export function migrateGame(g: Game) {
+  g.log ??= []; // partidas guardadas antes de la v0.7
+  fixMovedCells(g);
+  migrateElements(g);
+  g.fmt = SAVE_FMT;
 }
