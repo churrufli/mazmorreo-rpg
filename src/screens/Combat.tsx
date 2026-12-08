@@ -1175,6 +1175,8 @@ function EncounterIntro({ cb, onDone }: { cb: ReturnType<typeof useStore.getStat
   const foes = cb.units.filter(u => u.side === 'enemy');
   // Con los mismos nombres que las cartas, y los repetidos agrupados («dos enjambres de murciélagos»).
   const foeText = foeList(foes.map(f => f.name));
+  // Bando sorprendido, si lo hay: los enemigos (os acercasteis en sigilo) o el grupo (emboscada).
+  const surprised = cb.units.find(u => u.initLost != null)?.side;
   // Escritorio: cuadros estrechos, como los avisos.
   const esc = useEscritorio();
   const boxW = esc.on ? Math.min(480, esc.col * 0.88) : '86%';
@@ -1194,14 +1196,21 @@ function EncounterIntro({ cb, onDone }: { cb: ReturnType<typeof useStore.getStat
       <FadeIn delay={900} style={{ width: boxW }}>
         <Panel>
           <Text style={st.initTitle}>Iniciativa</Text>
+          {/* Sorpresa (SRD 5.2.1): quien la sufre tira dos d20 y se queda con el peor; el otro se ve apagado. */}
+          {surprised ? <Text style={st.initSurprise}>{surprised === 'enemy' ? '¡Los habéis sorprendido! Tiran con desventaja.' : '¡Os han sorprendido! Tiráis con desventaja.'}</Text> : null}
           {order.map((u, i) => {
             const total = Math.floor(u.init);
             const d = u.initD20 ?? total;
             const mod = total - d;
+            const col = u.side === 'enemy' ? '#e8796b' : C.goldHi;
             return (
               <View key={u.key} style={st.initRow}>
-                <MiniDie value={d} delay={900 + i * 250} size={34} plain color={u.side === 'enemy' ? '#e8796b' : C.goldHi} />
-                <Text style={[st.initName, u.side === 'enemy' && { color: '#e8796b' }]}>{i + 1}. {u.name}</Text>
+                {surprised ? (u.initLost != null ? <View style={{ opacity: 0.35, marginRight: 4 }}><MiniDie value={u.initLost} delay={900 + i * 250} size={26} plain color={col} /></View> : <View style={{ width: 30 }} />) : null}
+                <MiniDie value={d} delay={900 + i * 250} size={34} plain color={col} />
+                <View style={{ flex: 1, marginLeft: 8 }}>
+                  <Text style={[st.initName, { marginLeft: 0 }, u.side === 'enemy' && { color: '#e8796b' }]}>{i + 1}. {u.name}</Text>
+                  {u.initLost != null ? <Text style={st.initTag}>Sorprendido</Text> : null}
+                </View>
                 <Text style={st.initVal}>{mod >= 0 ? '+' : '−'} {Math.abs(mod)} = {total}</Text>
               </View>
             );
@@ -1407,6 +1416,8 @@ const st = StyleSheet.create({
   initRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 3, borderBottomWidth: 1, borderColor: '#ffffff12' },
   initName: { fontFamily: F.textBold, color: C.text, fontSize: 16, flex: 1, marginLeft: 8 },
   initVal: { fontFamily: F.text, color: C.textDim, fontSize: 16 },
+  initSurprise: { fontFamily: F.text, color: C.text, fontSize: 14, textAlign: 'center', marginBottom: 6 },
+  initTag: { fontFamily: F.text, color: C.textDim, fontSize: 13 },
   btn: { width: '31.5%' },
   // Botones fijos en una sola fila (el autor 2026-11-20).
   fixedRow: { flexDirection: 'row', justifyContent: 'center', paddingHorizontal: 2, marginTop: 3, gap: 4 },
