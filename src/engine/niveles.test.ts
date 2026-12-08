@@ -1,5 +1,5 @@
 // Estudio con el bot (solo informativo): victorias, dónde cae, nivel del grupo ante cada jefe y PX al empezar cada zona.
-// Ejecutar con: NIVELES=1 N=10 npx jest niveles --runInBand (ONLY=montana para una sola; SEMILLA=1 cambia las semillas; XP2/XP3 cambian los PX iniciales; ZONAS=1 hace que el bot use la cornisa y el flanco).
+// Ejecutar con: NIVELES=1 N=10 npx jest niveles --runInBand (ONLY=montana para una sola; SEMILLA=1 cambia las semillas; XP2/XP3 cambian los PX iniciales; ZONAS=1 hace que el bot use la cornisa y el flanco). Al final saca una tabla de victorias por clase del héroe y aventura.
 import { play, REC, TOWN, ZONES } from './partida.test';
 import * as combat from './combat';
 import { HERO_CLASSES } from '../data/srd';
@@ -27,6 +27,8 @@ run('niveles', () => {
     ['montana', 'm1', Number(process.env.XP3 ?? 900), () => 'maren'],
     ['tumba', 's1', Number(process.env.XP4 ?? 2700), () => 'vurka'],
   ];
+  // Victorias por clase del héroe en cada aventura (tabla al final).
+  const byCls: Record<string, Record<string, number>> = {};
   for (const [name, start, xp, esc] of cfg) {
     if (process.env.ONLY && !process.env.ONLY.includes(name)) continue;
     zl = {};
@@ -35,7 +37,7 @@ run('niveles', () => {
     for (const cls of HERO_CLASSES) for (let s = 1; s <= N; s++) {
       atBoss = undefined; n++; seenZ = new Set();
       const r = play(cls as any, 'human', s * 7919 + Number(process.env.SEMILLA ?? 0), start, xp, 'asi', esc(cls));
-      if (r.result === 'win') wins++; else { const k = r.log.filter((l: string) => /:lose/.test(l))[0]?.split(':')[0] ?? r.g.zone; where[k] = (where[k] ?? 0) + 1; }
+      if (r.result === 'win') { wins++; (byCls[cls] ??= {})[name] = (byCls[cls]?.[name] ?? 0) + 1; } else { const k = r.log.filter((l: string) => /:lose/.test(l))[0]?.split(':')[0] ?? r.g.zone; where[k] = (where[k] ?? 0) + 1; }
       const k = r.result === 'win' && atBoss ? (atBoss as number[]).join('').split('').sort().join('') : 'no llega';
       lv[k] = (lv[k] ?? 0) + 1;
     }
@@ -49,5 +51,8 @@ run('niveles', () => {
     }
     console.log('PX medios del héroe al primer combate de cada zona', Object.entries(zl).map(([z, a]) => `${z} ${Math.round(a.reduce((x, y) => x + y, 0) / a.length)} (${a.length})`).join(', '));
   }
+  const advs = cfg.map(c => c[0]).filter(a => !process.env.ONLY || process.env.ONLY.includes(a));
+  console.log(`Victorias por clase (de ${N} por aventura)\n` + ['clase'.padEnd(10) + advs.map(a => a.padStart(10)).join(''),
+    ...HERO_CLASSES.map(c => c.padEnd(10) + advs.map(a => String(byCls[c]?.[a] ?? 0).padStart(10)).join(''))].join('\n'));
   spy.mockRestore();
 });
