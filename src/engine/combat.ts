@@ -1682,8 +1682,8 @@ function finish(g: Game, cb: Combat, result: 'win' | 'lose' | 'fled') {
         if (G.gold) msgs.push(`Premio: ${G.gold} monedas de oro.`);
       } else msgs.push(`Objetivo fallado: ${G.text.replace(/\.$/, '')}.`);
       // Lo que cambia más adelante en la aventura por haberlo cumplido o fallado.
-      const fx = cb.goal.status === 'ok' ? G.okFx : G.failFx;
-      if (fx) msgs.push(...applyEffect(g, fx).lines);
+      const effect = cb.goal.status === 'ok' ? G.okFx : G.failFx;
+      if (effect) msgs.push(...applyEffect(g, effect).lines);
     }
     if (floor.length) msgs.push(`No cabe en las mochilas y queda en el suelo: ${floor.join(', ')}.`);
   } else if (result === 'fled') {
@@ -2095,7 +2095,7 @@ export function perform(g: Game, cb: Combat, a: Action, targetKey?: string) {
     }
     case 'dust': {
       c.items = c.items.filter(i => i.uid !== arg);
-      for (const x of cb.units.filter(x => x.side === 'party' && alive(x))) x.invisible = true;
+      for (const x of cb.units.filter(y => y.side === 'party' && alive(y))) x.invisible = true;
       say(cb, `${u.name} esparce el polvo de desaparición: el grupo se vuelve invisible.`, 'big');
       break;
     }
@@ -2665,7 +2665,7 @@ export function enemyTurn(g: Game, cb: Combat) {
     }
     if (hit && a.paralyze && conscious(t) && !t.paralyzed && !saveRoll(g, cb, t, 'con', a.paralyze.dc, 'Constitución')) {
       // Basilisco: con el espejo de acero se le mira por el reflejo y la salvación se repite.
-      const mirror = u.mon === 'Basilisk' && t.side === 'party' && charOf(g, t).items.some(i => i.id === 'steel_mirror');
+      const mirror = u.mon === 'Basilisk' && t.side === 'party' && charOf(g, t).items.some(it => it.id === 'steel_mirror');
       if (mirror) say(cb, `${t.name} aparta la vista y mira al basilisco en el espejo de acero.`, 'info');
       if (!mirror || !saveRoll(g, cb, t, 'con', a.paralyze.dc, 'Constitución')) {
         t.paralyzed = true;

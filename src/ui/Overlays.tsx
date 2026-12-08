@@ -18,6 +18,7 @@ import { ITEMS } from '../data/srd';
 import { useEscritorio } from './escritorio';
 import { victoryLines } from './victoria';
 import { FichaObjeto } from './FichaObjeto';
+import { useStore } from '../store';
 import { DUR, EASE, fxFull, fxOn } from './movimiento';
 
 /** Retrato: recorte de la cara de la ilustración de la carta. */
@@ -327,6 +328,7 @@ export function sceneResult(lines: string[], rolled: boolean) {
 
 function SceneResult({ res, items }: { res: ReturnType<typeof sceneResult>; items?: string[] }) {
   const [look, setLook] = useState<string>();
+  const party = useStore(x => x.game?.party);
   const its = items?.filter(it => ITEMS[it]) ?? [];
   return (
     <View>
@@ -345,7 +347,7 @@ function SceneResult({ res, items }: { res: ReturnType<typeof sceneResult>; item
           </View>
         </View>
       ) : null}
-      {look ? <View style={st.itemInfo}><FichaObjeto id={look} /></View> : null}
+      {look ? <View style={st.itemInfo}><FichaObjeto id={look} party={party} /></View> : null}
     </View>
   );
 }
@@ -365,6 +367,7 @@ export function Message({ title, lines, choice, table, intro, img, img2, items, 
   const [k, setK] = useState(steps === 1 ? 1 : 0);
   // Objeto tocado: se muestra su descripción bajo las imágenes.
   const [look, setLook] = useState<string>();
+  const party = useStore(x => x.game?.party);
   useEffect(() => { if (shown) Animated.spring(pop, { toValue: 1, friction: 7, tension: 70, useNativeDriver: true }).start(); }, [pop, shown]);
   useEffect(() => {
     // Con dos imágenes (cofre cerrado y abierto), la primera se ve un segundo largo antes de abrirse.
@@ -405,11 +408,11 @@ export function Message({ title, lines, choice, table, intro, img, img2, items, 
               {shownItems?.length ? <View style={st.items}>{shownItems.map((it, i) => ITEMS[it]
                 ? <Pressable key={i} onPress={() => setLook(x => (x === it ? undefined : it))} accessibilityRole="button" accessibilityLabel={`Ver ${ITEMS[it].name}`}><PopIn delay={i * 90}><Image source={IMG[ITEMS[it].img]} style={[st.itemImg, look === it && st.itemSel]} /></PopIn></Pressable>
                 : <PopIn key={i} delay={i * 90}><Image source={IMG[it as ImgKey]} style={st.itemImg} /></PopIn>)}</View> : null}
-              {look && ITEMS[look] ? <View style={st.itemInfo}><FichaObjeto id={look} /></View> : null}
+              {look && ITEMS[look] ? <View style={st.itemInfo}><FichaObjeto id={look} party={party} /></View> : null}
               {!look && shownItems?.some(it => ITEMS[it]) ? <Text style={st.itemHint}>Toca un objeto para leer qué hace.</Text> : null}
-              {table?.map(([k, v]) => (
-                <View key={k} style={st.tRow}>
-                  <Text style={st.tKey}>{k}</Text>
+              {table?.map(([tk, v]) => (
+                <View key={tk} style={st.tRow}>
+                  <Text style={st.tKey}>{tk}</Text>
                   <Text style={st.tVal}>{v}</Text>
                 </View>
               ))}

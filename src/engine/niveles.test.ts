@@ -39,7 +39,7 @@ run('niveles', () => {
       const k = r.result === 'win' && atBoss ? (atBoss as number[]).join('').split('').sort().join('') : 'no llega';
       lv[k] = (lv[k] ?? 0) + 1;
     }
-    if (ZONES.on) console.log(name, 'veces en la cornisa', ZONES.ledge, 'en el flanco', ZONES.flank), (ZONES.ledge = ZONES.flank = 0);
+    if (ZONES.on) { console.log(name, 'veces en la cornisa', ZONES.ledge, 'en el flanco', ZONES.flank); ZONES.ledge = ZONES.flank = 0; }
     console.log(name, 'xp inicial', xp, 'victorias', wins, '/', n, 'cae', JSON.stringify(where), 'niveles ante el jefe (partidas ganadas)', JSON.stringify(lv));
     if (REC.cur) {
       const by: Record<string, { n: number; lost: number }> = {};

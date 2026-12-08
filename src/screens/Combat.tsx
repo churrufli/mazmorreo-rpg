@@ -1100,13 +1100,15 @@ function TurnFace({ u, now, past, onPress }: { u: Unit; now: boolean; past: bool
   );
 }
 
+/** Número y carta en miniatura del esquema de la guía del combate. */
+const Num = ({ n }: { n: number }) => <View style={st.num}><Text style={st.numTxt}>{n}</Text></View>;
+const Mini = ({ n, red, lit }: { n?: number; red?: boolean; lit?: boolean }) => (
+  <View style={[st.miniCard, red && { borderColor: '#b5483a' }, lit && { borderColor: C.goldHi, transform: [{ scale: 1.08 }] }]}>{n ? <Num n={n} /> : null}</View>
+);
+
 /** Guía del combate, superpuesta: esquema numerado de la pantalla, gestos y reglas básicas. */
 function CombatHelp({ onClose }: { onClose: () => void }) {
   const ins = useSafeAreaInsets();
-  const Num = ({ n }: { n: number }) => <View style={st.num}><Text style={st.numTxt}>{n}</Text></View>;
-  const Mini = ({ n, red, lit }: { n?: number; red?: boolean; lit?: boolean }) => (
-    <View style={[st.miniCard, red && { borderColor: '#b5483a' }, lit && { borderColor: C.goldHi, transform: [{ scale: 1.08 }] }]}>{n ? <Num n={n} /> : null}</View>
-  );
   return (
     <Modal transparent animationType="fade" onRequestClose={onClose}>
       <View style={[st.helpBg, { paddingTop: ins.top + 16, paddingBottom: ins.bottom + 16 }]}>

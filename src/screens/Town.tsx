@@ -303,6 +303,8 @@ export function Town() {
               a={<>
             <T>La posada ofrece cama caliente y un rincón tranquilo para escribir el diario.</T>
             {/* Un descanso largo por zona: solo se duerme de verdad tras terminar una zona; si no, descanso corto. */}
+            {/* Función que se llama en el acto, no un componente. */}
+            {/* eslint-disable-next-line react/no-unstable-nested-components */}
             {(() => {
               // La posada siempre da descanso largo (el autor 2026-11-06: el descanso largo solo se hace aquí).
               const full = true;
@@ -330,7 +332,7 @@ export function Town() {
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5, marginBottom: 10 }}>
               {Array.from({ length: MAX_ITEMS }).map((_, i) => {
                 const it = buyer.items[i];
-                return <Pressable key={i} onPress={() => { if (it) { setBagSel(it.uid); setChestSel(undefined); } }}
+                return <Pressable key={i} accessibilityRole="button" accessibilityLabel={it ? ITEMS[it.id].name : 'Hueco libre'} onPress={() => { if (it) { setBagSel(it.uid); setChestSel(undefined); } }}
                   style={{ width: 56, height: 56, borderWidth: 1.5, borderRadius: 6, borderColor: it?.uid === bagSel ? C.gold : C.border, backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center', justifyContent: 'center' }}>
                   {it ? <PopIn key={it.uid}><Image source={IMG[ITEMS[it.id].img]} style={{ width: 48, height: 48 }} /></PopIn> : null}
                 </Pressable>;
@@ -341,7 +343,7 @@ export function Town() {
               onPress={() => { const uid = bagSel!; edit(gg => { const c = gg.party.find(x => x.id === buyer.id)!; const it = c.items.find(x => x.uid === uid); if (!it || keeps(it)) return; c.items = c.items.filter(x => x.uid !== uid); gg.chest = [...(gg.chest ?? []), it]; }, true); setBagSel(undefined); }} /> : null}
             <Text style={st.itemDesc}>Baúl · {(g.chest ?? []).length} objetos. Selecciona uno para sacarlo al inventario del personaje elegido.</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5, marginBottom: 8 }}>
-              {(g.chest ?? []).map(it => <Pressable key={it.uid} onPress={() => { setChestSel(it.uid); setBagSel(undefined); }}
+              {(g.chest ?? []).map(it => <Pressable key={it.uid} accessibilityRole="button" accessibilityLabel={ITEMS[it.id].name} onPress={() => { setChestSel(it.uid); setBagSel(undefined); }}
                 style={{ width: 56, height: 56, borderWidth: 1.5, borderRadius: 6, borderColor: chestSel === it.uid ? C.gold : C.border, backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center', justifyContent: 'center' }}>
                 <PopIn><Image source={IMG[ITEMS[it.id].img]} style={{ width: 48, height: 48 }} /></PopIn>
               </Pressable>)}

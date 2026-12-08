@@ -103,6 +103,7 @@ export const AYUDA_COMBATE: { title: string; text: string }[] = [
 
 export const NOVEDADES: { version: string; items: string[] }[] = [
   { version: 'v0.149', items: [
+    'Al tocar un arma, armadura o escudo recién encontrado, la ficha compara lo que ganaría cada personaje del grupo. La carta de quien mantiene Arma espiritual lo muestra con los asaltos que le quedan. Los objetos del baúl y de la mochila en la posada tienen nombre para el lector de pantalla.',
     'Las partidas y copias de seguridad de versiones anteriores se ponen al día al cargarlas o restaurarlas. Una copia sin personajes avisa de que no se puede restaurar.',
     'La barra de experiencia, en la pantalla de victoria y en la carta del personaje, ahora es verde.',
     'Al disparar con desventaja porque tenéis un enemigo pegado, la tirada dice quién es: «Goblin a tu lado». Así se ve que la desventaja no es por el objetivo, por ejemplo al disparar desde la vanguardia a los que llegan por la espalda. Si vuestra retaguardia está vacía, los que llegan por la espalda se plantan junto a la vanguardia: cuentan como enemigos al lado.',

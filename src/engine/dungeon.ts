@@ -158,7 +158,7 @@ export function blockedCells(zone: string): Set<string> {
   const byGate = new Set(p.marks.filter(m => m.kind === 'gate' && levered.has(m.id) && advOf(zone) !== 'hondaroca').flatMap(m => neighbors([m.q, m.r]).map(hkey)).filter(k => base[0].has(k)));
   // Las casillas de elementos dinámicos son suelo: su elemento decide si se cruzan (ver elementos.ts).
   const dyn = elemCells(zone);
-  for (const m of p.marks.filter(m => isObstacle(m) && !bridgedWater(zone, m))) {
+  for (const m of p.marks.filter(x => isObstacle(x) && !bridgedWater(zone, x))) {
     const k = `${m.q},${m.r}`;
     if (dyn.has(k) || byGate.has(k) || k === hkey(p.start) || p.marks.some(o => !isObstacle(o) && o.kind !== 'prop' && `${o.q},${o.r}` === k)) continue;
     const trial = new Set([...blocked, k]);
@@ -195,7 +195,7 @@ function doorCells(zone: string): Map<string, string> {
   const boss = bossEncounter(zone);
   const need = [...p.marks.filter(m => m.kind === 'exit' || m.id === boss).map(m => `${m.q},${m.r}`), keyCell(zone)].filter(Boolean) as string[];
   const doors = new Map<string, string>();
-  for (const m of p.marks.filter(m => m.kind === 'chest' && contentById(m.id)?.c.obstacle)) {
+  for (const m of p.marks.filter(x => x.kind === 'chest' && contentById(x.id)?.c.obstacle)) {
     const k = `${m.q},${m.r}`;
     const seen = new Set([hkey(p.start)]);
     const q = [p.start];
