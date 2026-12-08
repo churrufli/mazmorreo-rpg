@@ -344,7 +344,7 @@ function addXp(c: Char, n: number): string[] {
       // Los espacios de pacto cambian de nivel: se conservan los gastados y el resto pasa al nivel nuevo.
       const spent = Math.max(0, p[0] + p[1] + p[2] - slotsLeft(c));
       const left = Math.max(0, s[0] + s[1] + s[2] - spent);
-      c.slots = s.map(n => (n ? left : 0)) as Slots;
+      c.slots = s.map(x => (x ? left : 0)) as Slots;
     } else c.slots = [c.slots[0] + s[0] - p[0], c.slots[1] + s[1] - p[1], (c.slots[2] ?? 0) + s[2] - p[2]];
     c.channel += maxChannel(c) - maxChannel({ cls: c.cls, level: c.level - 1 });
     const racialUp = maxRacial(c) - maxRacial({ species: c.species, level: c.level - 1 });
@@ -352,7 +352,7 @@ function addXp(c: Char, n: number): string[] {
     msgs.push(`¡${c.name} sube a nivel ${c.level}! (+${gain} PG)${featAt(c) ? ' Puede elegir una mejora de característica o una dote.' : ''}`);
     msgs.push(...(LEVEL_FEATURES[c.level]?.[c.cls] ?? []));
     const extraSlots = c.cls === 'warlock' ? [] : s.map((slots, i) => slots - p[i] > 0 ? `+${slots - p[i]} de nivel ${i + 1}` : '').filter(Boolean);
-    if (c.cls === 'warlock' && s.join() !== p.join()) msgs.push(`Magia del pacto: ${s.find(n => n)} espacios de nivel ${s.findIndex(n => n) + 1}.`);
+    if (c.cls === 'warlock' && s.join() !== p.join()) msgs.push(`Magia del pacto: ${s.find(x => x)} espacios de nivel ${s.findIndex(x => x) + 1}.`);
     if (extraSlots.length) msgs.push(`Espacios de conjuro: ${extraSlots.join(', ')}.`);
     const extraChannel = maxChannel(c) - maxChannel({ cls: c.cls, level: c.level - 1 });
     if (extraChannel > 0 && c.cls === 'paladin') msgs.push(`Imposición de manos: +${extraChannel} PG en la reserva de curación.`);

@@ -66,7 +66,7 @@ function fight(g: Game, id: string): Combat {
     if (down && hw) perform_(g, cb, hw, down.key);
     // En el estudio, el mago usa sus trucos en vez de la daga (como haría una persona).
     const PRI = REC.cur && charOf0(g, u).cls === 'wizard' ? ['fireball', 'magic_missile', 'scorching', 'burning_hands', 'fire_bolt', 'atk'] : ['fireball', 'magic_missile', 'guiding_bolt', 'scorching', 'burning_hands', 'eldritch', 'atk', 'fire_bolt', 'sacred_flame'];
-    const rank = (id: string) => { const i = PRI.indexOf(id.split(':')[0]); return i < 0 ? 99 : i; };
+    const rank = (aid: string) => { const k = PRI.indexOf(aid.split(':')[0]); return k < 0 ? 99 : k; };
     const rage = actionsFor(g, cb).find(a => a.id === 'rage');
     if (rage) perform_(g, cb, rage);
     const mass = actionsFor(g, cb).find(a => a.id === 'mass_heal' && !a.off);
