@@ -26,7 +26,7 @@ import { setEndOpen } from '../sonido';
 import { Settings } from '../ui/Settings';
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { Icon, Panel, Piel } from '../ui/kit';
-import { mdiAutoFix, mdiBowArrow, mdiBullseyeArrow, mdiCardsOutline, mdiCogOutline, mdiFire, mdiGestureTap, mdiInformationOutline, mdiShieldSword, mdiSword, mdiCircle, mdiRhombus, mdiSwapVertical, mdiLightningBolt, mdiRun, mdiScriptTextOutline, mdiSwordCross, mdiCreation, mdiSack, mdiChevronDown, mdiChevronUp, mdiDotsVertical, mdiArrowLeftBold, mdiArrowRightBold, mdiStairsUp, mdiTrophyOutline, mdiHeartPlus, mdiBottleTonicPlus, mdiScriptOutline, mdiMagicStaff, mdiBomb, mdiSpiderWeb, mdiShimmer, mdiFullscreen, mdiKeyboardOutline, mdiArrowLeft, mdiStarFourPoints, mdiSkullOutline } from '@mdi/js';
+import { mdiAutoFix, mdiShieldHalfFull, mdiShoePrint, mdiTimerSandComplete, mdiBowArrow, mdiBullseyeArrow, mdiCardsOutline, mdiCogOutline, mdiFire, mdiGestureTap, mdiInformationOutline, mdiShieldSword, mdiSword, mdiCircle, mdiRhombus, mdiSwapVertical, mdiLightningBolt, mdiRun, mdiScriptTextOutline, mdiSwordCross, mdiCreation, mdiSack, mdiChevronDown, mdiChevronUp, mdiDotsVertical, mdiArrowLeftBold, mdiArrowRightBold, mdiStairsUp, mdiTrophyOutline, mdiHeartPlus, mdiBottleTonicPlus, mdiScriptOutline, mdiMagicStaff, mdiBomb, mdiSpiderWeb, mdiShimmer, mdiFullscreen, mdiKeyboardOutline, mdiArrowLeft, mdiStarFourPoints, mdiSkullOutline } from '@mdi/js';
 import { CombatGroup, groupOf, menuActionsFor, quickAttack } from '../ui/combatMenu';
 import { slotsLeft } from '../engine/rules';
 import { XP_LEVELS } from '../data/srd';
@@ -657,10 +657,13 @@ export function Combat() {
 
   // Rótulo de cada formación: pequeño, centrado encima de sus cartas y entre dos líneas finas (segunda fase, 2026-11-30).
   // En una columna estrecha (flanco) va sin las líneas, para que quepa el nombre.
-  const label = (text: string, enemy?: boolean, live?: boolean, narrow?: boolean) => (
+  // Campo rediseñado (2026-12-09): el nombre va en una placa, rojiza la de los enemigos y azulada la del grupo; neutra en flanco y cornisa.
+  const label = (text: string, enemy?: boolean, live?: boolean, narrow?: boolean, neutral?: boolean) => (
     <View pointerEvents="none" style={st.zoneLabelRow}>
       {narrow ? null : <View style={[st.zoneRule, enemy && st.zoneRuleEnemy, live && st.zoneRuleLive]} />}
-      <Text numberOfLines={1} style={[st.zoneLabel, enemy && st.zoneLabelEnemy, live && st.zoneLabelLive]}>{text}</Text>
+      <View style={[st.plaque, enemy ? st.plaqueEnemy : neutral ? null : st.plaqueParty, live && st.plaqueLive]}>
+        <Text numberOfLines={1} style={[st.zoneLabel, enemy && st.zoneLabelEnemy, live && st.zoneLabelLive]}>{text}</Text>
+      </View>
       {narrow ? null : <View style={[st.zoneRule, enemy && st.zoneRuleEnemy, live && st.zoneRuleLive]} />}
     </View>
   );
@@ -682,7 +685,7 @@ export function Combat() {
     const live = !!moveTo(z) && !moveTo(z)!.a.off;
     return (
       <Pressable testID={`combat-flank-${sd}`} disabled={!moveMode} onPress={() => pressZone(z)} style={[st.band, st.side, { width: cardW + 14 }, zoneStyle(z), lit('enemies'), lit('flank')]}>
-        {label('Flanco', false, live, true)}
+        {label('Flanco', false, live, true, true)}
         {pc ? renderUnit(pc, cardW, tag) : null}
         {enemiesFirst(us.filter(u => u !== pc)).map(u => renderUnit(u, cardW, undefined, z))}
       </Pressable>
@@ -694,7 +697,7 @@ export function Combat() {
     const live = !!moveTo('ledge') && !moveTo('ledge')!.a.off;
     return (
       <Pressable testID="combat-ledge" disabled={!moveMode} onPress={() => pressZone('ledge')} style={[st.band, zoneStyle('ledge'), lit('enemies'), lit('ledge')]}>
-        {label('Cornisa', false, live)}
+        {label('Cornisa', false, live, false, true)}
         <View style={[st.row, { minHeight: cardW * 1.5 }]}>{ledgeNear.map(u => renderUnit(u, cardW, undefined, 'ledge'))}</View>
       </Pressable>
     );
@@ -801,7 +804,7 @@ export function Combat() {
           </View>
           <View style={st.divider} pointerEvents="none">
             <View style={st.dividerLine} />
-            <Icon path={mdiSwordCross} size={13} color={C.gold} />
+            <View style={st.dividerMedal}><Icon path={mdiSwordCross} size={14} color={C.goldHi} rich /></View>
             <View style={st.dividerLine} />
           </View>
           <View>
@@ -922,10 +925,10 @@ export function Combat() {
             </ScrollView>
             </Animated.View>
             <View style={[st.fixedRow, lit('fixed')]}>
-              {dodgeAct ? <Btn small combatTone="child" tint="neutro" icon={COST_ICON[dodgeAct.cost]} disabled={!ready} onInfo={() => choose(dodgeAct, true)} onLongPress={() => choose(dodgeAct, true)} primary={tip?.a?.id === dodgeAct.id} label="ESQUIVAR" tight off={!!dodgeAct.off} onPress={() => choose(dodgeAct)} style={st.fixedBtn} /> : null}
-              <Btn small combatTone="child" tint="cobre" icon={COST_ICON.move} disabled={!ready} label="MOVER" tight off={!!moveOff} primary={moveMode} onInfo={() => explainMove()} onLongPress={() => explainMove()}
+              {dodgeAct ? <Btn small combatTone="child" tint="neutro" icon={mdiShieldHalfFull} disabled={!ready} onInfo={() => choose(dodgeAct, true)} onLongPress={() => choose(dodgeAct, true)} primary={tip?.a?.id === dodgeAct.id} label="ESQUIVAR" tight off={!!dodgeAct.off} onPress={() => choose(dodgeAct)} style={st.fixedBtn} /> : null}
+              <Btn small combatTone="child" tint="cobre" icon={mdiShoePrint} disabled={!ready} label="MOVER" tight off={!!moveOff} primary={moveMode} onInfo={() => explainMove()} onLongPress={() => explainMove()}
                 onPress={() => { if (moveOff) return explainMove(); if (moveMode) return close(); close(); setMoveMode(true); }} style={st.fixedBtn} />
-              <Btn small combatTone="child" tint="oro" label="TERMINAR TURNO" tight disabled={!ready} onPress={() => finishTurn()} style={{ ...st.fixedBtn, flex: esc.on ? 1 : 1.45, ...(tuto?.target === 'end' ? st.tutoLit : null) }} />
+              <Btn small combatTone="child" tint="oro" icon={mdiTimerSandComplete} label="TERMINAR TURNO" tight disabled={!ready} onPress={() => finishTurn()} style={{ ...st.fixedBtn, flex: esc.on ? 1 : 1.45, ...(tuto?.target === 'end' ? st.tutoLit : null) }} />
             </View>
           </>
         ) : null}
@@ -1096,7 +1099,7 @@ function TurnFace({ u, now, past, onPress }: { u: Unit; now: boolean; past: bool
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`Ver la carta de ${u.name}`} hitSlop={4}>
       <Animated.View style={[{ width: sz, height: sz, borderRadius: sz / 2, overflow: 'hidden', borderWidth: now ? 2 : 1, backgroundColor: '#000',
-        borderColor: down ? '#555' : now ? UI.sem.active : u.side === 'enemy' ? 'rgba(224,134,111,0.75)' : UI.line.soft,
+        borderColor: down ? '#555' : now ? UI.sem.active : u.side === 'enemy' ? 'rgba(224,134,111,0.75)' : 'rgba(130,180,230,0.7)',
         opacity: down ? 0.3 : past ? 0.45 : 1, transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1.15] }) }] }, now && st.turnNow]}>
         <FaceImage img={u.img} size={sz - (now ? 4 : 2)} />
       </Animated.View>
@@ -1357,7 +1360,7 @@ const st = StyleSheet.create({
   toast: { flexDirection: 'row', alignItems: 'center', gap: 7, maxWidth: 360, paddingVertical: 6, paddingHorizontal: 12, borderRadius: UI.radius.pill, borderWidth: 1, backgroundColor: 'rgba(12,9,6,0.92)', shadowColor: '#000', shadowOpacity: 0.6, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 8 },
   toastTxt: { flexShrink: 1, fontFamily: F.rulesBold, color: UI.ink.hi, fontSize: 12.5, lineHeight: 16 },
   turns: { height: GEAR_H, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: UI.line.hair, borderRadius: UI.radius.lg, backgroundColor: UI.surface.glass, paddingHorizontal: 4 },
-  roundBox: { alignItems: 'center', justifyContent: 'center', marginRight: 2, minWidth: 38, paddingRight: 4, borderRightWidth: 1, borderColor: UI.line.hair },
+  roundBox: { alignItems: 'center', justifyContent: 'center', marginRight: 2, minWidth: 40, paddingHorizontal: 4, paddingVertical: 1, borderWidth: 1, borderColor: 'rgba(224,181,110,0.55)', borderRadius: 6, backgroundColor: 'rgba(0,0,0,0.38)' },
   roundSmall: { fontFamily: F.rules, color: UI.ink.mid, fontSize: 9, lineHeight: 11 },
   roundNum: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 16, lineHeight: 18 },
   turnNow: { shadowColor: UI.sem.active, shadowOpacity: 0.85, shadowRadius: 7, shadowOffset: { width: 0, height: 0 }, elevation: 6 },
@@ -1372,17 +1375,23 @@ const st = StyleSheet.create({
   zoneRule: { width: 22, height: StyleSheet.hairlineWidth, backgroundColor: UI.line.soft },
   zoneRuleEnemy: { backgroundColor: 'rgba(224,134,111,0.4)' },
   zoneRuleLive: { backgroundColor: C.goldHi, width: 30 },
-  zoneLabel: { fontFamily: F.textBold, color: 'rgba(232,220,200,0.72)', fontSize: 11.5, lineHeight: LABEL_H, letterSpacing: 0.3 },
+  zoneLabel: { fontFamily: F.textBold, color: 'rgba(240,228,206,0.86)', fontSize: 11.5, lineHeight: LABEL_H, letterSpacing: 0.3 },
+  plaque: { paddingHorizontal: 9, paddingVertical: 1, borderRadius: 3, borderWidth: 1, borderColor: 'rgba(224,181,110,0.45)', backgroundColor: 'rgba(14,11,8,0.72)' },
+  plaqueEnemy: { borderColor: 'rgba(214,110,90,0.55)', backgroundColor: 'rgba(78,18,14,0.74)' },
+  plaqueParty: { borderColor: 'rgba(120,170,220,0.5)', backgroundColor: 'rgba(16,32,56,0.74)' },
+  plaqueLive: { borderColor: C.goldHi },
   zoneLabelEnemy: { color: 'rgba(232,149,122,0.82)' },
   zoneLabelLive: { color: C.goldHi },
-  zoneLive: { borderColor: 'rgba(241,201,122,0.75)', backgroundColor: 'rgba(120,88,40,0.22)', shadowColor: C.goldHi, shadowOpacity: 0.45, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } },
+  zoneLive: { borderColor: 'rgba(130,185,240,0.8)', backgroundColor: 'rgba(40,80,130,0.22)', shadowColor: '#6fa8dc', shadowOpacity: 0.45, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } },
   zoneOff: { opacity: 0.45 },
-  ghost: { position: 'absolute', top: 0, bottom: 0, zIndex: 8, alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 4, borderRadius: UI.radius.lg, borderWidth: 1, borderStyle: 'dashed', borderColor: C.goldHi, backgroundColor: 'rgba(30,22,12,0.88)' },
+  // Zona libre al pulsar Mover: una losa azulada sobre el suelo, como las casillas del grupo.
+  ghost: { position: 'absolute', top: 0, bottom: 0, zIndex: 8, alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 4, borderRadius: UI.radius.lg, borderWidth: 1.5, borderColor: 'rgba(130,185,240,0.85)', backgroundColor: 'rgba(14,30,52,0.82)', shadowColor: '#6fa8dc', shadowOpacity: 0.5, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } },
   ghostOff: { borderColor: C.border, opacity: 0.7 },
   ghostTxt: { fontFamily: F.textBold, color: C.goldHi, fontSize: 14 },
   ghostSub: { fontFamily: F.rules, color: C.text, fontSize: 10, textAlign: 'center' },
   divider: { height: DIVIDER, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 54 },
   dividerLine: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: UI.line.soft },
+  dividerMedal: { width: 24, height: 24, marginVertical: -4, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(224,181,110,0.7)', backgroundColor: 'rgba(20,14,8,0.85)', shadowColor: C.goldHi, shadowOpacity: 0.35, shadowRadius: 6, shadowOffset: { width: 0, height: 0 } },
   // Sombra suave bajo cada carta: se separan del fondo sin marcos de más.
   // La sombra la pone la pieza (sombra de contacto en el suelo), no la caja.
   cardWrap: { marginHorizontal: 3, borderRadius: 8 },
