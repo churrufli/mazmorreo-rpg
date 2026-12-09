@@ -10,7 +10,7 @@ import { WEB_BAR } from '../platform';
 import { foeList } from '../ui/anuncio';
 import { useStore } from '../store';
 import { Action, FlankSide, HEALS, MASTERY_NAME, Unit, actionsFor, flankSideOf, autoTurn, behaviorOf, current, hasUseful, masteryOf, moveInfo, preview, targetsFor } from '../engine/combat';
-import { Card, CardInfo, CardModal, resetFx, slotsOf } from '../ui/Card';
+import { Card, CardInfo, CardModal, FIELD_RATIO, resetFx, slotsOf } from '../ui/Card';
 import { Pieza } from '../ui/pieza';
 import { statesOf } from '../ui/estados';
 import { ADVS, TOWNS, advOf } from '../engine/aventuras';
@@ -24,9 +24,9 @@ import { DadosMarcados } from '../ui/DadosMarcados';
 import { CLASSES, DmgType, ITEMS } from '../data/srd';
 import { setEndOpen } from '../sonido';
 import { Settings } from '../ui/Settings';
-import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
-import { Icon, Panel, Piel } from '../ui/kit';
-import { mdiAutoFix, mdiShieldHalfFull, mdiShoePrint, mdiTimerSandComplete, mdiBowArrow, mdiBullseyeArrow, mdiCardsOutline, mdiCogOutline, mdiFire, mdiGestureTap, mdiInformationOutline, mdiShieldSword, mdiSword, mdiCircle, mdiRhombus, mdiSwapVertical, mdiLightningBolt, mdiRun, mdiScriptTextOutline, mdiSwordCross, mdiCreation, mdiSack, mdiChevronDown, mdiChevronUp, mdiDotsVertical, mdiArrowLeftBold, mdiArrowRightBold, mdiStairsUp, mdiTrophyOutline, mdiHeartPlus, mdiBottleTonicPlus, mdiScriptOutline, mdiMagicStaff, mdiBomb, mdiSpiderWeb, mdiShimmer, mdiFullscreen, mdiKeyboardOutline, mdiArrowLeft, mdiStarFourPoints, mdiSkullOutline } from '@mdi/js';
+import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { Icon, NineSlice, Panel, Piel } from '../ui/kit';
+import { mdiAutoFix, mdiShieldOutline, mdiShoePrint, mdiBookOpenPageVariantOutline, mdiFlaskRoundBottomOutline, mdiBowArrow, mdiBullseyeArrow, mdiCardsOutline, mdiCogOutline, mdiFire, mdiGestureTap, mdiInformationOutline, mdiShieldSword, mdiSword, mdiCircle, mdiRhombus, mdiSwapVertical, mdiLightningBolt, mdiRun, mdiScriptTextOutline, mdiSwordCross, mdiCreation, mdiChevronDown, mdiChevronUp, mdiChevronRight, mdiDotsVertical, mdiArrowLeftBold, mdiArrowRightBold, mdiStairsUp, mdiTrophyOutline, mdiHeartPlus, mdiBottleTonicPlus, mdiScriptOutline, mdiMagicStaff, mdiBomb, mdiSpiderWeb, mdiShimmer, mdiFullscreen, mdiKeyboardOutline, mdiArrowLeft, mdiStarFourPoints, mdiSkullOutline } from '@mdi/js';
 import { CombatGroup, groupOf, menuActionsFor, quickAttack } from '../ui/combatMenu';
 import { slotsLeft } from '../engine/rules';
 import { XP_LEVELS } from '../data/srd';
@@ -41,6 +41,8 @@ const COST_ICON: Record<Action['cost'], string> = { action: mdiCircle, bonus: md
 export const BUDGET = [['action', 'Acción'], ['bonus', 'Acción adicional'], ['move', 'Movimiento']] as const;
 /** Nombre corto de cada recurso en la franja del turno. */
 const CHIP: Record<string, string> = { action: 'Acción', bonus: 'Adicional', move: 'Mover' };
+/** Gema de cada recurso del turno en la barra de abajo (maqueta v4). */
+const GEM = { action: 'esfera_dorada', bonus: 'esfera_naranja', move: 'esfera_azul' } as const;
 const CATEGORY_HELP: Record<string, string> = {
   attack: 'Armas y ataques. Cada opción indica su coste y su tirada. Tocar directamente un enemigo le ataca con un arma que le alcance; mantén pulsada su carta para ver su ficha sin atacar.',
   skills: 'Rasgos y conjuros disponibles. Con un único objetivo se usan al tocarlos; con varios, eliges la carta. Mantén pulsado un botón para leer qué hace sin usarlo.',
@@ -82,6 +84,62 @@ const GEAR_H = 40;
 const EMPTY_ROW = 20;
 /** Alto del rótulo horizontal de cada zona (sin textos en vertical desde el rediseño del 2026-11-30). */
 const LABEL_H = 13;
+const PLACA_H = 19;
+// Placa de zona pintada (2026-12-09): las puntas a su medida y el centro estirado, para que quepa cualquier rótulo.
+// En el original (900 px de ancho) cada punta ocupa 100 px y el tramo recto el resto.
+const PUNTA = PLACA_H * 100 / 160;
+function PlacaFondo({ src }: { src: number }) {
+  const whole = { position: 'absolute' as const, top: 0, height: PLACA_H, width: PLACA_H * 900 / 160 };
+  return (
+    <>
+      <View style={{ position: 'absolute', left: PUNTA, right: PUNTA, top: 0, bottom: 0, overflow: 'hidden' }}>
+        <Image source={src} resizeMode="stretch" style={{ position: 'absolute', top: 0, bottom: 0, left: '-14.29%', width: '128.57%' }} />
+      </View>
+      <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: PUNTA, overflow: 'hidden' }}><Image source={src} resizeMode="stretch" style={[whole, { left: 0 }]} /></View>
+      <View style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: PUNTA, overflow: 'hidden' }}><Image source={src} resizeMode="stretch" style={[whole, { right: 0 }]} /></View>
+    </>
+  );
+}
+/** Carta de la mano (maqueta v4): fondo del color de su familia, marco dorado, icono grande y gema hexagonal con su coste. */
+function AccionCarta({ w, tint, icon, cost, label, sel, off, disabled, badge, onPress, onLongPress }: {
+  w: number; tint?: string; icon: string; cost: Action['cost']; label: string; sel?: boolean; off?: boolean; disabled?: boolean;
+  badge?: { text: string; color: string }; onPress: () => void; onLongPress?: () => void;
+}) {
+  const h = Math.round(w * 1.42), id = `ac${label.replace(/[^a-z]/gi, '')}`, c = tint ?? '#7a6a50';
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label.toLocaleUpperCase('es-ES')} accessibilityState={{ disabled: !!disabled, selected: !!sel }} disabled={disabled} onPress={onPress} onLongPress={onLongPress} delayLongPress={350}
+      style={({ pressed }) => [{ width: w, height: h, opacity: off ? 0.45 : 1, transform: [{ translateY: sel ? -6 : pressed ? -2 : 0 }] }, sel && st.handSel]}>
+      <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
+        <Defs><RadialGradient id={id} cx="50%" cy="38%" rx="85%" ry="70%"><Stop offset="0" stopColor={c} stopOpacity={0.6} /><Stop offset="0.55" stopColor={c} stopOpacity={0.2} /><Stop offset="1" stopColor="#0d0a08" stopOpacity={1} /></RadialGradient></Defs>
+        <Rect x={w * 0.06} y={h * 0.04} width={w * 0.88} height={h * 0.92} rx={4} fill={`url(#${id})`} />
+      </Svg>
+      <Image source={IMG.marco_carta_v3} style={StyleSheet.absoluteFill} resizeMode="stretch" />
+      <View style={{ position: 'absolute', left: 0, right: 0, top: h * 0.2, alignItems: 'center' }}><Icon path={icon} size={w * 0.5} color="#f0dfbd" rich /></View>
+      <Text numberOfLines={2} style={[st.handName, { fontSize: Math.max(10, w * 0.15), lineHeight: Math.max(10, w * 0.15) * 1.05 }]}>{sentence(label)}</Text>
+      {badge ? <Text style={[st.handBadge, { color: badge.color }]}>{badge.text}</Text> : null}
+      <Svg width={22} height={24} style={{ position: 'absolute', left: -5, top: -5 }}>
+        <Defs><RadialGradient id={`${id}g`} cx="40%" cy="30%" rx="70%" ry="70%"><Stop offset="0" stopColor="#6fb0ff" /><Stop offset="0.6" stopColor="#1d4f9c" /><Stop offset="1" stopColor="#0d2a58" /></RadialGradient></Defs>
+        <Path d="M11 1 L21 6.5 V17.5 L11 23 L1 17.5 V6.5 Z" fill={`url(#${id}g)`} stroke="#c9a25a" strokeWidth={1.4} />
+      </Svg>
+      <View pointerEvents="none" style={{ position: 'absolute', left: -5, top: -5, width: 22, height: 24, alignItems: 'center', justifyContent: 'center' }}><Icon path={COST_ICON[cost]} size={10} color="#fff" /></View>
+    </Pressable>
+  );
+}
+/** Ancho de las losas vacías respecto a la carta. */
+const LOSA_W = 0.62;
+/** Losa vacía del campo: un trapecio en perspectiva con el filo de luz roja (enemigos) o azul (grupo), casi transparente. */
+function Losa({ enemy, w }: { enemy: boolean; w: number }) {
+  const h = w * 1.3, t = w * 0.16, c = enemy ? '#ff5a46' : '#4aa2ff';
+  const pts = `${t},2 ${w - t},2 ${w - 2},${h - 2} 2,${h - 2}`;
+  return (
+    <Svg pointerEvents="none" width={w} height={h} style={{ marginHorizontal: 5, alignSelf: 'center' }}>
+      <Defs><LinearGradient id={enemy ? 'losaE' : 'losaP'} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={c} stopOpacity={0.03} /><Stop offset="1" stopColor={c} stopOpacity={0.14} /></LinearGradient></Defs>
+      <Path d={`M${pts.split(' ').join(' L')} Z`} fill={`url(#${enemy ? 'losaE' : 'losaP'})`} />
+      <Path d={`M${pts.split(' ').join(' L')} Z`} fill="none" stroke={c} strokeOpacity={0.3} strokeWidth={3.5} />
+      <Path d={`M${pts.split(' ').join(' L')} Z`} fill="none" stroke={c} strokeOpacity={0.75} strokeWidth={1} />
+    </Svg>
+  );
+}
 /** Alto de la línea de combate entre los dos bandos. */
 const DIVIDER = 16;
 /** Alto que añade cada banda de zona además de sus cartas: su rótulo centrado encima, márgenes y borde. */
@@ -421,11 +479,16 @@ export function Combat() {
   const enemyRows = (['front', 'back'] as const).filter(r => rowOf('enemy', r).length).length + (ledgeUs.length ? 1 : 0);
   const sideCols = SIDES.filter(sd => flankOf(sd).length).length;
   const flankRows = Math.max(...SIDES.map(sd => flankOf(sd).length));
-  const byWidth = (boardWidth - 12 - sideCols * 8) / (Math.max(1.7, ...counts) + sideCols) - 6;
+  // Losas vacías a los lados de cada primera fila (maqueta v4): solo con los dos flancos libres, para que las cartas queden centradas.
+  const losas = !sideCols;
+  // Con un flanco ocupado, el otro lado guarda el mismo hueco: las cartas quedan centradas.
+  const byWidth = (boardWidth - 12 - (sideCols ? 2 : 0) * 8) / (Math.max(1.7, ...counts) + (sideCols ? 2 : 0) + (losas ? LOSA_W * 2 + 0.2 : 0)) - 6;
   const rowsEq = Math.max(2, counts.length + Math.max(0, flankRows - Math.max(1, enemyRows)));
-  const sizeFor = (free: number) => Math.max(30, Math.min(esc.on ? 190 : 170, byWidth, free / rowsEq / 1.5));
+  const sizeFor = (free: number) => Math.max(30, Math.min(esc.on ? 190 : 170, byWidth, free / rowsEq / FIELD_RATIO));
   // Rótulo de cada formación: pequeño y centrado encima de sus cartas (segunda fase, 2026-11-30); ya va en BAND_PAD.
   const cardW = sizeFor(base);
+  // Cartas de la mano: caben cinco a lo ancho; si hay más, la mano se desliza de lado.
+  const handW = Math.min(84, Math.floor((controlsWidth - 24) / 5) - 4);
 
   const close = () => { setTip(undefined); setTargetFeedback(undefined); setSel(undefined); setMoveMode(false); };
   const go = (a: Action, t?: string) => {
@@ -551,7 +614,7 @@ export function Combat() {
 
   const info = (u: Unit): CardInfo => {
     const c = u.side === 'party' ? g.party.find(x => x.id === u.charId) : undefined;
-    return { name: u.name, img: u.img, hp: u.hp, maxHp: u.maxHp, ac: u.ac + (u.shield ? 5 : 0), temp: u.temp, dead: !!u.dead, states: statesOf(cb, u), slots: c ? slotsOf(c) : undefined, cls: c?.cls };
+    return { name: u.name, img: u.img, hp: u.hp, maxHp: u.maxHp, ac: u.ac + (u.shield ? 5 : 0), temp: u.temp, dead: !!u.dead, states: statesOf(cb, u), slots: c ? slotsOf(c) : undefined, cls: c?.cls, frame: u.side === 'enemy' ? 'enemy' : 'party' };
   };
 
   // Lo que prepara cada enemigo: icono de la acción y retratos de sus objetivos.
@@ -564,21 +627,20 @@ export function Combat() {
   };
 
   // Lo que queda del turno, junto al nombre de quien juega. Se toca para leer qué significa cada símbolo.
-  // Con poco ancho, solo los símbolos (el nombre del personaje tiene prioridad).
-  const chipText = ((landscape ? controlsWidth : boardWidth) - 60 - 210) >= me.name.length * 14.5 * 0.66 || esc.on;
   const budget = !auto && !cb.result && me.side === 'party' ? (
     <Pressable testID="combat-budget" onPress={() => showBudget()} accessibilityRole="button" accessibilityLabel="Lo que te queda en este turno" hitSlop={6} style={[st.budget, lit('budget')]}>
+      <NineSlice src={IMG.panel_info} sw={900} sh={156} cx={60} cy={45} dx={14} dy={10} />
       {BUDGET.map(([k, label]) => {
         const used = { action: cb.acted, bonus: cb.bonus, move: cb.moved }[k];
         // Cada recurso con su símbolo y un nombre corto; gastado se apaga y se tacha (no solo cambia el color).
         return (
           <View key={k} testID={`budget-${k}`} style={[st.budgetItem, used && st.budgetUsed]} accessible accessibilityLabel={`${label}: ${used ? 'gastada' : 'disponible'}`}>
-            <Icon path={COST_ICON[k]} size={11} color={used ? UI.ink.low : C.goldHi} />
-            {chipText ? <Text style={[st.budgetTxt, used && st.budgetTxtUsed]}>{CHIP[k]}</Text> : null}
+            <Image source={IMG[GEM[k]]} style={{ width: 22, height: 22 }} />
+            <Text style={[st.budgetTxt, used && st.budgetTxtUsed]}>{CHIP[k]}</Text>
           </View>
         );
       })}
-      {slots !== undefined ? <View style={st.budgetItem} accessible accessibilityLabel={`Espacios de conjuro: ${slots}`}><Image source={IMG.esfera_violeta} style={{ width: 13, height: 13 }} /><Text style={st.budgetTxt}>{slots}</Text></View> : null}
+      {slots !== undefined ? <View style={st.budgetItem} accessible accessibilityLabel={`Espacios de conjuro: ${slots}`}><Image source={IMG.esfera_violeta} style={{ width: 22, height: 22 }} /><Text style={st.budgetTxt}>{`Conjuros ${slots}`}</Text></View> : null}
     </Pressable>
   ) : null;
   const showBudget = () => {
@@ -612,10 +674,13 @@ export function Combat() {
       <Animated.View testID={`combat-unit-${u.key}`} key={u.key} ref={(r: View | null) => { cardRefs.current[u.key] = r; }} collapsable={false}
         style={[st.cardWrap, { zIndex: lungeKey === u.key ? 5 : 0, opacity: hideOf(u.key), transform: lungeKey === u.key ? [...lunge.getTranslateTransform(), { rotate: rot }, { scale: punch }] : slideV.getTranslateTransform() }]}>
         {flash?.key === u.key ? <Blink key={flash.n} onActive={u.key === me.key && !cb.result} /> : null}
-        <Pieza lift={u.key === me.key && !cb.result && !u.dead ? 4 : 0} w={Math.max(w, 44)} h={Math.max(w * 1.5, 44)}>
+        <Pieza lift={u.key === me.key && !cb.result && !u.dead ? 4 : 0} w={Math.max(w, 44)} h={Math.max(w * FIELD_RATIO, 46)}>
+        {/* Volcado 3D leve: la ficha se inclina hacia atrás, con un halo del color de su bando. */}
+        <View style={[st.tilt, u.side === 'enemy' ? st.glowEnemy : st.glowParty]}>
         <Card
           info={info(u)}
-          minTouchSize={44}
+          // 46: el volcado 3D acorta un poco la altura visible; así el toque sigue siendo ≥ 44.
+          minTouchSize={46}
           selecting={!!pending}
           // Probabilidad real de la tirada (la misma cuenta que el motor), con ventaja ▲ o desventaja ▼.
           tag={p ? `${p.pct} %${p.adv > 0 ? ' ▲' : p.adv < 0 ? ' ▼' : ''}` : tag}
@@ -650,6 +715,7 @@ export function Combat() {
           }}
           onLongPress={() => setSheet(u)}
         />
+        </View>
         </Pieza>
       </Animated.View>
     );
@@ -658,11 +724,12 @@ export function Combat() {
   // Rótulo de cada formación: pequeño, centrado encima de sus cartas y entre dos líneas finas (segunda fase, 2026-11-30).
   // En una columna estrecha (flanco) va sin las líneas, para que quepa el nombre.
   // Campo rediseñado (2026-12-09): el nombre va en una placa, rojiza la de los enemigos y azulada la del grupo; neutra en flanco y cornisa.
-  const label = (text: string, enemy?: boolean, live?: boolean, narrow?: boolean, neutral?: boolean) => (
+  const label = (text: string, enemy?: boolean, live?: boolean, narrow?: boolean) => (
     <View pointerEvents="none" style={st.zoneLabelRow}>
       {narrow ? null : <View style={[st.zoneRule, enemy && st.zoneRuleEnemy, live && st.zoneRuleLive]} />}
-      <View style={[st.plaque, enemy ? st.plaqueEnemy : neutral ? null : st.plaqueParty, live && st.plaqueLive]}>
-        <Text numberOfLines={1} style={[st.zoneLabel, enemy && st.zoneLabelEnemy, live && st.zoneLabelLive]}>{text}</Text>
+      <View style={st.plaque}>
+        <PlacaFondo src={IMG[enemy ? 'placa_enemigo' : 'placa_neutra']} />
+        <Text numberOfLines={1} style={[st.zoneLabel, live && st.zoneLabelLive]}>{text}</Text>
       </View>
       {narrow ? null : <View style={[st.zoneRule, enemy && st.zoneRuleEnemy, live && st.zoneRuleLive]} />}
     </View>
@@ -685,7 +752,7 @@ export function Combat() {
     const live = !!moveTo(z) && !moveTo(z)!.a.off;
     return (
       <Pressable testID={`combat-flank-${sd}`} disabled={!moveMode} onPress={() => pressZone(z)} style={[st.band, st.side, { width: cardW + 14 }, zoneStyle(z), lit('enemies'), lit('flank')]}>
-        {label('Flanco', false, live, true, true)}
+        {label('Flanco', false, live, true)}
         {pc ? renderUnit(pc, cardW, tag) : null}
         {enemiesFirst(us.filter(u => u !== pc)).map(u => renderUnit(u, cardW, undefined, z))}
       </Pressable>
@@ -697,8 +764,8 @@ export function Combat() {
     const live = !!moveTo('ledge') && !moveTo('ledge')!.a.off;
     return (
       <Pressable testID="combat-ledge" disabled={!moveMode} onPress={() => pressZone('ledge')} style={[st.band, zoneStyle('ledge'), lit('enemies'), lit('ledge')]}>
-        {label('Cornisa', false, live, false, true)}
-        <View style={[st.row, { minHeight: cardW * 1.5 }]}>{ledgeNear.map(u => renderUnit(u, cardW, undefined, 'ledge'))}</View>
+        {label('Cornisa', false, live, false)}
+        <View style={[st.row, { minHeight: cardW * FIELD_RATIO }]}>{ledgeNear.map(u => renderUnit(u, cardW, undefined, 'ledge'))}</View>
       </Pressable>
     );
   };
@@ -713,6 +780,7 @@ export function Combat() {
     return (
       <Pressable key={z} testID={`combat-${z}-move`} disabled={!m} onPress={() => pressZone(z)} accessibilityRole="button" accessibilityLabel={m?.a.label ?? ZONE_NAME[z]}
         style={[st.ghost, pos, z === 'ledge' && { flexDirection: 'row', gap: 8 }, off && !taught ? st.ghostOff : null]}>
+        {z === 'ledge' ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, st.ghostBand]} /> : <View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}><Losa enemy={false} w={Math.max(74, cardW * 0.85)} /></View>}
         <Icon path={z === 'ledge' ? mdiStairsUp : z === 'flank-left' ? mdiArrowLeftBold : mdiArrowRightBold} size={20} color={off && !taught ? C.textDim : C.goldHi} />
         <Text style={[st.ghostTxt, off && !taught && { color: C.textDim }]}>{z === 'ledge' ? 'Cornisa' : 'Flanco'}</Text>
         {m?.a.detail ? <Text numberOfLines={2} style={st.ghostSub}>{m.a.detail}</Text> : null}
@@ -740,9 +808,14 @@ export function Combat() {
     }
     return (
       <Pressable testID={`combat-zone-${side}-${row}`} disabled={!moveMode || enemy} onPress={() => pressZone(z)}
-        style={[st.band, zoneStyle(z), lit(enemy ? 'enemies' : 'partyRows')]}>
-        {label(text, enemy, live)}
-        <View style={[st.row, { minHeight: cardW * 1.5 }]}>{us.map(u => renderUnit(u, cardW, undefined, z))}</View>
+        accessibilityLabel={text}
+        style={[st.band, st.bandBare, zoneStyle(z), lit(enemy ? 'enemies' : 'partyRows')]}>
+        {/* Sin rótulo (maqueta v4): cada bando se reconoce por su filo. En la primera fila, losas vacías a los lados. */}
+        <View style={[st.row, { minHeight: cardW * FIELD_RATIO }]}>
+          {losas && row === 'front' ? <Losa enemy={enemy} w={cardW * LOSA_W} /> : null}
+          {us.map(u => renderUnit(u, cardW, undefined, z))}
+          {losas && row === 'front' ? <Losa enemy={enemy} w={cardW * LOSA_W} /> : null}
+        </View>
       </Pressable>
     );
   };
@@ -750,7 +823,7 @@ export function Combat() {
   const renderRear = () => (
     <View testID="combat-rear" style={[st.band, lit('enemies')]}>
       {label('Espalda', true)}
-      <View style={[st.row, { minHeight: cardW * 1.5 }]}>{rearUs.map(u => renderUnit(u, cardW))}</View>
+      <View style={[st.row, { minHeight: cardW * FIELD_RATIO }]}>{rearUs.map(u => renderUnit(u, cardW))}</View>
     </View>
   );
 
@@ -771,7 +844,7 @@ export function Combat() {
     <>
       {/* Cabecera compacta: asalto, retratos por iniciativa (el activo en dorado) y menú. */}
       <View style={[st.turns, lit('turns')]}>
-        <View style={st.roundBox}><Text style={st.roundSmall}>Asalto</Text><Text style={st.roundNum}>{cb.round}</Text></View>
+        <View style={st.roundBox}><NineSlice src={IMG.placa_asalto} sw={240} sh={82} cx={22} cy={22} dx={7} dy={7} /><Text style={st.roundSmall}>Asalto</Text><Text style={st.roundNum}>{cb.round}</Text></View>
         {/* Dados marcados guardados (el autor 2026-12-03): d20 dibujados, altos en oro y bajos en rojo; al tocarlos, el apartado (2026-12-04). */}
         {g.marked?.length ? <View testID="combat-marked" style={{ justifyContent: 'center' }}><DadosMarcados marked={g.marked} size={22} /></View> : null}
         <ScrollView ref={turnsRef} horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ alignItems: 'center', gap: 7, paddingHorizontal: 7, paddingVertical: 4 }}>
@@ -782,7 +855,8 @@ export function Combat() {
           })}
         </ScrollView>
         <Pressable testID="combat-menu" onPress={() => setMenuOpen(o => !o)} accessibilityRole="button" accessibilityLabel="Menú del combate" hitSlop={8} style={[st.menuBtn, lit('flee')]}>
-          <Icon path={mdiDotsVertical} size={22} color={C.goldHi} />
+          <NineSlice src={IMG.boton_cuadrado} sw={128} sh={127} cx={30} cy={30} dx={8} dy={8} />
+          <View><Icon path={mdiDotsVertical} size={22} color={C.goldHi} /></View>
         </Pressable>
       </View>
       {/* Campo de batalla: enemigos arriba, línea de combate y vuestro grupo abajo, sin paneles de texto en medio. */}
@@ -791,12 +865,12 @@ export function Combat() {
           <View>
             {ledgeZone ? renderLedge() : null}
             <View style={{ flexDirection: 'row', alignItems: 'stretch' }}>
-              {renderFlank('left')}
+              {renderFlank('left') ?? (flankOf('right').length ? <View style={{ width: cardW + 14 }} /> : null)}
               <View style={{ flex: 1, minWidth: 0, justifyContent: 'center' }}>
                 {renderRow('enemy', 'back')}
                 {renderRow('enemy', 'front')}
               </View>
-              {renderFlank('right')}
+              {renderFlank('right') ?? (flankOf('left').length ? <View style={{ width: cardW + 14 }} /> : null)}
             </View>
             {/* Las zonas especiales vacías no se ven hasta pulsar Mover (segunda fase: sin pistas fijas). */}
             {SIDES.map(sd => renderGhost(`flank-${sd}`))}
@@ -804,7 +878,7 @@ export function Combat() {
           </View>
           <View style={st.divider} pointerEvents="none">
             <View style={st.dividerLine} />
-            <View style={st.dividerMedal}><Icon path={mdiSwordCross} size={14} color={C.goldHi} rich /></View>
+            <Image source={IMG.medallon_combate} style={st.dividerMedal} />
             <View style={st.dividerLine} />
           </View>
           <View>
@@ -820,6 +894,7 @@ export function Combat() {
   // Franja del turno, justo encima de los botones: quién juega, lo que le queda, el objetivo y lo último que ha pasado.
   const infoStrip = (
     <View testID="combat-info" style={st.info}>
+      <NineSlice src={IMG.panel_info} sw={900} sh={156} cx={60} cy={45} dx={14} dy={10} />
       {logOpen ? (
         <View style={[st.logPanel, landscape && st.logPanelDown]}>
           <ScrollView ref={logRef} style={{ maxHeight: 190 }} nestedScrollEnabled onContentSizeChange={() => logRef.current?.scrollToEnd({ animated: false })}>
@@ -839,7 +914,7 @@ export function Combat() {
         )}
         {prompt ? (
           <Pressable accessibilityRole="button" accessibilityLabel="CANCELAR ACCIÓN" onPress={close} hitSlop={8} style={st.cancel}><Text style={st.cancelTxt}>Cancelar</Text></Pressable>
-        ) : budget}
+        ) : <View style={{ flex: 1 }} />}
         <Pressable onPress={() => setHelp(true)} accessibilityRole="button" accessibilityLabel="Cómo funciona el combate" hitSlop={10} style={{ marginLeft: 6 }}>
           <Icon path={mdiInformationOutline} size={19} />
         </Pressable>
@@ -897,7 +972,7 @@ export function Combat() {
         ) : null}
       </View>
       {landscape || esc.on ? null : <View style={{ paddingHorizontal: 6 }}>{infoStrip}</View>}
-      <View testID="combat-controls" style={[st.actions, esc.on && { alignSelf: 'center', borderWidth: 1, borderTopLeftRadius: 8, borderTopRightRadius: 8 }, { height: landscape ? height : esc.on ? 160 : 166 + ins.bottom, width: controlsWidth, flexGrow: 0, flexShrink: 0, paddingTop: landscape ? top + 4 : 4, paddingBottom: ins.bottom + 4 }, (tip || rerollAsk) && !cb.result && { overflow: 'visible' }]}>
+      <View testID="combat-controls" style={[st.actions, esc.on && { alignSelf: 'center', borderWidth: 1, borderTopLeftRadius: 8, borderTopRightRadius: 8 }, { height: landscape ? height : esc.on ? 252 : 222 + ins.bottom, width: controlsWidth, flexGrow: 0, flexShrink: 0, paddingTop: landscape ? top + 4 : 4, paddingBottom: ins.bottom + 4 }, (tip || rerollAsk) && !cb.result && { overflow: 'visible' }]}>
         {/* El panel toma el cuero de la pestaña abierta: Atacar rojo, Habilidades azul, Objetos verde. */}
         <Piel tono={GROUP_TINT[activeGroup]} opacity={GROUP_TINT[activeGroup] ? 0.2 : 0.7} />
         {/* Móvil apaisado: la franja del turno va arriba de la columna de botones y el campo gana alto para las cartas. */}
@@ -911,24 +986,35 @@ export function Combat() {
               {CATEGORIES.map(([id, labelTxt]) => {
                 const has = groups.includes(id);
                 return (
-                  <Btn key={id} tint={GROUP_TINT[id]} small combatTone="parent" tight disabled={!ready} icon={{ attack: mdiSwordCross, skills: mdiCreation, items: mdiSack }[id]} onInfo={() => showCategory(id)} onLongPress={() => showCategory(id)} primary={activeGroup === id}
+                  <Btn key={id} tint={GROUP_TINT[id]} small combatTone="parent" tight disabled={!ready} icon={{ attack: mdiSwordCross, skills: mdiBookOpenPageVariantOutline, items: mdiFlaskRoundBottomOutline }[id]} onInfo={() => showCategory(id)} onLongPress={() => showCategory(id)} primary={activeGroup === id}
                     off={!has || menu.filter(a => groupOf(a) === id).every(a => !!a.off)}
                     label={labelTxt.toLocaleUpperCase('es-ES')}
                     onPress={() => { if (!has) { setSel(undefined); setTip({ title: labelTxt.toLocaleUpperCase('es-ES'), text: EMPTY_GROUP[id] }); return; } lastGroup.current[me.key] = id; setActionGroup(id); close(); }}
                     style={{ ...st.categoryOrnate, ...(tuto?.target === 'items' && id === 'items' ? st.tutoLit : null) }} />
                 );
               })}
+              {/* Esquivar: bloque de piedra con el escudo encima del nombre (maqueta v4). */}
+              {dodgeAct ? (
+                <Pressable accessibilityRole="button" accessibilityLabel="ESQUIVAR" accessibilityState={{ disabled: !ready, selected: tip?.a?.id === dodgeAct.id }} disabled={!ready}
+                  onPress={() => choose(dodgeAct)} onLongPress={() => choose(dodgeAct, true)} delayLongPress={350} style={[st.dodge, !!dodgeAct.off && { opacity: 0.5 }]}>
+                  <NineSlice src={IMG.boton_neutro} sw={600} sh={437} cx={100} cy={100} dx={12} dy={12} />
+                  <View><Icon path={mdiShieldOutline} size={15} color="#f0dfbd" rich /></View>
+                  <Text style={st.dodgeTxt}>Esquivar</Text>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Información sobre ESQUIVAR" onPress={e => { e.stopPropagation(); choose(dodgeAct, true); }} style={st.dodgeInfo} />
+                </Pressable>
+              ) : null}
             </View>
+            {/* Mano de acciones (maqueta v4): una carta por acción, con su icono y la gema de su coste; Mover, la última. */}
             <Animated.View style={{ flex: 1, opacity: groupFade, transform: [{ translateY: groupFade.interpolate({ inputRange: [0, 1], outputRange: [4, 0] }) }] }}>
-            <ScrollView testID="combat-action-scroll" style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={[st.actionGrid, esc.on && { justifyContent: 'flex-start', columnGap: 4 }]} nestedScrollEnabled>
-              {grouped.map(a => { const t = advTag(a); return <Btn key={a.id} tint={GROUP_TINT[activeGroup]} small combatTone="child" icon={typeIcon(a)} corner={COST_ICON[a.cost]} badge={t.adv < 0 ? { text: 'Desventaja', color: '#e0705f' } : t.adv > 0 ? { text: 'Ventaja', color: '#7fcf8f' } : undefined} disabled={!ready} onInfo={() => choose(a, true)} onLongPress={() => choose(a, true)} primary={sel?.id === a.id || tip?.a?.id === a.id} label={a.label.toLocaleUpperCase('es-ES')} off={!!a.off} onPress={() => choose(a)} style={esc.on ? { ...st.gridBtn, width: Math.floor((controlsWidth - 28) / 3) } : st.gridBtn} />; })}
+            <ScrollView testID="combat-action-scroll" horizontal style={{ flex: 1 }} showsHorizontalScrollIndicator={false} contentContainerStyle={st.hand} nestedScrollEnabled>
+              {grouped.map(a => { const t = advTag(a); return <AccionCarta key={a.id} w={handW} tint={GROUP_TINT[activeGroup]} icon={typeIcon(a)} cost={a.cost} badge={t.adv < 0 ? { text: 'Desventaja', color: '#e0705f' } : t.adv > 0 ? { text: 'Ventaja', color: '#7fcf8f' } : undefined} disabled={!ready} onLongPress={() => choose(a, true)} sel={sel?.id === a.id || tip?.a?.id === a.id} label={a.label} off={!!a.off} onPress={() => choose(a)} />; })}
+              <AccionCarta w={handW} tint="#3a8a7c" icon={mdiShoePrint} cost="move" disabled={!ready} label="Mover" off={!!moveOff} sel={moveMode} onLongPress={() => explainMove()}
+                onPress={() => { if (moveOff) return explainMove(); if (moveMode) return close(); close(); setMoveMode(true); }} />
             </ScrollView>
             </Animated.View>
             <View style={[st.fixedRow, lit('fixed')]}>
-              {dodgeAct ? <Btn small combatTone="child" tint="neutro" icon={mdiShieldHalfFull} disabled={!ready} onInfo={() => choose(dodgeAct, true)} onLongPress={() => choose(dodgeAct, true)} primary={tip?.a?.id === dodgeAct.id} label="ESQUIVAR" tight off={!!dodgeAct.off} onPress={() => choose(dodgeAct)} style={st.fixedBtn} /> : null}
-              <Btn small combatTone="child" tint="cobre" icon={mdiShoePrint} disabled={!ready} label="MOVER" tight off={!!moveOff} primary={moveMode} onInfo={() => explainMove()} onLongPress={() => explainMove()}
-                onPress={() => { if (moveOff) return explainMove(); if (moveMode) return close(); close(); setMoveMode(true); }} style={st.fixedBtn} />
-              <Btn small combatTone="child" tint="oro" icon={mdiTimerSandComplete} label="TERMINAR TURNO" tight disabled={!ready} onPress={() => finishTurn()} style={{ ...st.fixedBtn, flex: esc.on ? 1 : 1.45, ...(tuto?.target === 'end' ? st.tutoLit : null) }} />
+              {budget ?? <View style={{ flex: 1 }} />}
+              <Btn small combatTone="child" tint="oro" icon={mdiChevronRight} label="TERMINAR TURNO" tight disabled={!ready} onPress={() => finishTurn()} style={{ ...st.fixedBtn, flex: 0, flexBasis: 'auto', width: Math.min(170, controlsWidth * 0.42), minHeight: 46, ...(tuto?.target === 'end' ? st.tutoLit : null) }} />
             </View>
           </>
         ) : null}
@@ -1360,11 +1446,11 @@ const st = StyleSheet.create({
   toast: { flexDirection: 'row', alignItems: 'center', gap: 7, maxWidth: 360, paddingVertical: 6, paddingHorizontal: 12, borderRadius: UI.radius.pill, borderWidth: 1, backgroundColor: 'rgba(12,9,6,0.92)', shadowColor: '#000', shadowOpacity: 0.6, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 8 },
   toastTxt: { flexShrink: 1, fontFamily: F.rulesBold, color: UI.ink.hi, fontSize: 12.5, lineHeight: 16 },
   turns: { height: GEAR_H, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: UI.line.hair, borderRadius: UI.radius.lg, backgroundColor: UI.surface.glass, paddingHorizontal: 4 },
-  roundBox: { alignItems: 'center', justifyContent: 'center', marginRight: 2, minWidth: 40, paddingHorizontal: 4, paddingVertical: 1, borderWidth: 1, borderColor: 'rgba(224,181,110,0.55)', borderRadius: 6, backgroundColor: 'rgba(0,0,0,0.38)' },
+  roundBox: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, marginRight: 2, height: 30, paddingHorizontal: 9 },
   roundSmall: { fontFamily: F.rules, color: UI.ink.mid, fontSize: 9, lineHeight: 11 },
   roundNum: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 16, lineHeight: 18 },
   turnNow: { shadowColor: UI.sem.active, shadowOpacity: 0.85, shadowRadius: 7, shadowOffset: { width: 0, height: 0 }, elevation: 6 },
-  menuBtn: { width: 34, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: UI.radius.md, borderWidth: 1, borderColor: UI.line.soft, marginLeft: 4 },
+  menuBtn: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', marginLeft: 4 },
   menuPanel: { position: 'absolute', right: 6, width: 256, overflow: 'hidden', borderWidth: 1, borderColor: UI.line.soft, borderRadius: UI.radius.lg, backgroundColor: UI.surface.raised, paddingVertical: 4, zIndex: 30, elevation: 12, shadowColor: '#000', shadowOpacity: 0.6, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } },
   menuItem: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingHorizontal: 12 },
   menuTxt: { fontFamily: F.rulesBold, color: UI.ink.hi, fontSize: 14 },
@@ -1376,27 +1462,34 @@ const st = StyleSheet.create({
   zoneRuleEnemy: { backgroundColor: 'rgba(224,134,111,0.4)' },
   zoneRuleLive: { backgroundColor: C.goldHi, width: 30 },
   zoneLabel: { fontFamily: F.textBold, color: 'rgba(240,228,206,0.86)', fontSize: 11.5, lineHeight: LABEL_H, letterSpacing: 0.3 },
-  plaque: { paddingHorizontal: 9, paddingVertical: 1, borderRadius: 3, borderWidth: 1, borderColor: 'rgba(224,181,110,0.45)', backgroundColor: 'rgba(14,11,8,0.72)' },
-  plaqueEnemy: { borderColor: 'rgba(214,110,90,0.55)', backgroundColor: 'rgba(78,18,14,0.74)' },
-  plaqueParty: { borderColor: 'rgba(120,170,220,0.5)', backgroundColor: 'rgba(16,32,56,0.74)' },
-  plaqueLive: { borderColor: C.goldHi },
-  zoneLabelEnemy: { color: 'rgba(232,149,122,0.82)' },
+  plaque: { height: PLACA_H, justifyContent: 'center', paddingHorizontal: Math.round(PLACA_H * 0.62) + 2 },
   zoneLabelLive: { color: C.goldHi },
   zoneLive: { borderColor: 'rgba(130,185,240,0.8)', backgroundColor: 'rgba(40,80,130,0.22)', shadowColor: '#6fa8dc', shadowOpacity: 0.45, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } },
   zoneOff: { opacity: 0.45 },
   // Zona libre al pulsar Mover: una losa azulada sobre el suelo, como las casillas del grupo.
-  ghost: { position: 'absolute', top: 0, bottom: 0, zIndex: 8, alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 4, borderRadius: UI.radius.lg, borderWidth: 1.5, borderColor: 'rgba(130,185,240,0.85)', backgroundColor: 'rgba(14,30,52,0.82)', shadowColor: '#6fa8dc', shadowOpacity: 0.5, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } },
-  ghostOff: { borderColor: C.border, opacity: 0.7 },
+  ghost: { position: 'absolute', top: 0, bottom: 0, zIndex: 8, alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 10 },
+  ghostOff: { opacity: 0.55 },
+  ghostBand: { borderRadius: UI.radius.lg, borderWidth: 1, borderColor: 'rgba(74,162,255,0.75)', backgroundColor: 'rgba(40,90,150,0.18)' },
   ghostTxt: { fontFamily: F.textBold, color: C.goldHi, fontSize: 14 },
   ghostSub: { fontFamily: F.rules, color: C.text, fontSize: 10, textAlign: 'center' },
   divider: { height: DIVIDER, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 54 },
-  dividerLine: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: UI.line.soft },
-  dividerMedal: { width: 24, height: 24, marginVertical: -4, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(224,181,110,0.7)', backgroundColor: 'rgba(20,14,8,0.85)', shadowColor: C.goldHi, shadowOpacity: 0.35, shadowRadius: 6, shadowOffset: { width: 0, height: 0 } },
+  dividerLine: { flex: 1, height: 2, borderRadius: 1, backgroundColor: '#5aa6e0', shadowColor: '#3c96f0', shadowOpacity: 0.8, shadowRadius: 5, shadowOffset: { width: 0, height: 0 } },
+  dividerMedal: { width: 34, height: 34, marginVertical: -10 },
   // Sombra suave bajo cada carta: se separan del fondo sin marcos de más.
   // La sombra la pone la pieza (sombra de contacto en el suelo), no la caja.
   cardWrap: { marginHorizontal: 3, borderRadius: 8 },
+  tilt: { borderRadius: 8, transform: [{ perspective: 420 }, { rotateX: '9deg' }], shadowOpacity: 0.55, shadowRadius: 7, shadowOffset: { width: 0, height: 0 } },
+  glowEnemy: { shadowColor: '#ff4632' },
+  glowParty: { shadowColor: '#4696ff' },
+  bandBare: { paddingTop: 6 },
+  dodge: { width: 70, height: 44, alignItems: 'center', justifyContent: 'center' },
+  dodgeTxt: { fontFamily: F.textBold, color: '#efe2c8', fontSize: 12.5, lineHeight: 14, textShadowColor: '#000', textShadowRadius: 3 },
+  dodgeInfo: { position: 'absolute', right: 0, top: 0, width: 18, height: 18 },
+  handSel: { shadowColor: '#ffb84a', shadowOpacity: 0.85, shadowRadius: 8, shadowOffset: { width: 0, height: 0 } },
+  handName: { position: 'absolute', left: 6, right: 6, bottom: 9, textAlign: 'center', fontFamily: F.textBold, color: '#efe2c8', textShadowColor: '#000', textShadowRadius: 3 },
+  handBadge: { position: 'absolute', left: 0, right: 0, bottom: '30%', textAlign: 'center', textShadowColor: '#000', textShadowRadius: 3, fontFamily: F.rulesBold, fontSize: 8.5 },
   // Franja del turno: quién juega y lo que le queda, el objetivo y lo último que ha pasado.
-  info: { backgroundColor: UI.surface.glass, borderRadius: UI.radius.lg, borderWidth: 1, borderColor: UI.line.hair, paddingHorizontal: 8, paddingVertical: 3, marginVertical: 3 },
+  info: { paddingHorizontal: 12, paddingVertical: 7, marginVertical: 3 },
   infoRow: { flexDirection: 'row', alignItems: 'center', minHeight: 26 },
   who: { flex: 1, fontFamily: F.titleBold, color: C.goldHi, fontSize: 14.5 },
   budgetUsed: { opacity: 0.38 },
@@ -1434,7 +1527,8 @@ const st = StyleSheet.create({
   initTag: { fontFamily: F.text, color: C.textDim, fontSize: 13 },
   btn: { width: '31.5%' },
   // Botones fijos en una sola fila (el autor 2026-11-20).
-  fixedRow: { flexDirection: 'row', justifyContent: 'center', paddingHorizontal: 2, marginTop: 3, gap: 4 },
+  fixedRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 2, marginTop: 3, gap: 6 },
+  hand: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: 4, paddingHorizontal: 4, paddingTop: 8 },
   fixedBtn: { flex: 1, flexBasis: 0, minWidth: 0, marginHorizontal: 0, marginVertical: 0 },
   devText: { fontFamily: F.titleBold, fontSize: 11, color: C.textDim },
   row: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center' },
@@ -1444,9 +1538,9 @@ const st = StyleSheet.create({
   // Tutorial: lo que se explica brilla en dorado y el bocadillo flota sobre el campo.
   tutoLit: { borderWidth: 2, borderColor: C.goldHi, borderRadius: 8, shadowColor: C.goldHi, shadowOpacity: 0.9, shadowRadius: 10, shadowOffset: { width: 0, height: 0 }, elevation: 8 },
   tuto: { position: 'absolute', left: 10, right: 10, zIndex: 20, backgroundColor: '#1b140d', overflow: 'hidden', borderWidth: 2, borderColor: C.goldHi, borderRadius: 10, padding: 10 },
-  budget: { flexDirection: 'row', alignItems: 'center', columnGap: 4, marginHorizontal: 4, minHeight: 28 },
-  budgetItem: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 5, height: 20, borderRadius: UI.radius.pill, borderWidth: 1, borderColor: UI.line.soft, backgroundColor: 'rgba(224,181,110,0.08)' },
-  budgetTxt: { fontFamily: F.rulesBold, color: UI.ink.hi, fontSize: 11, lineHeight: 14 },
+  budget: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingHorizontal: 12, height: 50 },
+  budgetItem: { alignItems: 'center', gap: 1 },
+  budgetTxt: { fontFamily: F.rules, color: UI.ink.mid, fontSize: 10, lineHeight: 12 },
   budgetTxtUsed: { color: UI.ink.low, textDecorationLine: 'line-through' },
   actionGrid: { flexGrow: 1, alignContent: 'center', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 5, paddingHorizontal: 2, paddingVertical: 3 },
   gridBtn: { width: '49.4%', flexGrow: 0, flexShrink: 0, minWidth: 0, marginHorizontal: 0, marginVertical: 0 },

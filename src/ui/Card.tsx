@@ -20,6 +20,9 @@ import { Destello, VfxSheet, sheetFor } from './Destello';
 import { slotsAt } from '../engine/rules';
 import { getCardView, setCardView } from '../storage';
 
+/** Alto de la carta del campo respecto a su ancho (ficha con la cara en primer plano). */
+export const FIELD_RATIO = 1.25;
+
 export interface CardInfo {
   name: string;
   img: ImgKey;
@@ -35,6 +38,8 @@ export interface CardInfo {
   states?: StateTag[];
   /** Clase del personaje: su medallón sale en la carta para reconocerlo de un vistazo. */
   cls?: Char['cls'];
+  /** En el campo: marco pintado rojo (enemigo) o azul (grupo), con franja para el nombre y otra para las cifras. */
+  frame?: 'enemy' | 'party';
 }
 
 // Grietas de la carta rota (coordenadas en una carta de 100x150).
@@ -77,7 +82,9 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
   onBroken?: () => void;
 }) {
   const w = width;
-  const h = w * 1.5;
+  // En el campo (con filo de bando) la carta es más baja, como una ficha: cara en primer plano (maqueta v4, 2026-12-09).
+  const framed = !full && !!info.frame;
+  const h = w * (framed ? FIELD_RATIO : 1.5);
   // En la carta ampliada (full) los textos e iconos pueden llegar al doble de tamaño.
   const grow = full ? 2 : 1;
   const fs = Math.max(9, Math.min(17 * grow, w * 0.11));
@@ -92,22 +99,28 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
   const down = hp <= 0;
   // Hueco de la ilustración. Ampliada, medido sobre el marco v3 (512x768): entra un poco bajo el borde.
   // En el campo la carta no lleva marco, solo un filo gris fino, y la ilustración llega al borde (2026-12-09).
-  const ax = full ? w * 0.03 : 0, ay = full ? h * 0.013 : 0, aw = full ? w * 0.94 : w, ah = full ? h * 0.974 : h;
   const medal = Math.max(12, Math.min(36 * grow, w * 0.26));
-  // Franja de PG y CA dentro de la ilustración, abajo, sobre un degradado (como el nombre arriba): así los números
-  // nunca tocan el borde de la carta. La placa del marco queda como adorno.
-  const plateH = fs * 1.7, plateTop = h * 0.975 - plateH;
+  const FRAMED_PLATE = h * 0.19;
   const orb = Math.max(12, Math.min(30 * grow, w * 0.2));
   const person = !!FACE[info.img] && !['corazon_hueco', 'dragon_blanco_joven'].includes(info.img);
   // Tamaño del nombre calculado (adjustsFontSizeToFit hacía temblar los nombres de cartas vecinas). Si en una línea
   // quedaría demasiado pequeño («Rata de las profundidades 2»), va en dos líneas con letra mayor (segunda fase, 2026-11-30).
-  const nameCap = Math.min(full ? fs * 0.62 : fs * 1.05, h * 0.08);
-  const oneFs = Math.min(nameCap, (w * 0.88) / (info.name.length * 0.46));
+  // Con filo de bando el nombre va en su franja de arriba, junto al medallón de la clase.
+  const stripMedal = framed && info.cls ? Math.max(10, h * 0.11) : 0;
+  const nameRoom = framed ? w * 0.9 - stripMedal * 2 - 4 : w * 0.88;
+  const nameCap = Math.min(full ? fs * 0.62 : fs * 1.05, framed ? h * 0.1 : h * 0.08);
+  const oneFs = Math.min(nameCap, nameRoom / (info.name.length * 0.46));
   const halves = splitName(info.name);
-  const twoFs = halves ? Math.min(nameCap * 0.92, (w * 0.88) / (Math.max(halves[0].length, halves[1].length) * 0.46)) : 0;
+  const twoFs = halves ? Math.min(nameCap * 0.92, nameRoom / (Math.max(halves[0].length, halves[1].length) * 0.46)) : 0;
   const twoLines = !full && !!halves && oneFs < nameCap * 0.8 && twoFs > oneFs * 1.15;
   const nameFs = twoLines ? twoFs : oneFs;
   const nameLines = twoLines ? 2 : 1;
+  const stripH = framed ? Math.max(h * 0.15, nameLines === 2 ? nameFs * 2.3 + 2 : nameFs * 1.5) : 0;
+  const ax = full ? w * 0.03 : 0, ay = full ? h * 0.013 : framed ? stripH : 0;
+  const aw = full ? w * 0.94 : w, ah = full ? h * 0.974 : framed ? h - stripH - FRAMED_PLATE : h;
+  // Franja de PG y CA dentro de la ilustración, abajo, sobre un degradado (como el nombre arriba): así los números
+  // nunca tocan el borde de la carta. Con filo de bando, en su propia franja oscura.
+  const plateH = framed ? FRAMED_PLATE : fs * 1.7, plateTop = framed ? h - FRAMED_PLATE : h * 0.975 - plateH;
   // Cifras (PG y CA): letra sans de interfaz, algo menor que la de título para que quepa «28/28».
   const numFs = Math.max(8.5, fs * 0.88);
   const anim = useRef(new Animated.Value(1)).current;
@@ -264,44 +277,50 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
         {active ? <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { borderRadius: 8, borderWidth: 1.5, borderColor: UI.sem.active, opacity: turnGlow.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }), zIndex: 3 }]} /> : null}
         <View style={{ position: 'absolute', left: ax, top: ay }}>
           {person
-            ? <Crop img={info.img} w={aw} h={ah} zoom={full ? (aw * 1.5) / ah : 1.85} fy={full ? 0.1 : 0.26} topShare={0.25} />
+            ? <Crop img={info.img} w={aw} h={ah} zoom={full ? (aw * 1.5) / ah : framed ? 2.1 : 1.85} fy={full ? 0.1 : framed ? 0.2 : 0.26} topShare={0.25} />
             : <Crop img={info.img} w={aw} h={ah} zoom={(aw * 1.5) / ah} fy={0.15} topShare={0.25} />}
         </View>
         {full ? <Image source={IMG.marco_carta_v3} style={{ position: 'absolute', left: 0, top: 0, width: w, height: h }} resizeMode="stretch" /> : null}
+        {framed ? <View pointerEvents="none" style={[st.strip, { top: 0, height: stripH, borderBottomWidth: 1 }]} /> : null}
+        {framed ? <View pointerEvents="none" style={[st.strip, { bottom: 0, height: FRAMED_PLATE, borderTopWidth: 1 }]} /> : null}
         {/* Nombre sobre una franja translúcida encima de la ilustración. */}
-        <Svg pointerEvents="none" style={{ position: 'absolute', left: ax, top: ay }} width={aw} height={nameFs * (1.2 * nameLines + 1.2)}>
+        {framed ? null : <Svg pointerEvents="none" style={{ position: 'absolute', left: ax, top: ay }} width={aw} height={nameFs * (1.2 * nameLines + 1.2)}>
           <Defs><LinearGradient id="nameG" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#0a0806" stopOpacity={0.88} /><Stop offset="0.6" stopColor="#0a0806" stopOpacity={0.6} /><Stop offset="1" stopColor="#0a0806" stopOpacity={0} /></LinearGradient></Defs>
           <Rect width={aw} height={nameFs * (1.2 * nameLines + 1.2)} fill="url(#nameG)" />
-        </Svg>
-        <View style={[st.nameBand, { top: ay + h * 0.004, height: nameFs * (nameLines === 2 ? 2.3 : 1.5), left: ax, width: aw }]}>
+        </Svg>}
+        <View style={[st.nameBand, framed ? { top: 0, height: stripH, left: w * 0.05 + stripMedal + 2, right: w * 0.05 + stripMedal + 2 } : { top: ay + h * 0.004, height: nameFs * (nameLines === 2 ? 2.3 : 1.5), left: ax, width: aw }]}>
           <Text style={[st.name, { fontSize: nameFs, lineHeight: nameFs * (nameLines === 2 ? 1.12 : 1.5) }]} numberOfLines={nameLines}>{twoLines ? `${halves![0]}\n${halves![1]}` : info.name}</Text>
         </View>
         {/* Medallón de la clase: arriba a la izquierda, bajo el nombre, para saber de un vistazo quién es quién. */}
-        {info.cls ? (
+        {info.cls && framed ? (
+          <View pointerEvents="none" style={[st.medal, { left: w * 0.04, top: (stripH - stripMedal) / 2, width: stripMedal, height: stripMedal, borderRadius: stripMedal / 2 }]}>
+            <Image source={IMG[`medalla_${info.cls}` as ImgKey]} style={{ width: stripMedal, height: stripMedal }} accessibilityIgnoresInvertColors />
+          </View>
+        ) : info.cls ? (
           <View pointerEvents="none" style={[st.medal, { left: ax + w * 0.035, top: ay + nameFs * (nameLines === 2 ? 2.4 : 1.6), width: medal, height: medal, borderRadius: medal / 2 }]}>
             <Image source={IMG[`medalla_${info.cls}` as ImgKey]} style={{ width: medal, height: medal }} accessibilityIgnoresInvertColors />
           </View>
         ) : null}
-        <Svg pointerEvents="none" style={{ position: 'absolute', left: ax, top: plateTop - plateH * 0.6 }} width={aw} height={plateH * 1.6}>
+        {framed ? null : <Svg pointerEvents="none" style={{ position: 'absolute', left: ax, top: plateTop - plateH * 0.6 }} width={aw} height={plateH * 1.6}>
           <Defs><LinearGradient id="plate" x1="0" y1="1" x2="0" y2="0"><Stop offset="0" stopColor="#0a0806" stopOpacity={0.85} /><Stop offset="0.62" stopColor="#0a0806" stopOpacity={0.6} /><Stop offset="1" stopColor="#0a0806" stopOpacity={0} /></LinearGradient></Defs>
           <Rect width={aw} height={plateH * 1.6} fill="url(#plate)" />
-        </Svg>
+        </Svg>}
         {/* Estados abajo de la ilustración, sin tapar la cara: una esfera con su icono por estado. */}
         {info.states?.length ? (
-          <View pointerEvents="none" style={[st.orbs, { left: ax, width: aw, top: plateTop - orb - h * 0.012 }]}>
+          <View pointerEvents="none" style={[st.orbs, { left: ax, width: aw, top: plateTop - orb - h * 0.012 - (framed ? 3 : 0) }]}>
             {info.states.slice(0, 4).map(t => arrived.includes(t.key) ? <OrbIn key={t.key + t.label} k={t.key} size={orb} delay={fxDelay} /> : <StateOrb key={t.key + t.label} k={t.key} size={orb} />)}
             {leaving.slice(0, 2).map(t => <OrbOut key={`out${t.key}`} k={t.key} size={orb} />)}
           </View>
         ) : leaving.length ? (
-          <View pointerEvents="none" style={[st.orbs, { left: ax, width: aw, top: plateTop - orb - h * 0.012 }]}>
+          <View pointerEvents="none" style={[st.orbs, { left: ax, width: aw, top: plateTop - orb - h * 0.012 - (framed ? 3 : 0) }]}>
             {leaving.slice(0, 2).map(t => <OrbOut key={`out${t.key}`} k={t.key} size={orb} />)}
           </View>
         ) : null}
         {/* Barra de vida justo encima de la placa. */}
-        <View style={{ position: 'absolute', left: ax + 1, width: aw - 2, top: plateTop - (w < 100 ? 4 : 6) }}>
+        <View style={{ position: 'absolute', left: framed ? 0 : ax + 1, width: framed ? w : aw - 2, top: framed ? plateTop - 3 : plateTop - (w < 100 ? 4 : 6) }}>
           <Bar value={hp} max={info.maxHp} height={w < 100 ? 4 : 5} />
         </View>
-        <View style={[st.band, st.stats, { top: plateTop, height: plateH, left: ax + w * 0.03, right: w - ax - aw + w * 0.03 }]}>
+        <View style={[st.band, st.stats, framed ? { top: plateTop, height: plateH, left: w * 0.06, right: w * 0.06 } : { top: plateTop, height: plateH, left: ax + w * 0.03, right: w - ax - aw + w * 0.03 }]}>
           <View style={st.stat}>
             <Image source={IMG.icono_puntos_golpe} style={{ width: fs * 1.1, height: fs * 1.1 }} />
             <Text style={[st.statTxt, { fontSize: numFs, lineHeight: numFs * 1.45, height: numFs * 1.45 }]} numberOfLines={1}>{Math.max(0, hp)}{w >= 64 ? <Text style={[st.statMax, { fontSize: numFs * 0.8 }]}>{`/${info.maxHp}`}</Text> : null}{info.temp ? <Text style={{ color: C.goldHi }}>+{info.temp}</Text> : null}</Text>
@@ -313,7 +332,7 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
           </View>
         </View>
         {/* En el campo: un brillo muy leve que entra por la esquina de arriba y un filo gris fino, como una carta de verdad. */}
-        {!full ? (
+        {!full && !framed ? (
           <>
             <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width={w} height={h}>
               <Defs><LinearGradient id="gloss" x1="0" y1="0" x2="1" y2="0.75"><Stop offset="0" stopColor="#fff" stopOpacity={0.2} /><Stop offset="0.28" stopColor="#fff" stopOpacity={0.04} /><Stop offset="0.45" stopColor="#fff" stopOpacity={0} /></LinearGradient></Defs>
@@ -322,6 +341,7 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
             <View pointerEvents="none" style={st.edgeThin} />
           </>
         ) : null}
+        {framed ? <View pointerEvents="none" style={[st.sideEdge, info.frame === 'enemy' ? st.sideEnemy : st.sideParty]} /> : null}
         {/* Caído o muerto: un velo que se va oscureciendo (rojizo si aún puede salvarse). */}
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: info.dead ? 'rgba(0,0,0,0.55)' : 'rgba(50,6,6,0.4)', opacity: downV }]} />
         {stFx && fxOn() ? <StateFx key={stFx.n} w={w} h={h} t={stV} good={stFx.good} /> : null}
@@ -851,6 +871,10 @@ const st = StyleSheet.create({
   intentIcon: { backgroundColor: '#7a1414', borderWidth: 2, borderColor: '#e0705f', alignItems: 'center', justifyContent: 'center', zIndex: 2 },
   // Sin elevation ni sombra: en Android, al quitarlas la carta podía quedarse en negro.
   card: { borderRadius: 8, overflow: 'hidden', backgroundColor: '#000' },
+  strip: { position: 'absolute', left: 0, right: 0, backgroundColor: '#13100c', borderColor: 'rgba(214,180,120,0.45)' },
+  sideEdge: { ...StyleSheet.absoluteFillObject, borderRadius: 8, borderWidth: 1.5 },
+  sideEnemy: { borderColor: '#c4473a' },
+  sideParty: { borderColor: '#4f8fd6' },
   edge: { ...StyleSheet.absoluteFillObject, borderRadius: 8, borderWidth: 1.5, borderColor: 'transparent' },
   edgeThin: { ...StyleSheet.absoluteFillObject, borderRadius: 8, borderWidth: 1, borderColor: 'rgba(176,176,170,0.7)', borderTopColor: 'rgba(214,214,206,0.85)' },
   medal: { position: 'absolute', backgroundColor: 'rgba(0,0,0,0.45)', borderWidth: 1, borderColor: 'rgba(232,206,150,0.55)', overflow: 'hidden', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.8, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } },

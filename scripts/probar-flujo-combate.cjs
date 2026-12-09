@@ -72,12 +72,12 @@ const {chromium}=require('playwright');
       let before=await snapshot();
       await visibleOnScreen('Menú del combate');await button('ATACAR').click();
       assert.equal(await snapshot(),before);
-      await centeredText('ATACAR');await centeredText('TERMINAR TURNO');await centeredText('ESQUIVAR');await centeredText('MAZA');
-      const dodge=await button('ESQUIVAR').boundingBox(),end=await button('TERMINAR TURNO').boundingBox();
-      assert.ok(Math.abs(dodge.width-(await button('MOVER').boundingBox()).width)<1,'Defensa y movimiento del mismo ancho');
-      // Tres categorías en una fila.
+      await centeredText('ATACAR');await centeredText('TERMINAR TURNO');
+      // Las acciones van como cartas de mano (MAZA, MOVER); ESQUIVAR va junto a las categorías.
+      await visibleOnScreen('MAZA');await visibleOnScreen('MOVER');await visibleOnScreen('ESQUIVAR');
+      // Tres categorías y ESQUIVAR en una fila.
       const cats=await page.getByTestId('combat-categories').locator(':scope > [role="button"]').evaluateAll(n=>n.map(x=>x.getBoundingClientRect().y));
-      assert.ok(cats.every(y=>Math.abs(y-cats[0])<2),'Tres categorías en una sola fila');
+      assert.ok(cats.every(y=>Math.abs(y-cats[0])<2),'Categorías y ESQUIVAR en una sola fila');
       const rollBefore=(await data()).roll||0;
       await button('MAZA').dblclick();
       assert.equal((await data()).acted,true);assert.equal((await data()).roll,rollBefore+1,'Doble toque no ejecuta dos ataques');
