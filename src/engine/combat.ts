@@ -228,6 +228,8 @@ export interface Combat {
   endLine?: string;
   /** PX extra (arbustos que aparecen en el combate del Corazón Hueco). */
   bonusXp?: number;
+  /** Lo que ha hecho cada personaje (por id): acción 1, acción adicional 0,5. Reparte parte de los PX. */
+  deeds?: Record<string, number>;
   /**
    * Moral del grupo enemigo (0 a 3), solo en grupos con un líder que no sean no muertos, cienos, construcciones ni jefes.
    * Sube cuando cae el líder, cuando uno huye o con un crítico del grupo. A la tercera, los malheridos huyen.
@@ -1647,7 +1649,7 @@ function finish(g: Game, cb: Combat, result: 'win' | 'lose' | 'fled') {
     xp = Math.round(xp * (adv.xpScale ?? 1));
     tally(g, { kills: cb.units.filter(u => u.side === 'enemy' && u.dead).length, gold, xp: alive0 ? Math.floor(xp / alive0) : 0 });
     const spare = { xp: 0 };
-    msgs.push(...gainXp(g.party, xp, adv.level, spare));
+    msgs.push(...gainXp(g.party, xp, adv.level, spare, cb.deeds));
     // Con el nivel ya al tope, la experiencia de más se convierte en botín (1 mo por cada 10 PX) para que explorar compense.
     const extra = Math.floor(spare.xp / 10);
     if (extra) { g.gold += extra; msgs.push(`Lo que ya no os hace subir de nivel se queda en botín: ${extra} monedas de oro.`); }
@@ -2058,6 +2060,7 @@ export function perform(g: Game, cb: Combat, a: Action, targetKey?: string) {
   const potion = a.id.startsWith('potion:') ? ITEMS[c.items.find(i => i.uid === a.id.slice(7))!.id] : undefined;
   if ((potion?.heal || a.id === 'lay') && dst.hp >= dst.maxHp) { say(cb, `${dst.name} tiene la vida llena: no hace falta curarle.`, 'info'); return; }
   cb.reroll = undefined;
+  if (u.side === 'party' && (a.cost === 'action' || a.cost === 'bonus')) (cb.deeds ??= {})[c.id] = (cb.deeds[c.id] ?? 0) + (a.cost === 'action' ? 1 : 0.5);
   if (a.cost === 'action') cb.acted = true;
   if (a.cost === 'bonus') cb.bonus = true;
   if (a.cost === 'move') cb.moved = true;

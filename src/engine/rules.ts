@@ -308,18 +308,26 @@ export const sightRadius = (party: Char[]) =>
  * `cap` es el nivel objetivo de la aventura: dentro de ella nadie lo pasa y los PX sobrantes se pierden.
  */
 /** `spare` recoge los PX que se pierden por el tope de la aventura (se pagan en oro al ganar un combate). */
-export function gainXp(party: Char[], total: number, cap = MAX_LEVEL, spare?: { xp: number }): string[] {
+/**
+ * `deeds`: lo que ha hecho cada personaje en el combate (por id). Con ellos, la mitad de los PX se reparte a partes
+ * iguales y la otra mitad según lo hecho, para que cada uno suba a su ritmo (el autor 2026-12-09).
+ */
+export function gainXp(party: Char[], total: number, cap = MAX_LEVEL, spare?: { xp: number }, deeds?: Record<string, number>): string[] {
   const alive = party.filter(c => !c.dead);
   if (!alive.length || !total) return [];
-  const each = Math.floor(total / alive.length);
-  const msgs = [alive.length === 1 ? `${alive[0].name} gana ${each} PX.` : `Cada miembro del grupo gana ${each} PX.`];
+  const sum = alive.reduce((n, c) => n + (deeds?.[c.id] ?? 0), 0);
+  const share = (c: Char) => (deeds && sum > 0 && alive.length > 1 ? Math.floor(total / 2 / alive.length + (total / 2) * ((deeds[c.id] ?? 0) / sum)) : Math.floor(total / alive.length));
+  const gains = alive.map(share);
+  const same = gains.every(n => n === gains[0]);
+  const msgs = alive.length === 1 ? [`${alive[0].name} gana ${gains[0]} PX.`] : same ? [`Cada miembro del grupo gana ${gains[0]} PX.`] : alive.map((c, i) => `${c.name} gana ${gains[i]} PX.`);
   const top = cap < MAX_LEVEL ? XP_LEVELS[cap - 1] : Infinity;
   let capped = false;
-  for (const c of alive) {
+  alive.forEach((c, i) => {
+    const each = gains[i];
     const n = Math.max(0, Math.min(each, top - c.xp));
     if (n < each && c.level <= cap) { capped = true; if (spare) spare.xp += each - n; }
     msgs.push(...addXp(c, n));
-  }
+  });
   if (capped) msgs.push(`Nivel ${cap} es el máximo en esta aventura: los PX de más no cuentan.`);
   return msgs;
 }
