@@ -11,6 +11,7 @@ import { foeList } from '../ui/anuncio';
 import { useStore } from '../store';
 import { Action, FlankSide, HEALS, MASTERY_NAME, Unit, actionsFor, flankSideOf, autoTurn, behaviorOf, current, hasUseful, masteryOf, moveInfo, preview, targetsFor } from '../engine/combat';
 import { Card, CardInfo, CardModal, resetFx, slotsOf } from '../ui/Card';
+import { Pieza } from '../ui/pieza';
 import { statesOf } from '../ui/estados';
 import { ADVS, TOWNS, advOf } from '../engine/aventuras';
 import { LogModal } from '../ui/LogModal';
@@ -550,7 +551,7 @@ export function Combat() {
 
   const info = (u: Unit): CardInfo => {
     const c = u.side === 'party' ? g.party.find(x => x.id === u.charId) : undefined;
-    return { name: u.name, img: u.img, hp: u.hp, maxHp: u.maxHp, ac: u.ac + (u.shield ? 5 : 0), temp: u.temp, dead: !!u.dead, states: statesOf(cb, u), slots: c ? slotsOf(c) : undefined };
+    return { name: u.name, img: u.img, hp: u.hp, maxHp: u.maxHp, ac: u.ac + (u.shield ? 5 : 0), temp: u.temp, dead: !!u.dead, states: statesOf(cb, u), slots: c ? slotsOf(c) : undefined, cls: c?.cls };
   };
 
   // Lo que prepara cada enemigo: icono de la acción y retratos de sus objetivos.
@@ -611,6 +612,7 @@ export function Combat() {
       <Animated.View testID={`combat-unit-${u.key}`} key={u.key} ref={(r: View | null) => { cardRefs.current[u.key] = r; }} collapsable={false}
         style={[st.cardWrap, { zIndex: lungeKey === u.key ? 5 : 0, opacity: hideOf(u.key), transform: lungeKey === u.key ? [...lunge.getTranslateTransform(), { rotate: rot }, { scale: punch }] : slideV.getTranslateTransform() }]}>
         {flash?.key === u.key ? <Blink key={flash.n} onActive={u.key === me.key && !cb.result} /> : null}
+        <Pieza lift={u.key === me.key && !cb.result && !u.dead ? 4 : 0} w={Math.max(w, 44)} h={Math.max(w * 1.5, 44)}>
         <Card
           info={info(u)}
           minTouchSize={44}
@@ -648,6 +650,7 @@ export function Combat() {
           }}
           onLongPress={() => setSheet(u)}
         />
+        </Pieza>
       </Animated.View>
     );
   };
@@ -997,12 +1000,13 @@ export function Combat() {
         <Message
           title={cb.result === 'win' ? 'Victoria' : cb.result === 'fled' ? 'Huida' : 'Derrota'}
           bg={cb.result === 'win' ? 'victoria' : cb.result === 'lose' ? 'derrota' : undefined}
-          lines={cb.summary ?? []}
+          // La barra de PX ya dice cuándo se llega al nivel máximo de la aventura: esa línea no se repite.
+          lines={(cb.summary ?? []).filter(l => cb.result !== 'win' || !/^Nivel \d+ es el máximo/.test(l))}
           celebrate={cb.result === 'win'}
           items={cb.result === 'win' ? cb.loot : undefined}
           onDone={closeCombat}
         >
-          {cb.result === 'win' ? <View><XpBar xp={g.party[0].xp} level={g.party[0].level} cap={ADVS[advOf(g.zone)].level} /><Btn primary label="Continuar" onPress={closeCombat} /></View> : undefined}
+          {cb.result === 'win' ? <View style={{ marginTop: 6 }}><XpBar xp={g.party[0].xp} level={g.party[0].level} cap={ADVS[advOf(g.zone)].level} /><Btn primary label="Continuar" onPress={closeCombat} /></View> : undefined}
         </Message>
       ) : null}
       {banner && !cb.result ? <RoundBanner key={banner.round} round={banner.round} delay={banner.delay} onEnd={() => setBanner(b => (b?.round === banner.round ? undefined : b))} /> : null}
@@ -1380,7 +1384,8 @@ const st = StyleSheet.create({
   divider: { height: DIVIDER, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 54 },
   dividerLine: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: UI.line.soft },
   // Sombra suave bajo cada carta: se separan del fondo sin marcos de más.
-  cardWrap: { marginHorizontal: 3, borderRadius: 8, shadowColor: '#000', shadowOpacity: 0.75, shadowRadius: 9, shadowOffset: { width: 0, height: 4 } },
+  // La sombra la pone la pieza (sombra de contacto en el suelo), no la caja.
+  cardWrap: { marginHorizontal: 3, borderRadius: 8 },
   // Franja del turno: quién juega y lo que le queda, el objetivo y lo último que ha pasado.
   info: { backgroundColor: UI.surface.glass, borderRadius: UI.radius.lg, borderWidth: 1, borderColor: UI.line.hair, paddingHorizontal: 8, paddingVertical: 3, marginVertical: 3 },
   infoRow: { flexDirection: 'row', alignItems: 'center', minHeight: 26 },
