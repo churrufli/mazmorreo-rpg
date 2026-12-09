@@ -596,6 +596,14 @@ export function Combat() {
     const id = k === 'atk' ? arg : g.party.flatMap(c => c.items).find(i => i.uid === arg)?.id;
     return id && ITEMS[id]?.img ? IMG[ITEMS[id].img] : undefined;
   };
+  // Carta montada del arma, arrojadizo o varita (scripts/montar-cartas-objetos.py).
+  const cardOf = (a: Action) => {
+    const [k, arg] = a.id.split(':');
+    if (!['atk', 'throw', 'wand', 'web'].includes(k)) return undefined;
+    const id = k === 'atk' ? arg : g.party.flatMap(c => c.items).find(i => i.uid === arg)?.id;
+    const key = id && ITEMS[id]?.img ? `carta_${ITEMS[id].img}` : '';
+    return key in IMG ? IMG[key as ImgKey] : undefined;
+  };
   // Mantener pulsado (o la pestaña) abre el cuadro de explicación sin usar nada.
   // Toque corto: un único objetivo se usa directamente; con varios se marcan las cartas;
   // sin objetivo sale el cuadro con USAR (o se usa tocando el botón otra vez); apagada, explica el motivo.
@@ -1061,7 +1069,7 @@ export function Combat() {
             {/* Mano de acciones (maqueta v4): una carta por acción, con su icono y la gema de su coste; Mover, la última. */}
             <Animated.View style={{ flex: 1, opacity: groupFade, transform: [{ translateY: groupFade.interpolate({ inputRange: [0, 1], outputRange: [4, 0] }) }] }}>
             <ScrollView testID="combat-action-scroll" horizontal style={{ flex: 1 }} showsHorizontalScrollIndicator={false} contentContainerStyle={st.hand} nestedScrollEnabled>
-              {grouped.map(a => { const t = advTag(a); return <AccionCarta key={a.id} w={handW} tint={GROUP_TINT[activeGroup]} icon={typeIcon(a)} art={artOf(a)} cost={a.cost} badge={t.adv < 0 ? { text: 'Desventaja', color: '#e0705f' } : t.adv > 0 ? { text: 'Ventaja', color: '#7fcf8f' } : undefined} disabled={!ready} onLongPress={() => choose(a, true)} sel={sel?.id === a.id || tip?.a?.id === a.id} label={a.label} off={!!a.off} onPress={() => choose(a)} />; })}
+              {grouped.map(a => { const t = advTag(a); return <AccionCarta key={a.id} w={handW} tint={GROUP_TINT[activeGroup]} icon={typeIcon(a)} art={artOf(a) ?? cardOf(a)} cost={a.cost} badge={t.adv < 0 ? { text: 'Desventaja', color: '#e0705f' } : t.adv > 0 ? { text: 'Ventaja', color: '#7fcf8f' } : undefined} disabled={!ready} onLongPress={() => choose(a, true)} sel={sel?.id === a.id || tip?.a?.id === a.id} label={a.label} off={!!a.off} onPress={() => choose(a)} />; })}
               <AccionCarta w={handW} tint="#3a8a7c" icon={mdiShoePrint} art={IMG.hab_mover} cost="move" disabled={!ready} label="Mover" off={!!moveOff} sel={moveMode} onLongPress={() => explainMove()}
                 onPress={() => { if (moveOff) return explainMove(); if (moveMode) return close(); close(); setMoveMode(true); }} />
             </ScrollView>
