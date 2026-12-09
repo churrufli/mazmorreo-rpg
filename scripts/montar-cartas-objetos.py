@@ -30,11 +30,11 @@ CARTAS = {
     'red': ('ambar', None), 'frasco_aceite': ('ambar', None),
     'varita_proyectiles': ('violeta', (190, 110, 255)), 'varita_telaranas': ('plata', (220, 220, 235)),
     # Pociones, ungüentos, polvo y pergaminos.
-    'pocion_curacion': ('rojo', None), 'pocion_curacion_mayor': ('dorado', None), 'elixir_salud': ('rojo', None),
-    'pocion_crecimiento': ('rojo', None), 'unguento_restaurador': ('ambar', None), 'pepino_azul': ('ambar', None),
-    'antidoto': ('verde', None), 'pocion_resistencia_veneno': ('verde', None), 'pocion_resistencia_acido': ('verde', None),
-    'veneno_basico': ('verde', None), 'pocion_resistencia_frio': ('azul', None), 'pocion_resistencia_fuego': ('naranja', None),
-    'pocion_resistencia_necrotico': ('plata', None), 'pocion_fuerza_gigante': ('ambar', None), 'pocion_heroismo': ('azul', None),
+    'pocion_curacion': ('rojo', None), 'pocion_curacion_mayor': ('dorado', None), 'elixir_salud': ('turquesa', None),
+    'pocion_crecimiento': ('rosa', None), 'unguento_restaurador': ('ambar', None), 'pepino_azul': ('ambar', None),
+    'antidoto': ('turquesa', None), 'pocion_resistencia_veneno': ('verde', None), 'pocion_resistencia_acido': ('acido', None),
+    'veneno_basico': ('sombra', None), 'pocion_resistencia_frio': ('azul', None), 'pocion_resistencia_fuego': ('naranja', None),
+    'pocion_resistencia_necrotico': ('sombra', None), 'pocion_fuerza_gigante': ('ambar', None), 'pocion_heroismo': ('azul', None),
     'pocion_velocidad': ('dorado', None), 'polvo_desaparicion': ('violeta', None),
     'pergamino_escudo': ('azul', None), 'pergamino_conjuro': ('ambar', None),
 }
