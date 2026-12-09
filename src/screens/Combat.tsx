@@ -164,8 +164,6 @@ function AccionCarta({ w, tint, icon, cost, label, sel, off, disabled, badge, on
     </Pressable>
   );
 }
-/** Ancho de las losas vacías respecto a la carta. */
-const LOSA_W = 0.62;
 /** Losa vacía del campo: un trapecio en perspectiva con el filo de luz roja (enemigos) o azul (grupo), casi transparente. */
 function Losa({ enemy, w }: { enemy: boolean; w: number }) {
   const h = w * 1.3, t = w * 0.16, c = enemy ? '#ff5a46' : '#4aa2ff';
@@ -519,10 +517,8 @@ export function Combat() {
   const enemyRows = (['front', 'back'] as const).filter(r => rowOf('enemy', r).length).length + (ledgeUs.length ? 1 : 0);
   const sideCols = SIDES.filter(sd => flankOf(sd).length).length;
   const flankRows = Math.max(...SIDES.map(sd => flankOf(sd).length));
-  // Losas vacías a los lados de cada primera fila (maqueta v4): solo con los dos flancos libres, para que las cartas queden centradas.
-  const losas = !sideCols;
   // Con un flanco ocupado, el otro lado guarda el mismo hueco: las cartas quedan centradas.
-  const byWidth = (boardWidth - 12 - (sideCols ? 2 : 0) * 8) / (Math.max(1.7, ...counts) + (sideCols ? 2 : 0) + (losas ? LOSA_W * 2 + 0.2 : 0)) - 6;
+  const byWidth = (boardWidth - 12 - (sideCols ? 2 : 0) * 8) / (Math.max(1.7, ...counts) + (sideCols ? 2 : 0)) - 6;
   const rowsEq = Math.max(2, counts.length + Math.max(0, flankRows - Math.max(1, enemyRows)));
   const sizeFor = (free: number) => Math.max(30, Math.min(esc.on ? 190 : 170, byWidth, free / rowsEq / FIELD_RATIO));
   // Rótulo de cada formación: pequeño y centrado encima de sus cartas (segunda fase, 2026-11-30); ya va en BAND_PAD.
@@ -850,12 +846,8 @@ export function Combat() {
       <Pressable testID={`combat-zone-${side}-${row}`} disabled={!moveMode || enemy} onPress={() => pressZone(z)}
         accessibilityLabel={text}
         style={[st.band, st.bandBare, zoneStyle(z), lit(enemy ? 'enemies' : 'partyRows')]}>
-        {/* Sin rótulo (maqueta v4): cada bando se reconoce por su filo. En la primera fila, losas vacías a los lados. */}
-        <View style={[st.row, { minHeight: cardW * FIELD_RATIO }]}>
-          {losas && row === 'front' ? <Losa enemy={enemy} w={cardW * LOSA_W} /> : null}
-          {us.map(u => renderUnit(u, cardW, undefined, z))}
-          {losas && row === 'front' ? <Losa enemy={enemy} w={cardW * LOSA_W} /> : null}
-        </View>
+        {/* Sin rótulo (maqueta v4): cada bando se reconoce por su filo. */}
+        <View style={[st.row, { minHeight: cardW * FIELD_RATIO }]}>{us.map(u => renderUnit(u, cardW, undefined, z))}</View>
       </Pressable>
     );
   };
