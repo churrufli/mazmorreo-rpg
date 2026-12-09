@@ -130,6 +130,36 @@ let SEAM = 0;
  * Fondo de los botones del combate (segunda fase, 2026-11-30): degradado oscuro del color de su familia, filo fino algo
  * más claro, una luz arriba y una sombra abajo para el relieve, y el grano del cuero muy suave. El dorado, solo al elegirlo.
  */
+/**
+ * Pieza pintada que se estira sin deformar los bordes (2026-12-09): las esquinas a su medida, los cantos estirados
+ * en un solo sentido y el centro en los dos. cx/cy son el corte en píxeles de la imagen; dx/dy, lo que miden en pantalla.
+ * Con cy = 0 queda en tres trozos (puntas y centro), a todo el alto.
+ */
+export function NineSlice({ src, sw, sh, cx, cy, dx, dy, style }: { src: ImageSourcePropType; sw: number; sh: number; cx: number; cy: number; dx: number; dy: number; style?: StyleProp<ViewStyle> }) {
+  const cols = [[0, cx], [cx, sw - cx], [sw - cx, sw]] as const, rows = [[0, cy], [cy, sh - cy], [sh - cy, sh]] as const;
+  const cells: React.ReactNode[] = [];
+  rows.forEach(([y0, y1], j) => cols.forEach(([x0, x1], i) => {
+    if (x1 <= x0 || y1 <= y0) return;
+    const box: ViewStyle = {
+      position: 'absolute', overflow: 'hidden',
+      ...(i === 0 ? { left: 0, width: dx } : i === 2 ? { right: 0, width: dx } : { left: dx, right: dx }),
+      ...(j === 0 ? { top: 0, height: dy } : j === 2 ? { bottom: 0, height: dy } : { top: dy, bottom: dy }),
+    };
+    const pw = sw / (x1 - x0), ph = sh / (y1 - y0);
+    cells.push(<View key={`${i}${j}`} style={box}><Image source={src} resizeMode="stretch" style={{ position: 'absolute', left: `${(-x0 / (x1 - x0)) * 100}%`, top: `${(-y0 / (y1 - y0)) * 100}%`, width: `${pw * 100}%`, height: `${ph * 100}%` }} /></View>);
+  }));
+  return <View pointerEvents="none" style={[StyleSheet.absoluteFill, style]}>{cells}</View>;
+}
+
+/** Botones del combate pintados (lote de ChatGPT, 2026-12-09): uno por familia de color. Tamaño de cada imagen y punta. */
+const BTN_IMG: Record<string, { k: ImgKey; sw: number; sh: number; cx: number; cy?: number }> = {
+  [P.rojo]: { k: 'boton_ataque', sw: 600, sh: 195, cx: 110 },
+  [P.azul]: { k: 'boton_habilidades', sw: 600, sh: 193, cx: 100 },
+  [P.verde]: { k: 'boton_objetos', sw: 600, sh: 193, cx: 100 },
+  neutro: { k: 'boton_neutro', sw: 600, sh: 437, cx: 100, cy: 100 },
+  oro: { k: 'boton_terminar', sw: 600, sh: 192, cx: 80 },
+};
+
 function CombatPlate({ tone, width: w, height: h, selected, dim }: { tone: string; width: number; height: number; selected?: boolean; dim?: boolean }) {
   const id = useRef(`cp${SEAM++}`).current;
   const t = BTN_TONE[dim ? 'gris' : tone] ?? BTN_TONE.oro;
@@ -239,6 +269,8 @@ export function Btn({ img, tint, label, onPress, onLongPress, disabled, off, sma
   const dim = disabled || off;
   const [box, setBox] = useState<{ width: number; height: number }>();
   const showIcon = !!icon && !!combatTone && !tight;
+  // Botón pintado de su familia (las placas de «Usar» y las tiradas siguen con la piel de cuero).
+  const pinta = combatTone && !danger && !(label === 'Usar' || label.startsWith('Repetir') || label.startsWith('Usar el')) ? BTN_IMG[tint ?? 'oro'] : undefined;
   // Margen simétrico para el icono (izquierda) y la zona de información (derecha): deja sitio a «HABILIDADES» o «ESCONDERSE» en una línea.
   const combatPadding = onInfo || showIcon ? 34 : 10;
   // Con imagen dentro, el texto se aparta de ella hacia la derecha.
@@ -246,13 +278,15 @@ export function Btn({ img, tint, label, onPress, onLongPress, disabled, off, sma
   const textInset = (combatTone ? (tight ? 36 : combatPadding * 2) : small ? 24 : 44) + imgPad;
   // Botones estrechos del combate: el icono va justo delante del texto centrado, si le queda hueco (campo rediseñado, 2026-12-09).
   const [tw, setTw] = useState(0);
-  const iconLeft = box && tw ? (box.width - tw) / 2 - 21 : 0;
-  const inline = !!icon && !!combatTone && !!tight && iconLeft >= 7;
+  const iconLeft = box && tw ? (box.width - tw) / 2 - 22 : 0;
+  const inline = !!icon && !!combatTone && !!tight && iconLeft >= 4;
   let labelLayout = box && combatTone ? buttonLabelLayout(caption, box.width - textInset, combatFont * fontScale * k) : undefined;
   // Tres en una fila: antes de partir la palabra se prueba con letra algo menor.
   if (box && tight && labelLayout && labelLayout.lines.length > 1) {
     const small1 = buttonLabelLayout(caption, box.width - textInset, 11.5 * fontScale * k);
     if (small1.lines.length === 1) labelLayout = small1;
+    // Cuatro en una fila (categorías y Esquivar, maqueta v4): un paso más pequeño antes de partir.
+    else if (pinta) { const small2 = buttonLabelLayout(caption, box.width - textInset + 10, 10.5 * fontScale * k); if (small2.lines.length === 1) labelLayout = small2; }
   }
   const c = small ? FRAME.cut.small : FRAME.cut.btn;
   // Las líneas en minúsculas, cortadas por los mismos sitios que las calculadas en mayúsculas.
@@ -291,7 +325,7 @@ export function Btn({ img, tint, label, onPress, onLongPress, disabled, off, sma
       style={({ pressed }) => [s.btn, small && s.btnSmall, combatTone && { marginVertical: 1, marginHorizontal: 1, paddingHorizontal: combatPadding, minHeight: 36, paddingVertical: 1 }, combatTone && tight && { paddingHorizontal: 18 }, imgPad ? { paddingLeft: imgPad } : null, two && { paddingVertical: small ? 4 : 8 }, pressed && (combatTone ? s.btnPressedCombat : s.btnPressed), dim && !combatTone && s.btnOff, style]}>
       {() => (
         <>
-          {box && combatTone ? <CombatPlate tone={danger ? P.oliva : tint ?? 'oro'} width={box.width} height={box.height} selected={primary} dim={!!dim} /> : box ? <FramePlate tone={tone} cut={c} width={box.width} height={box.height} /> : null}
+          {box && combatTone && pinta ? <><NineSlice src={IMG[pinta.k]} sw={pinta.sw} sh={pinta.sh} cx={pinta.cx} cy={pinta.cy ?? 0} dx={pinta.cx * box.height / pinta.sh * (pinta.cy ? 0.6 : 1)} dy={pinta.cy ? pinta.cy * box.height / pinta.sh * 0.6 : 0} style={dim && { opacity: 0.5 }} />{primary ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: box.height / 2, borderWidth: 1.5, borderColor: C.goldHi }]} /> : null}</> : box && combatTone ? <CombatPlate tone={danger ? P.oliva : tint ?? 'oro'} width={box.width} height={box.height} selected={primary} dim={!!dim} /> : box ? <FramePlate tone={tone} cut={c} width={box.width} height={box.height} /> : null}
           {box && img ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, dim && { opacity: 0.45 }]}><SideImage img={img} width={box.width} height={box.height} /></View> : null}
           {/* Esquina doblada en dorado: este botón tiene más detalles manteniéndolo pulsado. */}
           {box && !combatTone && (onInfo || onLongPress) && !dim ? <Svg width={box.width} height={box.height} style={StyleSheet.absoluteFill} pointerEvents="none"><Path d={`M${box.width - c - 9} 3H${box.width - c - 2}L${box.width - 3} ${c + 7}V${c + 14}Z`} fill={tone.edge} /></Svg> : null}
@@ -311,7 +345,7 @@ export function Btn({ img, tint, label, onPress, onLongPress, disabled, off, sma
           {showIcon ? <View pointerEvents="none" style={{ position: 'absolute', left: 10, top: 0, bottom: 0, justifyContent: 'center', opacity: dim ? 0.6 : 0.92 }}><Icon path={icon!} size={17} color={ink} /></View> : null}
           {corner && combatTone && !tight ? <View pointerEvents="none" style={{ position: 'absolute', right: 12, top: 0, bottom: 0, justifyContent: 'center', opacity: dim ? 0.45 : 0.7 }}><Icon path={corner} size={11} color={ink} /></View> : null}
           {combatTone && tight && icon && (shownLines?.length ?? 1) === 1 ? <View pointerEvents="none" style={{ position: 'absolute', opacity: 0, flexDirection: 'row' }}><Text onLayout={e => setTw(e.nativeEvent.layout.width)} style={[s.btnText, s.btnTextCombat, { fontSize: labelFs, lineHeight: labelFs * 1.3 }]} numberOfLines={1}>{shown}</Text></View> : null}
-          {inline ? <View pointerEvents="none" style={{ position: 'absolute', left: iconLeft, top: 0, bottom: 0, justifyContent: 'center', opacity: dim ? 0.6 : 0.95 }}><Icon path={icon!} size={16} color={ink} rich={!dim} /></View> : null}
+          {inline ? <View pointerEvents="none" style={{ position: 'absolute', left: iconLeft, top: 0, bottom: 0, justifyContent: 'center', opacity: dim ? 0.6 : 0.95 }}><Icon path={icon!} size={19} color="#f1dfb8" rich={!dim} /></View> : null}
           {combatTone ? <Text testID="combat-button-label" style={[s.btnText, s.btnTextCombat, { ...shade, color: ink, fontSize: labelFs, lineHeight: labelFs * 1.3, textAlign: 'center', width: '100%' }]} numberOfLines={2} ellipsizeMode="clip">{shownLines?.join('\n') ?? shown}</Text> : two
             ? <Text style={[s.btnText, { ...shade, color: ink, fontSize: fs2, lineHeight: fs2 * 1.3, letterSpacing: 0, textAlign: 'center' }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={combatTone ? 1 : 0.75}>{halves[1] ? `${halves[0]}\n${halves[1]}` : shown}</Text>
             : <Text style={[s.btnText, small && s.btnTextSmall, { ...shade, color: ink, ...(combatTone ? { fontSize: combatFont, letterSpacing: 0 } : {}) }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={combatTone ? 1 : 0.7}>{shown}</Text>}
@@ -370,13 +404,17 @@ export const T = ({ children, style, h }: { children: React.ReactNode; style?: T
 );
 
 /** Icono MDI. Con `outline`, lleva borde oscuro y sombra (crecen con el icono) para verse sobre fondos de color. */
-/** `rich`: con sombra debajo y un degradado de luz de arriba abajo, como metal en relieve (campo rediseñado, 2026-12-09). */
+/**
+ * `rich`: trazo crema con un halo cálido alrededor y sombra debajo, como los iconos de la guía del campo
+ * (el autor 2026-12-09); el color se aclara hacia arriba.
+ */
 export function Icon({ path, size = 20, color = C.gold, outline, rich }: { path: string; size?: number; color?: string; outline?: boolean; rich?: boolean }) {
   const gid = `ic${color.replace(/[^0-9a-z]/gi, '')}`;
   return (
-    <Svg width={size} height={size} viewBox={outline ? '-2 -2 28 28' : '0 0 24 24'}>
-      {rich ? <Defs><LinearGradient id={gid} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#fff6dc" /><Stop offset="0.45" stopColor={color} /><Stop offset="1" stopColor={color} stopOpacity={0.7} /></LinearGradient></Defs> : null}
-      {rich ? <Path d={path} fill="#000" fillOpacity={0.65} transform="translate(0.6 1)" /> : null}
+    <Svg width={size} height={size} viewBox={outline || rich ? '-2 -2 28 28' : '0 0 24 24'}>
+      {rich ? <Defs><LinearGradient id={gid} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#fffaea" /><Stop offset="1" stopColor={color} /></LinearGradient></Defs> : null}
+      {rich ? <Path d={path} fill="#ffcf7a" fillOpacity={0.35} stroke="#ffcf7a" strokeOpacity={0.3} strokeWidth={2.6} strokeLinejoin="round" /> : null}
+      {rich ? <Path d={path} fill="#000" fillOpacity={0.6} transform="translate(0.5 0.9)" /> : null}
       {outline ? <Path d={path} fill="#000" fillOpacity={0.55} stroke="#000" strokeOpacity={0.55} strokeWidth={2.4} strokeLinejoin="round" transform="translate(0.7 1.1)" /> : null}
       {outline ? <Path d={path} fill={color} stroke="#1a0f05" strokeWidth={2.2} strokeLinejoin="round" /> : null}
       <Path d={path} fill={rich ? `url(#${gid})` : color} />

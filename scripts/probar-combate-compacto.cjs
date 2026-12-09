@@ -38,9 +38,9 @@ const { chromium } = require('playwright');
       await page.getByRole('button',{name:'ATACAR',exact:true}).click();
       const categories=page.getByTestId('combat-categories');
       const parents=categories.locator(':scope > [role="button"]');
-      assert.equal(await parents.count(),3);
+      assert.equal(await parents.count(),4);
       const rects=await parents.evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height};}));
-      assert.ok(rects.every(r=>Math.abs(r.y-rects[0].y)<2),`Las tres categorías en una sola fila: ${JSON.stringify(rects)}`);
+      assert.ok(rects.every(r=>Math.abs(r.y-rects[0].y)<2),`Las categorías y ESQUIVAR en una sola fila: ${JSON.stringify(rects)}`);
       assert.ok(rects.every(r=>r.height<=46),'Botones compactos, también con nombres largos');
       const controls=await page.getByTestId('combat-controls').boundingBox();
       const field=await page.getByTestId('combat-field').boundingBox();
@@ -88,11 +88,11 @@ const { chromium } = require('playwright');
           useStore.setState({game:{...g}});
         }, `/@fs${process.cwd()}`);
         await page.getByRole('button',{name:'HABILIDADES',exact:true}).click();
-        const grid=await page.getByTestId('combat-action-scroll').getByRole('button').evaluateAll(n=>n.map(x=>{const r=x.getBoundingClientRect();return {l:r.left,r:r.right};}));
-        assert.ok(grid.length>2 && grid.every(b=>b.l>=controls.x-1 && b.r<=controls.x+controls.width+1),'Todas las habilidades completas, sin carrusel lateral');
+        const hand=await page.getByTestId('combat-action-scroll').getByRole('button').evaluateAll(n=>n.map(x=>{const r=x.getBoundingClientRect();return {y:r.top,h:r.height};}));
+        assert.ok(hand.length>2 && hand.every(b=>Math.abs(b.y-hand[0].y)<2 && Math.abs(b.h-hand[0].h)<2),'Habilidades como cartas de mano en una sola fila');
       }
       assert.deepEqual(errors,[]);
-      console.log(`PASS compacto ${width}x${height}: tres categorías, rejilla, panel fijo y cuatro aliados visibles`);
+      console.log(`PASS compacto ${width}x${height}: categorías, mano de cartas, panel fijo y cuatro aliados visibles`);
       await page.close();
     }
   } finally { await browser.close(); }
