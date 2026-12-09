@@ -1,4 +1,5 @@
 import { createHero, gainXp, raiseTo } from './rules';
+import { MAX_LEVEL } from '../data/srd';
 
 test.each([
   ['fighter', 2, 'Oleada de acción'],
@@ -92,4 +93,17 @@ test('con el nivel al tope, los PX de más se apuntan para pagarlos en oro', () 
   const spare = { xp: 0 };
   gainXp([hero], 5000, 2, spare);
   expect(spare.xp).toBe(4700);
+});
+
+test('PX por lo hecho: la mitad a partes iguales y la otra mitad según las acciones de cada uno', () => {
+  const a = createHero('Ana', 'fighter', 'human'), b = createHero('Bea', 'wizard', 'human');
+  b.id = 'b';
+  const messages = gainXp([a, b], 200, MAX_LEVEL, undefined, { [a.id]: 3, b: 1 });
+  expect(a.xp).toBe(125);
+  expect(b.xp).toBe(75);
+  expect(messages).toContain('Ana gana 125 PX.');
+  expect(messages).toContain('Bea gana 75 PX.');
+  // Sin acciones registradas, a partes iguales como antes.
+  gainXp([a, b], 100, MAX_LEVEL, undefined, {});
+  expect([a.xp, b.xp]).toEqual([175, 125]);
 });
