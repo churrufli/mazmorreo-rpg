@@ -4,7 +4,7 @@ import { Animated, Easing, Image, Modal, Platform, Pressable, ScrollView, StyleS
 import { useEscritorio } from '../ui/escritorio';
 import { useTeclas } from '../ui/teclado';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { IMG } from '../assets';
+import { IMG, ImgKey } from '../assets';
 import { C, P, F, UI } from '../theme';
 import { WEB_BAR } from '../platform';
 import { foeList } from '../ui/anuncio';
@@ -78,6 +78,20 @@ const typeIcon = (a: Action): string => {
   return groupOf(a) === 'attack' ? mdiFire : mdiCreation;
 };
 
+/** Ilustración de cada habilidad en su carta de la mano, por la primera parte del id de la acción. */
+const ART: Record<string, ImgKey> = {
+  sacred_flame: 'hab_llama_sagrada', cure: 'hab_curar_heridas', healing_word: 'hab_palabra_curacion', guiding_bolt: 'hab_saeta_guia',
+  bless: 'hab_bendecir', turn_undead: 'hab_expulsar_muertos', spark: 'hab_chispa_divina', spiritual: 'hab_arma_espiritual', mass_heal: 'hab_curacion_masa',
+  fire_bolt: 'hab_descarga_fuego', infernal_bolt: 'hab_descarga_fuego', ray_frost: 'hab_rayo_escarcha', magic_missile: 'hab_proyectil_magico',
+  burning_hands: 'hab_manos_ardientes', sleep: 'hab_dormir', scorching: 'hab_rayo_abrasador', fireball: 'hab_bola_fuego',
+  eldritch: 'hab_descarga_sobrenatural', hex: 'hab_maleficio', hex_move: 'hab_maleficio', hide: 'hab_esconderse', steady: 'hab_punteria_firme', trip: 'hab_golpe_astuto',
+  second_wind: 'hab_tomar_aliento', surge: 'hab_oleada_accion', rage: 'hab_furia', reckless: 'hab_ataque_temerario',
+  lay: 'hab_imposicion_manos', smite: 'hab_castigo_divino', mark: 'hab_marca_cazador', mark_move: 'hab_marca_cazador',
+  breath: 'hab_aliento', adrenaline: 'hab_adrenalina', help: 'hab_ayudar', grapple: 'hab_agarrar', disengage: 'hab_destrabarse',
+  protect: 'hab_proteger', rescue: 'hab_poner_salvo', watch: 'hab_vigilar', die: 'hab_dado_marcado',
+};
+const artOf = (a: Action) => { const k = ART[a.id.split(':')[0]]; return k ? IMG[k] : undefined; };
+
 /** Alto de la franja de arriba con el engranaje de Ajustes. */
 const GEAR_H = 40;
 /** Alto de una fila vacía del grupo: una línea fina que se ilumina al pulsar Mover. */
@@ -140,8 +154,8 @@ function CatBtn({ tint, icon, label, fs, side, grow, primary, off, disabled, lit
   );
 }
 
-function AccionCarta({ w, tint, icon, cost, label, sel, off, disabled, badge, onPress, onLongPress }: {
-  w: number; tint?: string; icon: string; cost: Action['cost']; label: string; sel?: boolean; off?: boolean; disabled?: boolean;
+function AccionCarta({ w, tint, icon, art, cost, label, sel, off, disabled, badge, onPress, onLongPress }: {
+  w: number; tint?: string; icon: string; art?: number; cost: Action['cost']; label: string; sel?: boolean; off?: boolean; disabled?: boolean;
   badge?: { text: string; color: string }; onPress: () => void; onLongPress?: () => void;
 }) {
   const h = Math.round(w * 1.42), id = `ac${label.replace(/[^a-z]/gi, '')}`, c = tint ?? '#7a6a50';
@@ -152,8 +166,18 @@ function AccionCarta({ w, tint, icon, cost, label, sel, off, disabled, badge, on
         <Defs><RadialGradient id={id} cx="50%" cy="38%" rx="85%" ry="70%"><Stop offset="0" stopColor={c} stopOpacity={0.6} /><Stop offset="0.55" stopColor={c} stopOpacity={0.2} /><Stop offset="1" stopColor="#0d0a08" stopOpacity={1} /></RadialGradient></Defs>
         <Rect x={w * 0.06} y={h * 0.04} width={w * 0.88} height={h * 0.92} rx={4} fill={`url(#${id})`} />
       </Svg>
+      {art ? (
+        // Carta ilustrada: la escena llena el hueco del marco y se oscurece abajo para leer el nombre.
+        <View style={{ position: 'absolute', left: w * 0.06, top: h * 0.04, width: w * 0.88, height: h * 0.92, borderRadius: 4, overflow: 'hidden' }}>
+          <Image source={art} style={StyleSheet.absoluteFill} resizeMode="cover" />
+          <Svg width={w * 0.88} height={h * 0.92} style={StyleSheet.absoluteFill}>
+            <Defs><LinearGradient id={`${id}s`} x1="0" y1="0" x2="0" y2="1"><Stop offset="0.5" stopColor="#000" stopOpacity={0} /><Stop offset="1" stopColor="#000" stopOpacity={0.85} /></LinearGradient></Defs>
+            <Rect x={0} y={0} width={w * 0.88} height={h * 0.92} fill={`url(#${id}s)`} />
+          </Svg>
+        </View>
+      ) : null}
       <Image source={IMG.marco_carta_v3} style={StyleSheet.absoluteFill} resizeMode="stretch" />
-      <View style={{ position: 'absolute', left: 0, right: 0, top: h * 0.2, alignItems: 'center' }}><Icon path={icon} size={w * 0.5} color="#f0dfbd" rich /></View>
+      {art ? null : <View style={{ position: 'absolute', left: 0, right: 0, top: h * 0.2, alignItems: 'center' }}><Icon path={icon} size={w * 0.5} color="#f0dfbd" rich /></View>}
       <Text numberOfLines={2} style={[st.handName, { fontSize: Math.max(10, w * 0.15), lineHeight: Math.max(10, w * 0.15) * 1.05 }]}>{sentence(label)}</Text>
       {badge ? <Text style={[st.handBadge, { color: badge.color }]}>{badge.text}</Text> : null}
       <Svg width={22} height={24} style={{ position: 'absolute', left: -5, top: -5 }}>
@@ -1037,8 +1061,8 @@ export function Combat() {
             {/* Mano de acciones (maqueta v4): una carta por acción, con su icono y la gema de su coste; Mover, la última. */}
             <Animated.View style={{ flex: 1, opacity: groupFade, transform: [{ translateY: groupFade.interpolate({ inputRange: [0, 1], outputRange: [4, 0] }) }] }}>
             <ScrollView testID="combat-action-scroll" horizontal style={{ flex: 1 }} showsHorizontalScrollIndicator={false} contentContainerStyle={st.hand} nestedScrollEnabled>
-              {grouped.map(a => { const t = advTag(a); return <AccionCarta key={a.id} w={handW} tint={GROUP_TINT[activeGroup]} icon={typeIcon(a)} cost={a.cost} badge={t.adv < 0 ? { text: 'Desventaja', color: '#e0705f' } : t.adv > 0 ? { text: 'Ventaja', color: '#7fcf8f' } : undefined} disabled={!ready} onLongPress={() => choose(a, true)} sel={sel?.id === a.id || tip?.a?.id === a.id} label={a.label} off={!!a.off} onPress={() => choose(a)} />; })}
-              <AccionCarta w={handW} tint="#3a8a7c" icon={mdiShoePrint} cost="move" disabled={!ready} label="Mover" off={!!moveOff} sel={moveMode} onLongPress={() => explainMove()}
+              {grouped.map(a => { const t = advTag(a); return <AccionCarta key={a.id} w={handW} tint={GROUP_TINT[activeGroup]} icon={typeIcon(a)} art={artOf(a)} cost={a.cost} badge={t.adv < 0 ? { text: 'Desventaja', color: '#e0705f' } : t.adv > 0 ? { text: 'Ventaja', color: '#7fcf8f' } : undefined} disabled={!ready} onLongPress={() => choose(a, true)} sel={sel?.id === a.id || tip?.a?.id === a.id} label={a.label} off={!!a.off} onPress={() => choose(a)} />; })}
+              <AccionCarta w={handW} tint="#3a8a7c" icon={mdiShoePrint} art={IMG.hab_mover} cost="move" disabled={!ready} label="Mover" off={!!moveOff} sel={moveMode} onLongPress={() => explainMove()}
                 onPress={() => { if (moveOff) return explainMove(); if (moveMode) return close(); close(); setMoveMode(true); }} />
             </ScrollView>
             </Animated.View>
