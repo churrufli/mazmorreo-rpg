@@ -195,11 +195,11 @@ export interface ItemDef {
 
 export const ITEMS: Record<string, ItemDef> = {
   longsword: { name: 'Espada larga', kind: 'weapon', img: 'espada', value: 15, desc: 'Arma marcial cuerpo a cuerpo. 1d8 cortante.', weapon: { dice: '1d8', type: 'cortante', martial: true } },
-  shortsword: { name: 'Espada corta', kind: 'weapon', img: 'espada', value: 10, desc: 'Arma marcial sutil. 1d6 perforante.', weapon: { dice: '1d6', type: 'perforante', finesse: true, martial: true } },
-  scimitar: { name: 'Cimitarra', kind: 'weapon', img: 'espada', value: 25, desc: 'Arma marcial sutil. 1d6 cortante.', weapon: { dice: '1d6', type: 'cortante', finesse: true, martial: true } },
+  shortsword: { name: 'Espada corta', kind: 'weapon', img: 'espada_corta', value: 10, desc: 'Arma marcial sutil. 1d6 perforante.', weapon: { dice: '1d6', type: 'perforante', finesse: true, martial: true } },
+  scimitar: { name: 'Cimitarra', kind: 'weapon', img: 'cimitarra', value: 25, desc: 'Arma marcial sutil. 1d6 cortante.', weapon: { dice: '1d6', type: 'cortante', finesse: true, martial: true } },
   dagger: { name: 'Daga', kind: 'weapon', img: 'dagas', value: 2, desc: 'Arma sencilla sutil. 1d4 perforante.', weapon: { dice: '1d4', type: 'perforante', finesse: true } },
   mace: { name: 'Maza', kind: 'weapon', img: 'maza', value: 5, desc: 'Arma sencilla. 1d6 contundente.', weapon: { dice: '1d6', type: 'contundente' } },
-  warhammer: { name: 'Martillo de guerra', kind: 'weapon', img: 'maza', value: 15, desc: 'Arma marcial. 1d8 contundente.', weapon: { dice: '1d8', type: 'contundente', martial: true } },
+  warhammer: { name: 'Martillo de guerra', kind: 'weapon', img: 'martillo_guerra', value: 15, desc: 'Arma marcial. 1d8 contundente.', weapon: { dice: '1d8', type: 'contundente', martial: true } },
   weapon_plus1_warhammer: { name: 'Martillo de guerra +1', kind: 'weapon', img: 'martillo_guerra_mas1', value: 400, desc: 'Arma mágica: +1 a las tiradas de ataque y daño. 1d8 contundente.', weapon: { dice: '1d8', type: 'contundente', martial: true, bonus: 1 } },
   quarterstaff: { name: 'Bastón', kind: 'weapon', img: 'baston_mago', value: 2, desc: 'Arma sencilla. 1d6 contundente.', weapon: { dice: '1d6', type: 'contundente' } },
   pick: { name: 'Pico de minero', kind: 'weapon', img: 'pico_minero', value: 5, desc: 'Arma marcial improvisada. 1d8 perforante.', weapon: { dice: '1d8', type: 'perforante', martial: true } },
@@ -250,7 +250,7 @@ export const ITEMS: Record<string, ItemDef> = {
   greataxe: { name: 'Gran hacha', kind: 'weapon', img: 'gran_hacha', value: 30, desc: 'Arma marcial a dos manos. 1d12 cortante.', weapon: { dice: '1d12', type: 'cortante', martial: true } },
   greatsword: { name: 'Mandoble', kind: 'weapon', img: 'mandoble', value: 50, desc: 'Arma marcial a dos manos. 2d6 cortante.', weapon: { dice: '2d6', type: 'cortante', martial: true } },
   halberd: { name: 'Alabarda', kind: 'weapon', img: 'alabarda', value: 20, desc: 'Arma marcial a dos manos. 1d10 cortante.', weapon: { dice: '1d10', type: 'cortante', martial: true } },
-  battleaxe: { name: 'Hacha de guerra', kind: 'weapon', img: 'hacha_guerra_mas1', value: 10, desc: 'Arma marcial. 1d8 cortante.', weapon: { dice: '1d8', type: 'cortante', martial: true } },
+  battleaxe: { name: 'Hacha de guerra', kind: 'weapon', img: 'hacha_guerra', value: 10, desc: 'Arma marcial. 1d8 cortante.', weapon: { dice: '1d8', type: 'cortante', martial: true } },
   battleaxe_plus_one: { name: 'Hacha de guerra +1', kind: 'weapon', img: 'hacha_guerra_mas1', value: 400, desc: 'Arma mágica: +1 a las tiradas de ataque y daño. 1d8 cortante.', weapon: { dice: '1d8', type: 'cortante', martial: true, bonus: 1 } },
   spear: { name: 'Lanza', kind: 'weapon', img: 'lanza', value: 2, desc: 'Arma sencilla. 1d6 perforante.', weapon: { dice: '1d6', type: 'perforante' } },
   hide_armor: { name: 'Armadura de pieles', kind: 'armor', img: 'armadura_pieles', value: 15, desc: 'Armadura media. CA 12 + Destreza (máx. 2).', armor: { base: 12, type: 'medium', dexMax: 2 } },
