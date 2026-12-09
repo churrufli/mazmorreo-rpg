@@ -1,63 +1,82 @@
 """Monta las cartas de la mano para armas, arrojadizos y varitas.
 
 Pone el dibujo recortado del objeto (assets/img/<img>.webp) sobre un fondo pintado
-(combate_mina), con sombra y un halo: cálido en los normales, del color de su magia
-en los mágicos. Sale assets/img/carta_<img>.webp a 256x384, como las de habilidades.
+de su color (ámbar los normales, el de su brillo los mágicos), con sombra y halo.
+Sale assets/img/carta_<img>.webp a 256x384, como las de habilidades.
 
 Uso: python3 scripts/montar-cartas-objetos.py [img ...]   (sin argumentos, todas)
 """
+import os
 import sys
 import numpy as np
-from PIL import Image, ImageEnhance, ImageFilter
+from PIL import Image, ImageChops, ImageEnhance, ImageFilter
 
 IMG = 'assets/img/'
 W, H = 256, 384
-FONDO = 'combate_mina'
-CALIDO = (255, 170, 80)
-# Imagen del objeto -> color del halo si es mágico (None: luz cálida de antorcha).
+# Fondos de carta pintados (8 colores, originales fuera del repositorio).
+FONDOS = os.environ.get('FONDOS', '/mnt/project-files/cartas-armas/fondos/')
+# Imagen del objeto -> (fondo, color del halo si es mágico; None: halo cálido suave).
 CARTAS = {
-    'espada': None, 'dagas': None, 'maza': None, 'baston_mago': None, 'pico_minero': None,
-    'arco_corto': None, 'ballesta_ligera': None, 'gran_hacha': None, 'mandoble': None,
-    'alabarda': None, 'lanza': None,
-    'espada_larga_mas1': (110, 170, 255), 'maza_mas1': (255, 235, 170), 'estoque_mas1': (255, 210, 110),
-    'martillo_guerra_mas1': (90, 170, 255), 'gran_hacha_mas1': (255, 60, 40),
-    'hacha_guerra_mas1': (255, 130, 40), 'arco_largo_mas1': (120, 220, 110),
-    'fuego_alquimista': None, 'vial_acido': None, 'agua_bendita': None, 'red': None, 'frasco_aceite': None,
-    'varita_proyectiles': (190, 110, 255), 'varita_telaranas': (220, 220, 235),
+    'espada': ('ambar', None), 'espada_corta': ('ambar', None), 'cimitarra': ('ambar', None),
+    'dagas': ('ambar', None), 'maza': ('ambar', None), 'martillo_guerra': ('ambar', None),
+    'baston_mago': ('ambar', None), 'pico_minero': ('ambar', None), 'arco_corto': ('ambar', None),
+    'ballesta_ligera': ('ambar', None), 'gran_hacha': ('ambar', None), 'mandoble': ('ambar', None),
+    'alabarda': ('ambar', None), 'lanza': ('ambar', None), 'hacha_guerra': ('ambar', None),
+    'espada_larga_mas1': ('azul', (110, 170, 255)), 'martillo_guerra_mas1': ('azul', (90, 170, 255)),
+    'maza_mas1': ('dorado', (255, 235, 170)), 'estoque_mas1': ('dorado', (255, 210, 110)),
+    'gran_hacha_mas1': ('rojo', (255, 60, 40)), 'hacha_guerra_mas1': ('naranja', (255, 130, 40)),
+    'arco_largo_mas1': ('verde', (120, 220, 110)),
+    'fuego_alquimista': ('naranja', None), 'vial_acido': ('verde', None), 'agua_bendita': ('dorado', None),
+    'red': ('ambar', None), 'frasco_aceite': ('ambar', None),
+    'varita_proyectiles': ('violeta', (190, 110, 255)), 'varita_telaranas': ('plata', (220, 220, 235)),
+    # Pociones, ungüentos, polvo y pergaminos.
+    'pocion_curacion': ('rojo', None), 'pocion_curacion_mayor': ('dorado', None), 'elixir_salud': ('turquesa', None),
+    'pocion_crecimiento': ('rosa', None), 'unguento_restaurador': ('ambar', None), 'pepino_azul': ('ambar', None),
+    'antidoto': ('turquesa', None), 'pocion_resistencia_veneno': ('verde', None), 'pocion_resistencia_acido': ('acido', None),
+    'veneno_basico': ('sombra', None), 'pocion_resistencia_frio': ('azul', None), 'pocion_resistencia_fuego': ('naranja', None),
+    'pocion_resistencia_necrotico': ('sombra', None), 'pocion_fuerza_gigante': ('ambar', None), 'pocion_heroismo': ('azul', None),
+    'pocion_velocidad': ('dorado', None), 'polvo_desaparicion': ('violeta', None),
+    'pergamino_escudo': ('azul', None), 'pergamino_conjuro': ('ambar', None),
 }
 
 
-def fondo(luz):
-    im = Image.open(IMG + FONDO + '.webp').convert('RGB')
-    w, _ = im.size
-    m = int(w * 0.1)
-    c = im.crop((m, 0, w - m, int((w - 2 * m) * 1.5))).resize((W, H), Image.LANCZOS)
-    c = ImageEnhance.Brightness(c.filter(ImageFilter.GaussianBlur(1.2))).enhance(0.75)
+def fondo(color):
+    c = Image.open(FONDOS + color + '.png').convert('RGB').resize((W, H), Image.LANCZOS)
     a = np.array(c, float)
-    y, x = np.mgrid[0:H, 0:W].astype(float)
-    g = np.clip(1 - np.sqrt(((x - W / 2) / W) ** 2 + ((y - H * 0.42) / H * 1.1) ** 2) / 0.5, 0, 1) ** 1.8
-    a += np.array(luz, float)[None, None, :] * g[..., None] * 0.35
+    y = np.mgrid[0:H, 0:W][0].astype(float)
     a *= (1 - np.clip((y - H * 0.75) / (H * 0.25), 0, 1) * 0.5)[..., None]  # cuarto de abajo, para el nombre
     return Image.fromarray(a.clip(0, 255).astype('uint8')).convert('RGBA')
 
 
-def carta(img, magia):
-    bg = fondo(magia or CALIDO)
+def carta(img, color, magia):
+    bg = fondo(color)
     s = int(W * 0.94)
     obj = Image.open(IMG + img + '.webp').convert('RGBA').resize((s, s), Image.LANCZOS)
     pos = ((W - s) // 2, int(H * 0.40 - s / 2))
     alfa = Image.new('L', (W, H), 0)
     alfa.paste(obj.getchannel('A'), pos)
+    # Charco oscuro detrás del arma para separarla del fondo.
+    charco = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    charco.putalpha(alfa.filter(ImageFilter.MaxFilter(15)).filter(ImageFilter.GaussianBlur(14)).point(lambda v: int(v * 0.75)))
+    bg.alpha_composite(charco)
+    # Sombra proyectada, negra y algo desplazada.
     sombra = Image.new('RGBA', (W, H), (0, 0, 0, 0))
-    sombra.putalpha(alfa.point(lambda v: int(v * 0.7)).filter(ImageFilter.GaussianBlur(6)))
-    bg.alpha_composite(sombra, (6, 9))
-    halo = Image.new('RGBA', (W, H), (magia or (255, 200, 120)) + (0,))
-    halo.putalpha(alfa.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(10)).point(lambda v: int(v * (0.8 if magia else 0.35))))
-    bg.alpha_composite(halo)
+    sombra.putalpha(alfa.point(lambda v: int(v * 0.9)).filter(ImageFilter.GaussianBlur(4)))
+    bg.alpha_composite(sombra, (5, 8))
+    if magia:  # halo del color de su magia
+        halo = Image.new('RGBA', (W, H), magia + (0,))
+        halo.putalpha(alfa.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(10)).point(lambda v: int(v * 0.8)))
+        bg.alpha_composite(halo)
+    # Filo fino de luz alrededor de la silueta.
+    filo = Image.new('RGBA', (W, H), (magia or (255, 225, 170)) + (0,))
+    borde = ImageChops.subtract(alfa.filter(ImageFilter.MaxFilter(3)), alfa).filter(ImageFilter.GaussianBlur(0.6))
+    filo.putalpha(borde.point(lambda v: int(v * 0.85)))
+    bg.alpha_composite(filo)
+    obj = Image.merge('RGBA', (*ImageEnhance.Brightness(ImageEnhance.Contrast(obj.convert('RGB')).enhance(1.12)).enhance(1.12).split(), obj.getchannel('A')))
     bg.alpha_composite(obj, pos)
     bg.convert('RGB').save(IMG + 'carta_' + img + '.webp', quality=80)
 
 
 for k in sys.argv[1:] or CARTAS:
-    carta(k, CARTAS[k])
+    carta(k, *CARTAS[k])
     print('carta_' + k)
