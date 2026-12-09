@@ -103,6 +103,8 @@ export const AYUDA_COMBATE: { title: string; text: string }[] = [
 
 export const NOVEDADES: { version: string; items: string[] }[] = [
   { version: 'v0.149', items: [
+    'Cartas del combate más elegantes: sin el marco grueso, con un filo gris fino, un brillo leve, grosor y sombra sobre el suelo. Al ampliarlas se sigue viendo el marco. Cada personaje lleva el medallón de su clase para reconocerlo de un vistazo. En la victoria y en los avisos, junto al nombre de cada personaje sale su cara.',
+    'Campo de batalla renovado: cada zona lleva su placa (rojiza la del enemigo, azulada la vuestra), las espadas cruzadas del centro van en un medallón y los botones del combate llevan icono cuando cabe. Al pulsar Mover, las zonas a las que podéis ir se iluminan en azul.',
     'Al empezar un combate con sorpresa, el cuadro de iniciativa lo dice y marca a los sorprendidos con sus dos dados: el que descartan sale apagado. Así se ve por qué, aun sorprendidos, a veces actúan antes.',
     'Al tocar un arma, armadura o escudo recién encontrado, la ficha compara lo que ganaría cada personaje del grupo. La carta de quien mantiene Arma espiritual lo muestra con los asaltos que le quedan. Los objetos del baúl y de la mochila en la posada tienen nombre para el lector de pantalla.',
     'Las partidas y copias de seguridad de versiones anteriores se ponen al día al cargarlas o restaurarlas. Una copia sin personajes avisa de que no se puede restaurar.',

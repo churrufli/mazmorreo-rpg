@@ -419,7 +419,7 @@ export function Message({ title, lines, choice, table, intro, img, img2, items, 
               {table?.length ? <View style={{ height: 8 }} /> : null}
               {(res ? [] : victoryLines(lines)).map((l, i) => (
                 <FadeIn key={i} delay={i * step} from={6} duration={DUR.panel}>
-                  {l.kind === 'level' ? <LevelUp text={l.title} hp={l.hp} />
+                  {l.kind === 'level' ? <LevelUp text={l.title} hp={l.hp} img={whoIn(l.title, party)?.img} />
                     : l.kind === 'feature' ? (
                       <View style={st.feat}>
                         {l.tag ? <Text style={st.featTag}>{l.tag.toUpperCase()}</Text> : null}
@@ -427,7 +427,8 @@ export function Message({ title, lines, choice, table, intro, img, img2, items, 
                         {l.text ? <Text style={st.featTxt}>{l.text}</Text> : null}
                       </View>
                     )
-                    : l.kind === 'summary' ? <View style={st.sumRow}><View style={st.sumDot} /><Text style={st.summary}>{l.text}</Text></View>
+                    : l.kind === 'summary' ? <View style={st.sumRow}>{whoAt(l.text, party) ? <View style={st.sumFace}><Portrait img={whoAt(l.text, party)!.img} size={24} /></View> : <View style={st.sumDot} />}<Text style={st.summary}>{l.text}</Text></View>
+                    : whoAt(l.text, party) ? <View style={st.faceRow}><View style={st.lineFace}><Portrait img={whoAt(l.text, party)!.img} size={26} /></View><Text style={[st.msgLine, { flex: 1 }]}>{l.text}</Text></View>
                     : <Text style={[st.msgLine, /^Objetivo cumplido/.test(l.text) && st.goalOk, /^Objetivo fallado/.test(l.text) && st.goalKo]}>{l.text}</Text>}
                 </FadeIn>
               ))}
@@ -530,7 +531,13 @@ function Glints({ size }: { size: number }) {
 }
 
 /** Subida de nivel: el recuadro dorado se enciende una vez, con un brillo que lo recorre. */
-function LevelUp({ text, hp }: { text: string; hp?: string }) {
+// Personaje del grupo que se nombra en una línea (el de nombre más largo, por si uno contiene a otro): su cara sale al lado
+// (el autor 2026-12-09: «siempre que se nombre a los personajes tiene que salir un icono con su cara»).
+const whoIn = (t: string, party?: Char[]) => party?.filter(c => t.includes(c.name)).sort((a, b) => b.name.length - a.name.length)[0];
+/** Solo si la línea empieza por su nombre («Dunrae guarda…», «¡Tiko sube…»): así la cara no acompaña a frases de otros. */
+const whoAt = (t: string, party?: Char[]) => { const c = whoIn(t, party); return c && t.replace(/^¡/, '').startsWith(c.name) ? c : undefined; };
+
+function LevelUp({ text, hp, img }: { text: string; hp?: string; img?: ImgKey }) {
   const v = useRef(new Animated.Value(fxOn() ? 0 : 1)).current;
   const [w, setW] = useState(0);
   useEffect(() => { if (fxOn()) Animated.timing(v, { toValue: 1, duration: 900, delay: 200, easing: EASE.inOut, useNativeDriver: true }).start(); }, [v]);
@@ -539,6 +546,7 @@ function LevelUp({ text, hp }: { text: string; hp?: string }) {
       {w && fxFull() ? <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, width: 36, backgroundColor: 'rgba(255,240,200,0.35)',
         transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [-40, w + 10] }) }, { skewX: '-20deg' }] }} /> : null}
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#e0b56e', opacity: v.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 0.22, 0.06] }) }]} />
+      {img ? <View style={{ alignSelf: 'center', marginBottom: 4 }}><Portrait img={img} size={46} /></View> : null}
       <Text style={st.levelUpTxt}>{text}</Text>
       {hp ? <Text style={st.levelUpHp}>{hp}</Text> : null}
     </View>
@@ -673,6 +681,9 @@ const st = StyleSheet.create({
   featTxt: { fontFamily: F.rules, color: C.text, fontSize: 14, lineHeight: 20 },
   // Resumen (PX, nivel máximo, botín): letra de reglas clara, un dato por fila (el autor 2026-12-02: la cursiva fina se leía mal).
   sumRow: { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: 'rgba(0,0,0,0.28)', borderRadius: 6, paddingVertical: 7, paddingHorizontal: 10, marginBottom: 6 },
+  sumFace: { marginRight: 8, marginTop: -2 },
+  faceRow: { flexDirection: 'row', alignItems: 'flex-start' },
+  lineFace: { marginRight: 8, marginTop: -1 },
   sumDot: { width: 7, height: 7, backgroundColor: C.gold, transform: [{ rotate: '45deg' }], marginTop: 7, marginRight: 10 },
   summary: { flex: 1, fontFamily: F.rules, color: C.text, fontSize: 15, lineHeight: 21 },
   winTitle: { fontSize: 28, textShadowColor: '#e0b56e', textShadowRadius: 12 },

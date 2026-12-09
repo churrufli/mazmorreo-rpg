@@ -244,6 +244,10 @@ export function Btn({ img, tint, label, onPress, onLongPress, disabled, off, sma
   // Con imagen dentro, el texto se aparta de ella hacia la derecha.
   const imgPad = img && box ? Math.min(box.width * 0.45, box.height * 2.2) * 0.6 : 0;
   const textInset = (combatTone ? (tight ? 36 : combatPadding * 2) : small ? 24 : 44) + imgPad;
+  // Botones estrechos del combate: el icono va justo delante del texto centrado, si le queda hueco (campo rediseñado, 2026-12-09).
+  const [tw, setTw] = useState(0);
+  const iconLeft = box && tw ? (box.width - tw) / 2 - 21 : 0;
+  const inline = !!icon && !!combatTone && !!tight && iconLeft >= 7;
   let labelLayout = box && combatTone ? buttonLabelLayout(caption, box.width - textInset, combatFont * fontScale * k) : undefined;
   // Tres en una fila: antes de partir la palabra se prueba con letra algo menor.
   if (box && tight && labelLayout && labelLayout.lines.length > 1) {
@@ -306,6 +310,8 @@ export function Btn({ img, tint, label, onPress, onLongPress, disabled, off, sma
           </Animated.View> : null}
           {showIcon ? <View pointerEvents="none" style={{ position: 'absolute', left: 10, top: 0, bottom: 0, justifyContent: 'center', opacity: dim ? 0.6 : 0.92 }}><Icon path={icon!} size={17} color={ink} /></View> : null}
           {corner && combatTone && !tight ? <View pointerEvents="none" style={{ position: 'absolute', right: 12, top: 0, bottom: 0, justifyContent: 'center', opacity: dim ? 0.45 : 0.7 }}><Icon path={corner} size={11} color={ink} /></View> : null}
+          {combatTone && tight && icon && (shownLines?.length ?? 1) === 1 ? <View pointerEvents="none" style={{ position: 'absolute', opacity: 0, flexDirection: 'row' }}><Text onLayout={e => setTw(e.nativeEvent.layout.width)} style={[s.btnText, s.btnTextCombat, { fontSize: labelFs, lineHeight: labelFs * 1.3 }]} numberOfLines={1}>{shown}</Text></View> : null}
+          {inline ? <View pointerEvents="none" style={{ position: 'absolute', left: iconLeft, top: 0, bottom: 0, justifyContent: 'center', opacity: dim ? 0.6 : 0.95 }}><Icon path={icon!} size={16} color={ink} rich={!dim} /></View> : null}
           {combatTone ? <Text testID="combat-button-label" style={[s.btnText, s.btnTextCombat, { ...shade, color: ink, fontSize: labelFs, lineHeight: labelFs * 1.3, textAlign: 'center', width: '100%' }]} numberOfLines={2} ellipsizeMode="clip">{shownLines?.join('\n') ?? shown}</Text> : two
             ? <Text style={[s.btnText, { ...shade, color: ink, fontSize: fs2, lineHeight: fs2 * 1.3, letterSpacing: 0, textAlign: 'center' }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={combatTone ? 1 : 0.75}>{halves[1] ? `${halves[0]}\n${halves[1]}` : shown}</Text>
             : <Text style={[s.btnText, small && s.btnTextSmall, { ...shade, color: ink, ...(combatTone ? { fontSize: combatFont, letterSpacing: 0 } : {}) }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={combatTone ? 1 : 0.7}>{shown}</Text>}
@@ -364,12 +370,16 @@ export const T = ({ children, style, h }: { children: React.ReactNode; style?: T
 );
 
 /** Icono MDI. Con `outline`, lleva borde oscuro y sombra (crecen con el icono) para verse sobre fondos de color. */
-export function Icon({ path, size = 20, color = C.gold, outline }: { path: string; size?: number; color?: string; outline?: boolean }) {
+/** `rich`: con sombra debajo y un degradado de luz de arriba abajo, como metal en relieve (campo rediseñado, 2026-12-09). */
+export function Icon({ path, size = 20, color = C.gold, outline, rich }: { path: string; size?: number; color?: string; outline?: boolean; rich?: boolean }) {
+  const gid = `ic${color.replace(/[^0-9a-z]/gi, '')}`;
   return (
     <Svg width={size} height={size} viewBox={outline ? '-2 -2 28 28' : '0 0 24 24'}>
+      {rich ? <Defs><LinearGradient id={gid} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#fff6dc" /><Stop offset="0.45" stopColor={color} /><Stop offset="1" stopColor={color} stopOpacity={0.7} /></LinearGradient></Defs> : null}
+      {rich ? <Path d={path} fill="#000" fillOpacity={0.65} transform="translate(0.6 1)" /> : null}
       {outline ? <Path d={path} fill="#000" fillOpacity={0.55} stroke="#000" strokeOpacity={0.55} strokeWidth={2.4} strokeLinejoin="round" transform="translate(0.7 1.1)" /> : null}
       {outline ? <Path d={path} fill={color} stroke="#1a0f05" strokeWidth={2.2} strokeLinejoin="round" /> : null}
-      <Path d={path} fill={color} />
+      <Path d={path} fill={rich ? `url(#${gid})` : color} />
     </Svg>
   );
 }

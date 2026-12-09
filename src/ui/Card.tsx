@@ -33,6 +33,8 @@ export interface CardInfo {
   slots?: { have: number[]; max: number[] };
   /** Estados con su esfera (abajo de la carta). */
   states?: StateTag[];
+  /** Clase del personaje: su medallón sale en la carta para reconocerlo de un vistazo. */
+  cls?: Char['cls'];
 }
 
 // Grietas de la carta rota (coordenadas en una carta de 100x150).
@@ -88,8 +90,10 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
   }, [info.hp]); // eslint-disable-line react-hooks/exhaustive-deps
   const hp = fxDelay ? hpLate : info.hp;
   const down = hp <= 0;
-  // Hueco de la ilustración, medido sobre el marco v3 (512x768, sin placas): entra un poco bajo el borde.
-  const ax = w * 0.03, ay = h * 0.013, aw = w * 0.94, ah = h * 0.974;
+  // Hueco de la ilustración. Ampliada, medido sobre el marco v3 (512x768): entra un poco bajo el borde.
+  // En el campo la carta no lleva marco, solo un filo gris fino, y la ilustración llega al borde (2026-12-09).
+  const ax = full ? w * 0.03 : 0, ay = full ? h * 0.013 : 0, aw = full ? w * 0.94 : w, ah = full ? h * 0.974 : h;
+  const medal = Math.max(12, Math.min(36 * grow, w * 0.26));
   // Franja de PG y CA dentro de la ilustración, abajo, sobre un degradado (como el nombre arriba): así los números
   // nunca tocan el borde de la carta. La placa del marco queda como adorno.
   const plateH = fs * 1.7, plateTop = h * 0.975 - plateH;
@@ -263,7 +267,7 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
             ? <Crop img={info.img} w={aw} h={ah} zoom={full ? (aw * 1.5) / ah : 1.85} fy={full ? 0.1 : 0.26} topShare={0.25} />
             : <Crop img={info.img} w={aw} h={ah} zoom={(aw * 1.5) / ah} fy={0.15} topShare={0.25} />}
         </View>
-        <Image source={IMG.marco_carta_v3} style={{ position: 'absolute', left: 0, top: 0, width: w, height: h }} resizeMode="stretch" />
+        {full ? <Image source={IMG.marco_carta_v3} style={{ position: 'absolute', left: 0, top: 0, width: w, height: h }} resizeMode="stretch" /> : null}
         {/* Nombre sobre una franja translúcida encima de la ilustración. */}
         <Svg pointerEvents="none" style={{ position: 'absolute', left: ax, top: ay }} width={aw} height={nameFs * (1.2 * nameLines + 1.2)}>
           <Defs><LinearGradient id="nameG" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#0a0806" stopOpacity={0.88} /><Stop offset="0.6" stopColor="#0a0806" stopOpacity={0.6} /><Stop offset="1" stopColor="#0a0806" stopOpacity={0} /></LinearGradient></Defs>
@@ -272,6 +276,12 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
         <View style={[st.nameBand, { top: ay + h * 0.004, height: nameFs * (nameLines === 2 ? 2.3 : 1.5), left: ax, width: aw }]}>
           <Text style={[st.name, { fontSize: nameFs, lineHeight: nameFs * (nameLines === 2 ? 1.12 : 1.5) }]} numberOfLines={nameLines}>{twoLines ? `${halves![0]}\n${halves![1]}` : info.name}</Text>
         </View>
+        {/* Medallón de la clase: arriba a la izquierda, bajo el nombre, para saber de un vistazo quién es quién. */}
+        {info.cls ? (
+          <View pointerEvents="none" style={[st.medal, { left: ax + w * 0.035, top: ay + nameFs * (nameLines === 2 ? 2.4 : 1.6), width: medal, height: medal, borderRadius: medal / 2 }]}>
+            <Image source={IMG[`medalla_${info.cls}` as ImgKey]} style={{ width: medal, height: medal }} accessibilityIgnoresInvertColors />
+          </View>
+        ) : null}
         <Svg pointerEvents="none" style={{ position: 'absolute', left: ax, top: plateTop - plateH * 0.6 }} width={aw} height={plateH * 1.6}>
           <Defs><LinearGradient id="plate" x1="0" y1="1" x2="0" y2="0"><Stop offset="0" stopColor="#0a0806" stopOpacity={0.85} /><Stop offset="0.62" stopColor="#0a0806" stopOpacity={0.6} /><Stop offset="1" stopColor="#0a0806" stopOpacity={0} /></LinearGradient></Defs>
           <Rect width={aw} height={plateH * 1.6} fill="url(#plate)" />
@@ -302,6 +312,16 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
             <Text style={[st.statTxt, { fontSize: numFs, lineHeight: numFs * 1.45, height: numFs * 1.45 }]}>{info.ac}</Text>
           </View>
         </View>
+        {/* En el campo: un brillo muy leve que entra por la esquina de arriba y un filo gris fino, como una carta de verdad. */}
+        {!full ? (
+          <>
+            <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width={w} height={h}>
+              <Defs><LinearGradient id="gloss" x1="0" y1="0" x2="1" y2="0.75"><Stop offset="0" stopColor="#fff" stopOpacity={0.2} /><Stop offset="0.28" stopColor="#fff" stopOpacity={0.04} /><Stop offset="0.45" stopColor="#fff" stopOpacity={0} /></LinearGradient></Defs>
+              <Rect width={w} height={h} fill="url(#gloss)" />
+            </Svg>
+            <View pointerEvents="none" style={st.edgeThin} />
+          </>
+        ) : null}
         {/* Caído o muerto: un velo que se va oscureciendo (rojizo si aún puede salvarse). */}
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: info.dead ? 'rgba(0,0,0,0.55)' : 'rgba(50,6,6,0.4)', opacity: downV }]} />
         {stFx && fxOn() ? <StateFx key={stFx.n} w={w} h={h} t={stV} good={stFx.good} /> : null}
@@ -832,6 +852,8 @@ const st = StyleSheet.create({
   // Sin elevation ni sombra: en Android, al quitarlas la carta podía quedarse en negro.
   card: { borderRadius: 8, overflow: 'hidden', backgroundColor: '#000' },
   edge: { ...StyleSheet.absoluteFillObject, borderRadius: 8, borderWidth: 1.5, borderColor: 'transparent' },
+  edgeThin: { ...StyleSheet.absoluteFillObject, borderRadius: 8, borderWidth: 1, borderColor: 'rgba(176,176,170,0.7)', borderTopColor: 'rgba(214,214,206,0.85)' },
+  medal: { position: 'absolute', backgroundColor: 'rgba(0,0,0,0.45)', borderWidth: 1, borderColor: 'rgba(232,206,150,0.55)', overflow: 'hidden', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.8, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } },
   band: { position: 'absolute', justifyContent: 'center' },
   name: { fontFamily: F.textBold, color: '#f0d9a8', textAlign: 'center', includeFontPadding: false, textAlignVertical: 'center', textShadowColor: '#000', textShadowRadius: 3 },
   stats: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
