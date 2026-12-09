@@ -25,7 +25,7 @@ import { CLASSES, DmgType, ITEMS } from '../data/srd';
 import { setEndOpen } from '../sonido';
 import { Settings } from '../ui/Settings';
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { Icon, NineSlice, Panel, Piel } from '../ui/kit';
+import { BTN_IMG, Icon, NineSlice, Panel, Piel } from '../ui/kit';
 import { mdiAutoFix, mdiShieldOutline, mdiShoePrint, mdiBookOpenPageVariantOutline, mdiFlaskRoundBottomOutline, mdiBowArrow, mdiBullseyeArrow, mdiCardsOutline, mdiCogOutline, mdiFire, mdiGestureTap, mdiInformationOutline, mdiShieldSword, mdiSword, mdiCircle, mdiRhombus, mdiSwapVertical, mdiLightningBolt, mdiRun, mdiScriptTextOutline, mdiSwordCross, mdiCreation, mdiChevronDown, mdiChevronUp, mdiChevronRight, mdiDotsVertical, mdiArrowLeftBold, mdiArrowRightBold, mdiStairsUp, mdiTrophyOutline, mdiHeartPlus, mdiBottleTonicPlus, mdiScriptOutline, mdiMagicStaff, mdiBomb, mdiSpiderWeb, mdiShimmer, mdiFullscreen, mdiKeyboardOutline, mdiArrowLeft, mdiStarFourPoints, mdiSkullOutline } from '@mdi/js';
 import { CombatGroup, groupOf, menuActionsFor, quickAttack } from '../ui/combatMenu';
 import { slotsLeft } from '../engine/rules';
@@ -101,6 +101,45 @@ function PlacaFondo({ src }: { src: number }) {
   );
 }
 /** Carta de la mano (maqueta v4): fondo del color de su familia, marco dorado, icono grande y gema hexagonal con su coste. */
+/**
+ * Botones de familia (Atacar, Habilidades, Objetos, Esquivar) al estilo de la referencia de ChatGPT (2026-12-09):
+ * misma altura, ancho según su nombre, icono y letra con serifa. Si no caben con el icono al lado, el icono va encima.
+ */
+const CAT_H = 44;
+const catText = (t: string, fs: number) => t.length * fs * 0.46 + 4;
+function catLayout(labels: string[], rowW: number) {
+  const free = rowW - (labels.length - 1) * 4;
+  for (const fs of [16, 15, 14]) {
+    const need = labels.map(t => catText(t, fs) + 21 + 30);
+    if (need.reduce((a, b) => a + b, 0) <= free) return { side: true, fs, need };
+  }
+  const fs = 13.5;
+  return { side: false, fs, need: labels.map(t => catText(t, fs) + 22) };
+}
+function CatBtn({ tint, icon, label, fs, side, grow, primary, off, disabled, lit, onPress, onLongPress, onInfo }: {
+  tint: string; icon: string; label: string; fs: number; side: boolean; grow: number; primary?: boolean; off?: boolean; disabled?: boolean; lit?: object;
+  onPress: () => void; onLongPress: () => void; onInfo: () => void;
+}) {
+  const img = BTN_IMG[tint];
+  const stone = !!img.cy;
+  const cap = img.cx * CAT_H / img.sh;
+  const up = label.toLocaleUpperCase('es-ES');
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={up} accessibilityState={{ disabled, selected: primary }} disabled={disabled} onPress={onPress} onLongPress={onLongPress} delayLongPress={350}
+      style={[st.cat, { flexGrow: grow, flexBasis: 0, maxWidth: grow + 50 }, lit]}>
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, (off || disabled) && { opacity: 0.5 }]}>
+        <NineSlice src={IMG[img.k]} sw={img.sw} sh={img.sh} cx={img.cx} cy={img.cy ?? 0} dx={stone ? 12 : cap} dy={stone ? 12 : 0} />
+        {primary ? <View style={[StyleSheet.absoluteFill, { borderRadius: stone ? 8 : CAT_H / 2, borderWidth: 1.5, borderColor: C.goldHi }]} /> : null}
+      </View>
+      <View pointerEvents="none" style={[side ? st.catRow : st.catCol, (off || disabled) && { opacity: 0.6 }]}>
+        <View><Icon path={icon} size={side ? 17 : 14} color="#f6e7c8" rich /></View>
+        <View><Text testID="combat-button-label" numberOfLines={1} style={[st.catTxt, { fontSize: fs, lineHeight: fs * (side ? 1.2 : 1.05) }]}>{label}</Text></View>
+      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Información sobre ${up}`} onPress={e => { e.stopPropagation(); onInfo(); }} style={st.catInfo} />
+    </Pressable>
+  );
+}
+
 function AccionCarta({ w, tint, icon, cost, label, sel, off, disabled, badge, onPress, onLongPress }: {
   w: number; tint?: string; icon: string; cost: Action['cost']; label: string; sel?: boolean; off?: boolean; disabled?: boolean;
   badge?: { text: string; color: string }; onPress: () => void; onLongPress?: () => void;
@@ -192,6 +231,7 @@ export function Combat() {
   const [menuOpen, setMenuOpen] = useState(false);
   // Cuadro de explicación superpuesto a los botones (pulsación prolongada, como en las primeras versiones).
   const [tip, setTip] = useState<Tip>();
+  const [catW, setCatW] = useState(0);
   const [targetFeedback, setTargetFeedback] = useState<string>();
   // Ajustes encima del combate: mientras están abiertos, el combate se para (el autor 2026-11-05).
   const [opts, setOpts] = useState(false);
@@ -982,27 +1022,25 @@ export function Combat() {
         ) : !cb.result ? (
           <>
             {/* Las tres familias siempre en el mismo sitio; una vacía sale apagada en vez de desaparecer. */}
-            <View testID="combat-categories" style={[st.categoryRow, lit('categories')]}>
-              {CATEGORIES.map(([id, labelTxt]) => {
-                const has = groups.includes(id);
-                return (
-                  <Btn key={id} tint={GROUP_TINT[id]} small combatTone="parent" tight disabled={!ready} icon={{ attack: mdiSwordCross, skills: mdiBookOpenPageVariantOutline, items: mdiFlaskRoundBottomOutline }[id]} onInfo={() => showCategory(id)} onLongPress={() => showCategory(id)} primary={activeGroup === id}
-                    off={!has || menu.filter(a => groupOf(a) === id).every(a => !!a.off)}
-                    label={labelTxt.toLocaleUpperCase('es-ES')}
-                    onPress={() => { if (!has) { setSel(undefined); setTip({ title: labelTxt.toLocaleUpperCase('es-ES'), text: EMPTY_GROUP[id] }); return; } lastGroup.current[me.key] = id; setActionGroup(id); close(); }}
-                    style={{ ...st.categoryOrnate, ...(tuto?.target === 'items' && id === 'items' ? st.tutoLit : null) }} />
-                );
-              })}
-              {/* Esquivar: bloque de piedra con el escudo encima del nombre (maqueta v4). */}
-              {dodgeAct ? (
-                <Pressable accessibilityRole="button" accessibilityLabel="ESQUIVAR" accessibilityState={{ disabled: !ready, selected: tip?.a?.id === dodgeAct.id }} disabled={!ready}
-                  onPress={() => choose(dodgeAct)} onLongPress={() => choose(dodgeAct, true)} delayLongPress={350} style={[st.dodge, !!dodgeAct.off && { opacity: 0.5 }]}>
-                  <NineSlice src={IMG.boton_neutro} sw={600} sh={437} cx={100} cy={100} dx={12} dy={12} />
-                  <View><Icon path={mdiShieldOutline} size={15} color="#f0dfbd" rich /></View>
-                  <Text style={st.dodgeTxt}>Esquivar</Text>
-                  <Pressable accessibilityRole="button" accessibilityLabel="Información sobre ESQUIVAR" onPress={e => { e.stopPropagation(); choose(dodgeAct, true); }} style={st.dodgeInfo} />
-                </Pressable>
-              ) : null}
+            <View testID="combat-categories" onLayout={e => setCatW(e.nativeEvent.layout.width)} style={[st.categoryRow, lit('categories')]}>
+              {(() => {
+                const items = [...CATEGORIES.map(([id, labelTxt]) => ({ id, labelTxt })), ...(dodgeAct ? [{ id: 'dodge' as const, labelTxt: 'Esquivar' }] : [])];
+                const lay = catLayout(items.map(i => i.labelTxt), catW || controlsWidth - 12);
+                return items.map(({ id, labelTxt }, i) => {
+                  if (id === 'dodge') {
+                    return <CatBtn key="dodge" tint="neutro" icon={mdiShieldOutline} label="Esquivar" fs={lay.fs} side={lay.side} grow={lay.need[i]} disabled={!ready} off={!!dodgeAct!.off} primary={tip?.a?.id === dodgeAct!.id}
+                      onPress={() => choose(dodgeAct!)} onLongPress={() => choose(dodgeAct!, true)} onInfo={() => choose(dodgeAct!, true)} />;
+                  }
+                  const has = groups.includes(id);
+                  return (
+                    <CatBtn key={id} tint={GROUP_TINT[id]!} icon={{ attack: mdiSwordCross, skills: mdiBookOpenPageVariantOutline, items: mdiFlaskRoundBottomOutline }[id]} label={labelTxt} fs={lay.fs} side={lay.side} grow={lay.need[i]}
+                      disabled={!ready} primary={activeGroup === id} off={!has || menu.filter(a => groupOf(a) === id).every(a => !!a.off)}
+                      lit={tuto?.target === 'items' && id === 'items' ? st.tutoLit : undefined}
+                      onInfo={() => showCategory(id)} onLongPress={() => showCategory(id)}
+                      onPress={() => { if (!has) { setSel(undefined); setTip({ title: labelTxt.toLocaleUpperCase('es-ES'), text: EMPTY_GROUP[id] }); return; } lastGroup.current[me.key] = id; setActionGroup(id); close(); }} />
+                  );
+                });
+              })()}
             </View>
             {/* Mano de acciones (maqueta v4): una carta por acción, con su icono y la gema de su coste; Mover, la última. */}
             <Animated.View style={{ flex: 1, opacity: groupFade, transform: [{ translateY: groupFade.interpolate({ inputRange: [0, 1], outputRange: [4, 0] }) }] }}>
@@ -1482,9 +1520,11 @@ const st = StyleSheet.create({
   glowEnemy: { shadowColor: '#ff4632' },
   glowParty: { shadowColor: '#4696ff' },
   bandBare: { paddingTop: 6 },
-  dodge: { width: 70, height: 44, alignItems: 'center', justifyContent: 'center' },
-  dodgeTxt: { fontFamily: F.textBold, color: '#efe2c8', fontSize: 12.5, lineHeight: 14, textShadowColor: '#000', textShadowRadius: 3 },
-  dodgeInfo: { position: 'absolute', right: 0, top: 0, width: 18, height: 18 },
+  cat: { height: CAT_H, minWidth: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
+  catRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  catCol: { alignItems: 'center', gap: 1 },
+  catTxt: { fontFamily: F.textBold, color: '#f6e7c8', textShadowColor: '#000', textShadowRadius: 3, textAlign: 'center' },
+  catInfo: { position: 'absolute', right: 0, top: 0, width: 18, height: 18 },
   handSel: { shadowColor: '#ffb84a', shadowOpacity: 0.85, shadowRadius: 8, shadowOffset: { width: 0, height: 0 } },
   handName: { position: 'absolute', left: 6, right: 6, bottom: 9, textAlign: 'center', fontFamily: F.textBold, color: '#efe2c8', textShadowColor: '#000', textShadowRadius: 3 },
   handBadge: { position: 'absolute', left: 0, right: 0, bottom: '30%', textAlign: 'center', textShadowColor: '#000', textShadowRadius: 3, fontFamily: F.rulesBold, fontSize: 8.5 },

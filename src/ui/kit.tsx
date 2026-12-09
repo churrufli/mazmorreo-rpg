@@ -152,7 +152,7 @@ export function NineSlice({ src, sw, sh, cx, cy, dx, dy, style }: { src: ImageSo
 }
 
 /** Botones del combate pintados (lote de ChatGPT, 2026-12-09): uno por familia de color. Tamaño de cada imagen y punta. */
-const BTN_IMG: Record<string, { k: ImgKey; sw: number; sh: number; cx: number; cy?: number }> = {
+export const BTN_IMG: Record<string, { k: ImgKey; sw: number; sh: number; cx: number; cy?: number }> = {
   [P.rojo]: { k: 'boton_ataque', sw: 600, sh: 195, cx: 110 },
   [P.azul]: { k: 'boton_habilidades', sw: 600, sh: 193, cx: 100 },
   [P.verde]: { k: 'boton_objetos', sw: 600, sh: 193, cx: 100 },
