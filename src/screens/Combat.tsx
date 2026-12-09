@@ -596,10 +596,10 @@ export function Combat() {
     const id = k === 'atk' ? arg : g.party.flatMap(c => c.items).find(i => i.uid === arg)?.id;
     return id && ITEMS[id]?.img ? IMG[ITEMS[id].img] : undefined;
   };
-  // Carta montada del arma, arrojadizo o varita (scripts/montar-cartas-objetos.py).
+  // Carta montada del arma, arrojadizo, varita, poción o pergamino (scripts/montar-cartas-objetos.py).
   const cardOf = (a: Action) => {
     const [k, arg] = a.id.split(':');
-    if (!['atk', 'throw', 'wand', 'web'].includes(k)) return undefined;
+    if (!['atk', 'throw', 'wand', 'web', 'potion', 'scroll', 'dust'].includes(k)) return undefined;
     const id = k === 'atk' ? arg : g.party.flatMap(c => c.items).find(i => i.uid === arg)?.id;
     const key = id && ITEMS[id]?.img ? `carta_${ITEMS[id].img}` : '';
     return key in IMG ? IMG[key as ImgKey] : undefined;
