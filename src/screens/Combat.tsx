@@ -202,7 +202,61 @@ function Losa({ enemy, w }: { enemy: boolean; w: number }) {
   );
 }
 /** Alto de la línea de combate entre los dos bandos. */
-const DIVIDER = 16;
+const DIVIDER = 26;
+
+function GoldRule({ end }: { end: 'left' | 'right' }) {
+  const left = end === 'left';
+  const id = `combatGold-${end}`;
+  return (
+    <View style={st.dividerRule}>
+      <Svg width="100%" height={7}>
+        <Defs>
+          <LinearGradient id={id} x1={left ? '0%' : '100%'} y1="0%" x2={left ? '100%' : '0%'} y2="0%">
+            <Stop offset="0" stopColor="#78532e" stopOpacity={0} />
+            <Stop offset="0.35" stopColor="#9b713e" stopOpacity={0.76} />
+            <Stop offset="1" stopColor="#dabe81" />
+          </LinearGradient>
+        </Defs>
+        <Rect y={2} width="100%" height={1.5} fill={`url(#${id})`} />
+        <Rect y={5} width="100%" height={1} fill={`url(#${id})`} opacity={0.5} />
+      </Svg>
+    </View>
+  );
+}
+
+function BattleDivider() {
+  return (
+    <View style={st.divider} pointerEvents="none" testID="combat-divider">
+      <GoldRule end="left" />
+      <View style={st.dividerCrest} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Svg width={42} height={26} viewBox="0 0 42 26" style={StyleSheet.absoluteFill}>
+          <Path d="M1 13 L5 10 L9 13 L5 16 Z M33 13 L37 10 L41 13 L37 16 Z" fill="#382518" stroke="#b48b51" />
+          <Path d="M21 1 L33 13 L21 25 L9 13 Z" fill="#17100b" stroke="#dfbd79" strokeWidth={1.2} />
+          <Path d="M21 4 L30 13 L21 22 L12 13 Z" fill="#422d1a" stroke="#896438" />
+          <Path d={mdiSwordCross} transform="translate(14.5 6.5) scale(0.54)" fill="#f0d7a2" />
+        </Svg>
+      </View>
+      <GoldRule end="right" />
+      <Text style={[st.dividerLabel, st.dividerEnemies]}>Enemigos</Text>
+      <Text style={[st.dividerLabel, st.dividerParty]}>Grupo</Text>
+    </View>
+  );
+}
+
+function BattleTint({ enemy }: { enemy?: boolean }) {
+  const id = enemy ? 'battleTintEnemy' : 'battleTintParty';
+  return (
+    <Svg pointerEvents="none" width="100%" height="100%" style={StyleSheet.absoluteFill}>
+      <Defs>
+        <RadialGradient id={id} cx="50%" cy={enemy ? '70%' : '30%'} rx="55%" ry="74%">
+          <Stop offset="0" stopColor={enemy ? '#8b3c2b' : '#a98349'} stopOpacity={enemy ? 0.23 : 0.14} />
+          <Stop offset="1" stopColor={enemy ? '#8b3c2b' : '#a98349'} stopOpacity={0} />
+        </RadialGradient>
+      </Defs>
+      <Rect width="100%" height="100%" fill={`url(#${id})`} />
+    </Svg>
+  );
+}
 /** Alto que añade cada banda de zona además de sus cartas: su rótulo centrado encima, márgenes y borde. */
 const BAND_PAD = LABEL_H + 13;
 /** Zonas del campo a las que lleva cada opción de movimiento. */
@@ -927,6 +981,7 @@ export function Combat() {
       <View style={{ flex: 1, minHeight: 0 }} onLayout={e => setArea(e.nativeEvent.layout.height)}>
         <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, justifyContent: 'space-evenly' }}>
           <View>
+            <BattleTint enemy />
             {ledgeZone ? renderLedge() : null}
             <View style={{ flexDirection: 'row', alignItems: 'stretch' }}>
               {renderFlank('left') ?? (flankOf('right').length ? <View style={{ width: cardW + 14 }} /> : null)}
@@ -940,12 +995,9 @@ export function Combat() {
             {SIDES.map(sd => renderGhost(`flank-${sd}`))}
             {ledgeZone ? renderGhost('ledge') : null}
           </View>
-          <View style={st.divider} pointerEvents="none">
-            <View style={st.dividerLine} />
-            <Image source={IMG.medallon_combate} style={st.dividerMedal} />
-            <View style={st.dividerLine} />
-          </View>
+          <BattleDivider />
           <View>
+            <BattleTint />
             {renderRow('party', 'front')}
             {renderRow('party', 'back')}
             {rearUs.length ? renderRear() : null}
@@ -1273,7 +1325,7 @@ function CombatHelp({ onClose }: { onClose: () => void }) {
             {/* Esquema de la pantalla con sus zonas numeradas. */}
             <View style={st.scheme}>
               <View style={st.schemeRow}><Mini red /><Mini red n={1} /><Mini red /></View>
-              <View style={st.schemeLine}><View style={st.dividerLine} /><Icon path={mdiSwordCross} size={12} /><View style={st.dividerLine} /></View>
+              <View style={st.schemeLine}><View style={st.schemeRule} /><Icon path={mdiSwordCross} size={12} /><View style={st.schemeRule} /></View>
               <View style={st.schemeRow}><Mini lit n={2} /><Mini /></View>
               <View style={st.schemeLog}><Num n={3} /><Text style={st.schemeTxt}>Kaelor · ● ◆ ⇅</Text><Icon path={mdiInformationOutline} size={14} /></View>
               <View style={st.schemeBtns}>
@@ -1534,9 +1586,12 @@ const st = StyleSheet.create({
   ghostBand: { borderRadius: UI.radius.lg, borderWidth: 1, borderColor: 'rgba(74,162,255,0.75)', backgroundColor: 'rgba(40,90,150,0.18)' },
   ghostTxt: { fontFamily: F.textBold, color: C.goldHi, fontSize: 14 },
   ghostSub: { fontFamily: F.rules, color: C.text, fontSize: 10, textAlign: 'center' },
-  divider: { height: DIVIDER, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 54 },
-  dividerLine: { flex: 1, height: 2, borderRadius: 1, backgroundColor: '#5aa6e0', shadowColor: '#3c96f0', shadowOpacity: 0.8, shadowRadius: 5, shadowOffset: { width: 0, height: 0 } },
-  dividerMedal: { width: 34, height: 34, marginVertical: -10 },
+  divider: { height: DIVIDER, width: '100%', maxWidth: 820, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12 },
+  dividerRule: { flex: 1 },
+  dividerCrest: { width: 42, height: 26, alignItems: 'center', justifyContent: 'center' },
+  dividerLabel: { position: 'absolute', left: 16, fontFamily: F.textBold, fontSize: 10, lineHeight: 12, includeFontPadding: false, letterSpacing: 0.8, textTransform: 'uppercase', textShadowColor: '#100b08', textShadowRadius: 4, paddingHorizontal: 4, backgroundColor: 'rgba(20,14,10,0.78)', borderRadius: 2, overflow: 'hidden' },
+  dividerEnemies: { top: 0, color: '#f0bba4' },
+  dividerParty: { bottom: 0, color: '#f0dbad' },
   // Sombra suave bajo cada carta: se separan del fondo sin marcos de más.
   // La sombra la pone la pieza (sombra de contacto en el suelo), no la caja.
   cardWrap: { marginHorizontal: 3, borderRadius: 8 },
@@ -1575,6 +1630,7 @@ const st = StyleSheet.create({
   schemeRow: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginVertical: 4 },
   miniCard: { width: 38, height: 54, borderRadius: 4, borderWidth: 2, borderColor: C.border, backgroundColor: '#2a2119', alignItems: 'center', justifyContent: 'center' },
   schemeLine: { flexDirection: 'row', alignItems: 'center', gap: 4, marginHorizontal: 30, marginVertical: 2 },
+  schemeRule: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: '#b48b51' },
   schemeLog: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#000a', borderRadius: 4, padding: 4, marginVertical: 2 },
   schemeTxt: { fontFamily: F.text, color: C.text, fontSize: 13, flex: 1, marginLeft: 4 },
   schemeBtns: { flexDirection: 'row', gap: 4, marginTop: 6 },
