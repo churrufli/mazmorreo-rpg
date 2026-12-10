@@ -100,7 +100,9 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
   // Hueco de la ilustración. Ampliada, medido sobre el marco v3 (512x768): entra un poco bajo el borde.
   // En el campo la carta no lleva marco, solo un filo gris fino, y la ilustración llega al borde (2026-12-09).
   const medal = Math.max(12, Math.min(36 * grow, w * 0.26));
-  const FRAMED_PLATE = h * 0.19;
+  const fieldStatH = Math.max(h * 0.19, 13);
+  const fieldSlotsSize = framed && info.slots?.max.some(n => n > 0) ? Math.min(13, fs * 1.15) : 0;
+  const FRAMED_PLATE = fieldStatH + (fieldSlotsSize ? fieldSlotsSize + 1 : 0);
   const orb = Math.max(12, Math.min(30 * grow, w * 0.2));
   const person = !!FACE[info.img] && !['corazon_hueco', 'dragon_blanco_joven'].includes(info.img);
   // Tamaño del nombre calculado (adjustsFontSizeToFit hacía temblar los nombres de cartas vecinas). Si en una línea
@@ -123,6 +125,8 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
   const plateH = framed ? FRAMED_PLATE : fs * 1.7, plateTop = framed ? h - FRAMED_PLATE : h * 0.975 - plateH;
   // Cifras (PG y CA): letra sans de interfaz, algo menor que la de título para que quepa «28/28».
   const numFs = Math.max(8.5, fs * 0.88);
+  const statIconSize = framed ? Math.min(fs * 1.1, w * 0.115) : fs * 1.1;
+  const statTextSize = { fontSize: numFs, lineHeight: numFs * 1.45, height: numFs * 1.45 };
   const anim = useRef(new Animated.Value(1)).current;
   const shake = useRef(new Animated.Value(0)).current;
   const turnGlow = useRef(new Animated.Value(0)).current;
@@ -139,6 +143,7 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
     return () => pulse.stop();
   }, [active, fxm]); // eslint-disable-line react-hooks/exhaustive-deps
   const aiming = (target || help || support) && !down;
+  const targetColor = target ? '#ffb095' : help ? '#a9e7ae' : support ? '#a7d6ff' : undefined;
   const aimGlow = useRef(new Animated.Value(1)).current;
   useEffect(() => {
     if (!aiming || fxm !== 'full') { aimGlow.setValue(1); return; }
@@ -271,6 +276,24 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
       {(target || help || support) && !down ? <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { opacity: aimGlow, transform: [{ scale: lift }] }]}>
         <View style={{ position: 'absolute', left: -3, top: -3, right: -3, bottom: -3, borderRadius: 11, borderWidth: 2.5, borderColor: target ? 'rgba(224,83,63,0.45)' : help ? 'rgba(95,191,114,0.45)' : 'rgba(111,168,220,0.45)' }} />
       </Animated.View> : null}
+      {framed && selecting && targetColor ? (
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { zIndex: 5, transform: [{ scale: lift }] }]}>
+          <Svg width={w} height={h}>
+            <Path
+              d={`
+                M2 12 V7 Q2 2 7 2 H12
+                M${w - 12} 2 H${w - 7} Q${w - 2} 2 ${w - 2} 7 V12
+                M2 ${h - 12} V${h - 7} Q2 ${h - 2} 7 ${h - 2} H12
+                M${w - 12} ${h - 2} H${w - 7} Q${w - 2} ${h - 2} ${w - 2} ${h - 7} V${h - 12}
+              `}
+              fill="none"
+              stroke={targetColor}
+              strokeWidth={2}
+              strokeLinecap="round"
+            />
+          </Svg>
+        </Animated.View>
+      ) : null}
       <Animated.View style={[st.card, { width: w, height: h, transform: [{ translateX: Animated.add(shake, dodgeX) }, { scale: lift }] }, (dim || down) && !breaking && { opacity: info.dead ? 0.45 : down ? 0.62 : 0.45 },
         breaking && { opacity: crack.interpolate({ inputRange: [0, 1, 2], outputRange: [1, 1, 0] }), transform: [{ scale: crack.interpolate({ inputRange: [0, 1, 1.15, 2], outputRange: [1, 1, 1.04, 0.8] }) }, { rotate: crack.interpolate({ inputRange: [0, 1, 2], outputRange: ['0deg', '0deg', '8deg'] }) }] }]}>
         {/* Turno activo: un filo dorado fino que respira; el halo va por fuera de la carta y no tapa la ilustración. */}
@@ -282,7 +305,7 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
         </View>
         {full ? <Image source={IMG.marco_carta_v3} style={{ position: 'absolute', left: 0, top: 0, width: w, height: h }} resizeMode="stretch" /> : null}
         {framed ? <View pointerEvents="none" style={[st.strip, { top: 0, height: stripH, borderBottomWidth: 1 }]} /> : null}
-        {framed ? <View pointerEvents="none" style={[st.strip, { bottom: 0, height: FRAMED_PLATE, borderTopWidth: 1 }]} /> : null}
+        {framed ? <View pointerEvents="none" style={[st.strip, st.statsPlate, { height: FRAMED_PLATE }]} /> : null}
         {/* Nombre sobre una franja translúcida encima de la ilustración. */}
         {framed ? null : <Svg pointerEvents="none" style={{ position: 'absolute', left: ax, top: ay }} width={aw} height={nameFs * (1.2 * nameLines + 1.2)}>
           <Defs><LinearGradient id="nameG" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#0a0806" stopOpacity={0.88} /><Stop offset="0.6" stopColor="#0a0806" stopOpacity={0.6} /><Stop offset="1" stopColor="#0a0806" stopOpacity={0} /></LinearGradient></Defs>
@@ -320,15 +343,20 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
         <View style={{ position: 'absolute', left: framed ? 0 : ax + 1, width: framed ? w : aw - 2, top: framed ? plateTop - 3 : plateTop - (w < 100 ? 4 : 6) }}>
           <Bar value={hp} max={info.maxHp} height={w < 100 ? 4 : 5} />
         </View>
-        <View style={[st.band, st.stats, framed ? { top: plateTop, height: plateH, left: w * 0.06, right: w * 0.06 } : { top: plateTop, height: plateH, left: ax + w * 0.03, right: w - ax - aw + w * 0.03 }]}>
-          <View style={st.stat}>
-            <Image source={IMG.icono_puntos_golpe} style={{ width: fs * 1.1, height: fs * 1.1 }} />
-            <Text style={[st.statTxt, { fontSize: numFs, lineHeight: numFs * 1.45, height: numFs * 1.45 }]} numberOfLines={1}>{Math.max(0, hp)}{w >= 64 ? <Text style={[st.statMax, { fontSize: numFs * 0.8 }]}>{`/${info.maxHp}`}</Text> : null}{info.temp ? <Text style={{ color: C.goldHi }}>+{info.temp}</Text> : null}</Text>
+        {fieldSlotsSize && info.slots ? (
+          <View pointerEvents="none" style={[st.fieldSlots, { top: plateTop + 1 }]}>
+            <Slots s={info.slots} size={fieldSlotsSize} />
           </View>
-          {info.slots ? <Slots s={info.slots} size={Math.min(plateH * 0.9, fs * 1.4)} /> : null}
+        ) : null}
+        <View style={[st.band, st.stats, framed ? { bottom: 0, height: fieldStatH, left: w * 0.045, right: w * 0.045 } : { top: plateTop, height: plateH, left: ax + w * 0.03, right: w - ax - aw + w * 0.03 }]}>
           <View style={st.stat}>
-            <Image source={IMG.icono_defensa} style={{ width: fs * 1.1, height: fs * 1.1 }} />
-            <Text style={[st.statTxt, { fontSize: numFs, lineHeight: numFs * 1.45, height: numFs * 1.45 }]}>{info.ac}</Text>
+            <Image source={IMG.icono_puntos_golpe} style={{ width: statIconSize, height: statIconSize }} />
+            <Text style={[st.statTxt, statTextSize, framed && st.fieldHealth]} numberOfLines={1}>{Math.max(0, hp)}{w >= 64 ? <Text style={[st.statMax, framed && st.fieldHealthMax, { fontSize: numFs * 0.8 }]}>{`/${info.maxHp}`}</Text> : null}{info.temp ? <Text style={{ color: C.goldHi }}>+{info.temp}</Text> : null}</Text>
+          </View>
+          {!framed && info.slots ? <Slots s={info.slots} size={Math.min(plateH * 0.9, fs * 1.4)} /> : null}
+          <View style={st.stat}>
+            <Image source={IMG.icono_defensa} style={{ width: statIconSize, height: statIconSize }} />
+            <Text style={[st.statTxt, statTextSize, framed && st.fieldArmor]}>{info.ac}</Text>
           </View>
         </View>
         {/* En el campo: un brillo muy leve que entra por la esquina de arriba y un filo gris fino, como una carta de verdad. */}
@@ -881,9 +909,14 @@ const st = StyleSheet.create({
   band: { position: 'absolute', justifyContent: 'center' },
   name: { fontFamily: F.textBold, color: '#f0d9a8', textAlign: 'center', includeFontPadding: false, textAlignVertical: 'center', textShadowColor: '#000', textShadowRadius: 3 },
   stats: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  statsPlate: { bottom: 0, borderTopWidth: 1, backgroundColor: '#0e0b08' },
+  fieldSlots: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   stat: { flexDirection: 'row', alignItems: 'center' },
   statTxt: { fontFamily: F.rulesBold, color: UI.ink.hi, marginLeft: 2, includeFontPadding: false, textAlignVertical: 'center', textShadowColor: '#000', textShadowRadius: 2 },
   statMax: { fontFamily: F.rules, color: UI.ink.mid },
+  fieldHealth: { color: '#fff3df', marginLeft: 1 },
+  fieldHealthMax: { color: '#d8c6ae' },
+  fieldArmor: { color: '#f6d69a', marginLeft: 1 },
   active: { borderColor: 'transparent' },
   target: { borderColor: C.damage },
   help: { borderColor: '#5fbf72' },
