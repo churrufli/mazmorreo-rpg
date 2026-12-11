@@ -154,8 +154,8 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
     pulse.start();
     return () => pulse.stop();
   }, [aiming, fxm]); // eslint-disable-line react-hooks/exhaustive-deps
-  // La carta del turno se eleva un poco; los objetivos válidos, apenas. El cambio se anima en vez de saltar.
-  const liftTo = active ? 1.06 : (target || help || support) && !down ? 1.025 : 1;
+  // Los objetivos válidos se elevan apenas (la carta del turno la amplía Pieza). El cambio se anima en vez de saltar.
+  const liftTo = active ? 1 : (target || help || support) && !down ? 1.025 : 1;
   const lift = useRef(new Animated.Value(liftTo)).current;
   useEffect(() => {
     if (!fxOn()) { lift.setValue(liftTo); return; }

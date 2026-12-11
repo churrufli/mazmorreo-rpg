@@ -95,6 +95,8 @@ const artOf = (a: Action) => { const k = ART[a.id.split(':')[0]]; return k ? IMG
 /** Alto de la franja de arriba con el engranaje de Ajustes. */
 const GEAR_H = 40;
 /** Alto de una fila vacía del grupo: una línea fina que se ilumina al pulsar Mover. */
+// La carta del turno se amplía un 18 % y se dibuja por encima de las demás (2026-12-11).
+const ACTIVE_GROW = 1.18;
 const EMPTY_ROW = 20;
 /** Alto del rótulo horizontal de cada zona (sin textos en vertical desde el rediseño del 2026-11-30). */
 const LABEL_H = 13;
@@ -794,9 +796,9 @@ export function Combat() {
     const slideV = slideOf(u.key);
     return (
       <Animated.View testID={`combat-unit-${u.key}`} key={u.key} ref={(r: View | null) => { cardRefs.current[u.key] = r; }} collapsable={false}
-        style={[st.cardWrap, { zIndex: lungeKey === u.key ? 5 : 0, opacity: hideOf(u.key), transform: lungeKey === u.key ? [...lunge.getTranslateTransform(), { rotate: rot }, { scale: punch }] : slideV.getTranslateTransform() }]}>
+        style={[st.cardWrap, { zIndex: lungeKey === u.key ? 5 : u.key === me.key ? 4 : 0, opacity: hideOf(u.key), transform: lungeKey === u.key ? [...lunge.getTranslateTransform(), { rotate: rot }, { scale: punch }] : slideV.getTranslateTransform() }]}>
         {flash?.key === u.key ? <Blink key={flash.n} onActive={u.key === me.key && !cb.result} /> : null}
-        <Pieza lift={u.key === me.key && !cb.result && !u.dead ? 4 : 0} w={Math.max(w, 44)} h={Math.max(w * FIELD_RATIO, 46)}>
+        <Pieza lift={u.key === me.key && !cb.result && !u.dead ? 4 : 0} grow={u.key === me.key && !cb.result && !u.dead ? ACTIVE_GROW : 1} w={Math.max(w, 44)} h={Math.max(w * FIELD_RATIO, 46)}>
         {/* Volcado 3D leve: la ficha se inclina hacia atrás, con un halo del color de su bando. */}
         <View style={[st.tilt, u.side === 'enemy' ? st.glowEnemy : st.glowParty]}>
         <Card
@@ -857,6 +859,10 @@ export function Combat() {
     </View>
   );
   // Banda de una zona: se ilumina si se puede ir allí con Mover y se apaga si no.
+  // La zona que lleva la carta del turno va por encima de las demás: la carta ampliada no queda tapada.
+  const up = (us: Unit[]) => (us.some(u => u.key === me.key) ? { zIndex: 3 } : null);
+  const enemyHalf = [...ledgeUs, ...flankOf('left'), ...flankOf('right'), ...rowOf('enemy', 'back'), ...rowOf('enemy', 'front')];
+
   const zoneStyle = (z?: Zone) => {
     if (!moveMode || !z) return null;
     const m = moveTo(z);
@@ -873,7 +879,7 @@ export function Combat() {
     const tag = pc && !pc.dead && by ? (cb.fired ? '¡Activa!' : `⌛ ${by}`) : undefined;
     const live = !!moveTo(z) && !moveTo(z)!.a.off;
     return (
-      <Pressable testID={`combat-flank-${sd}`} disabled={!moveMode} onPress={() => pressZone(z)} style={[st.band, st.side, { width: cardW + 14 }, zoneStyle(z), lit('enemies'), lit('flank')]}>
+      <Pressable testID={`combat-flank-${sd}`} disabled={!moveMode} onPress={() => pressZone(z)} style={[st.band, st.side, { width: cardW + 14 }, zoneStyle(z), lit('enemies'), lit('flank'), up(us)]}>
         {label('Flanco', false, live, true)}
         {pc ? renderUnit(pc, cardW, tag) : null}
         {enemiesFirst(us.filter(u => u !== pc)).map(u => renderUnit(u, cardW, undefined, z))}
@@ -885,7 +891,7 @@ export function Combat() {
     if (!ledgeUs.length) return null;
     const live = !!moveTo('ledge') && !moveTo('ledge')!.a.off;
     return (
-      <Pressable testID="combat-ledge" disabled={!moveMode} onPress={() => pressZone('ledge')} style={[st.band, zoneStyle('ledge'), lit('enemies'), lit('ledge')]}>
+      <Pressable testID="combat-ledge" disabled={!moveMode} onPress={() => pressZone('ledge')} style={[st.band, zoneStyle('ledge'), lit('enemies'), lit('ledge'), up(ledgeUs)]}>
         {label('Cornisa', false, live, false)}
         <View style={[st.row, { minHeight: cardW * FIELD_RATIO }]}>{ledgeNear.map(u => renderUnit(u, cardW, undefined, 'ledge'))}</View>
       </Pressable>
@@ -931,7 +937,7 @@ export function Combat() {
     return (
       <Pressable testID={`combat-zone-${side}-${row}`} disabled={!moveMode || enemy} onPress={() => pressZone(z)}
         accessibilityLabel={text}
-        style={[st.band, st.bandBare, zoneStyle(z), lit(enemy ? 'enemies' : 'partyRows')]}>
+        style={[st.band, st.bandBare, zoneStyle(z), lit(enemy ? 'enemies' : 'partyRows'), up(us)]}>
         {/* Sin rótulo (maqueta v4): cada bando se reconoce por su filo. */}
         <View style={[st.row, { minHeight: cardW * FIELD_RATIO }]}>{us.map(u => renderUnit(u, cardW, undefined, z))}</View>
       </Pressable>
@@ -939,7 +945,7 @@ export function Combat() {
   };
 
   const renderRear = () => (
-    <View testID="combat-rear" style={[st.band, lit('enemies')]}>
+    <View testID="combat-rear" style={[st.band, lit('enemies'), up(rearUs)]}>
       {label('Espalda', true)}
       <View style={[st.row, { minHeight: cardW * FIELD_RATIO }]}>{rearUs.map(u => renderUnit(u, cardW))}</View>
     </View>
@@ -980,12 +986,12 @@ export function Combat() {
       {/* Campo de batalla: enemigos arriba, línea de combate y vuestro grupo abajo, sin paneles de texto en medio. */}
       <View style={{ flex: 1, minHeight: 0 }} onLayout={e => setArea(e.nativeEvent.layout.height)}>
         <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, justifyContent: 'space-evenly' }}>
-          <View>
+          <View style={up(enemyHalf)}>
             <BattleTint enemy />
             {ledgeZone ? renderLedge() : null}
-            <View style={{ flexDirection: 'row', alignItems: 'stretch' }}>
+            <View style={[{ flexDirection: 'row', alignItems: 'stretch' }, up([...flankOf('left'), ...flankOf('right'), ...rowOf('enemy', 'back'), ...rowOf('enemy', 'front')])]}>
               {renderFlank('left') ?? (flankOf('right').length ? <View style={{ width: cardW + 14 }} /> : null)}
-              <View style={{ flex: 1, minWidth: 0, justifyContent: 'center' }}>
+              <View style={[{ flex: 1, minWidth: 0, justifyContent: 'center' }, up([...rowOf('enemy', 'back'), ...rowOf('enemy', 'front')])]}>
                 {renderRow('enemy', 'back')}
                 {renderRow('enemy', 'front')}
               </View>
@@ -996,7 +1002,7 @@ export function Combat() {
             {ledgeZone ? renderGhost('ledge') : null}
           </View>
           <BattleDivider />
-          <View>
+          <View style={up([...rowOf('party', 'front'), ...rowOf('party', 'back'), ...rearUs])}>
             <BattleTint />
             {renderRow('party', 'front')}
             {renderRow('party', 'back')}
