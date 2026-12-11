@@ -103,6 +103,7 @@ export const AYUDA_COMBATE: { title: string; text: string }[] = [
 
 export const NOVEDADES: { version: string; items: string[] }[] = [
   { version: 'v0.149', items: [
+    'En el campo de batalla, la carta de quien tiene el turno, sea del grupo o enemiga, se amplía y queda por encima de las demás.',
     'Las habilidades del combate estrenan carta ilustrada: cada conjuro, rasgo de clase y acción (Llama sagrada, Bola de fuego, Furia, Marca del cazador, Ayudar, Mover…) tiene su propia escena pintada en la mano de cartas.',
     'Las armas, los arrojadizos, las varitas, las pociones y los pergaminos también tienen carta pintada en la mano: cada uno con su dibujo sobre un fondo de su color, y las armas mágicas con su brillo.',
     'Once decisiones y pruebas estrenan ilustración propia: el entibador, el devoto, el leñador, la viajera, el bandido, el trampero, el mercader, el kobold, el anillo del colmillo, el último rey y los prisioneros. Ya no repiten el fondo del combate ni la imagen de otra escena.',
