@@ -86,7 +86,9 @@ function useRatio(src: ImageSourcePropType, on: boolean) {
 /** topShare: parte del sobrante que como mucho se recorta por arriba (el resto, por abajo). */
 export function Crop({ img, w, h, zoom, fy, topShare = 1 }: { img: ImgKey; w: number; h: number; zoom: number; fy: number; topShare?: number }) {
   const face = FACE[img] ?? [0.5, 0.15]; // sin medir: la cabeza suele estar arriba; se recorta por los pies
-  const ih = h * zoom;
+  // Siempre cubre el hueco: en cartas bajas (p. ej. con fila de espacios de conjuro) el zoom dejaba la imagen
+  // más estrecha que la carta y salía una franja negra a la derecha.
+  const ih = Math.max(h * zoom, w * 1.5, h);
   const iw = ih * (2 / 3);
   const left = Math.min(0, Math.max(w - iw, w / 2 - face[0] * iw));
   const top = Math.min(0, Math.max(h - ih, -(ih - h) * topShare, h * fy - face[1] * ih));
