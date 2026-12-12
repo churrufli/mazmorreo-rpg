@@ -26,7 +26,7 @@ import { setEndOpen } from '../sonido';
 import { Settings } from '../ui/Settings';
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { BTN_IMG, Icon, NineSlice, Panel, Piel } from '../ui/kit';
-import { mdiAutoFix, mdiShieldOutline, mdiShoePrint, mdiBookOpenPageVariantOutline, mdiFlaskRoundBottomOutline, mdiBowArrow, mdiBullseyeArrow, mdiCardsOutline, mdiCogOutline, mdiFire, mdiGestureTap, mdiInformationOutline, mdiShieldSword, mdiSword, mdiCircle, mdiRhombus, mdiSwapVertical, mdiLightningBolt, mdiRun, mdiScriptTextOutline, mdiSwordCross, mdiCreation, mdiChevronDown, mdiChevronUp, mdiChevronRight, mdiDotsVertical, mdiArrowLeftBold, mdiArrowRightBold, mdiStairsUp, mdiTrophyOutline, mdiHeartPlus, mdiBottleTonicPlus, mdiScriptOutline, mdiMagicStaff, mdiBomb, mdiSpiderWeb, mdiShimmer, mdiFullscreen, mdiKeyboardOutline, mdiArrowLeft, mdiStarFourPoints, mdiSkullOutline } from '@mdi/js';
+import { mdiAutoFix, mdiShieldOutline, mdiShoePrint, mdiBookOpenPageVariantOutline, mdiFlaskRoundBottomOutline, mdiBowArrow, mdiBullseyeArrow, mdiCardsOutline, mdiCogOutline, mdiFire, mdiGestureTap, mdiInformationOutline, mdiShieldSword, mdiSword, mdiCircle, mdiRhombus, mdiSwapVertical, mdiLightningBolt, mdiRun, mdiScriptTextOutline, mdiSwordCross, mdiCreation, mdiChevronDown, mdiChevronUp, mdiChevronRight, mdiDotsVertical, mdiArrowLeftBold, mdiArrowRightBold, mdiStairsUp, mdiTrophyOutline, mdiHeartPlus, mdiBottleTonicPlus, mdiScriptOutline, mdiMagicStaff, mdiBomb, mdiSpiderWeb, mdiShimmer, mdiFullscreen, mdiKeyboardOutline, mdiArrowLeft, mdiStarFourPoints, mdiSkullOutline, mdiAccountArrowLeft } from '@mdi/js';
 import { CombatGroup, groupOf, menuActionsFor, quickAttack } from '../ui/combatMenu';
 import { slotsLeft } from '../engine/rules';
 import { XP_LEVELS } from '../data/srd';
@@ -100,22 +100,6 @@ const ACTIVE_GROW = 1.18;
 const EMPTY_ROW = 20;
 /** Alto del rótulo horizontal de cada zona (sin textos en vertical desde el rediseño del 2026-11-30). */
 const LABEL_H = 13;
-const PLACA_H = 19;
-// Placa de zona pintada (2026-12-09): las puntas a su medida y el centro estirado, para que quepa cualquier rótulo.
-// En el original (900 px de ancho) cada punta ocupa 100 px y el tramo recto el resto.
-const PUNTA = PLACA_H * 100 / 160;
-function PlacaFondo({ src }: { src: number }) {
-  const whole = { position: 'absolute' as const, top: 0, height: PLACA_H, width: PLACA_H * 900 / 160 };
-  return (
-    <>
-      <View style={{ position: 'absolute', left: PUNTA, right: PUNTA, top: 0, bottom: 0, overflow: 'hidden' }}>
-        <Image source={src} resizeMode="stretch" style={{ position: 'absolute', top: 0, bottom: 0, left: '-14.29%', width: '128.57%' }} />
-      </View>
-      <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: PUNTA, overflow: 'hidden' }}><Image source={src} resizeMode="stretch" style={[whole, { left: 0 }]} /></View>
-      <View style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: PUNTA, overflow: 'hidden' }}><Image source={src} resizeMode="stretch" style={[whole, { right: 0 }]} /></View>
-    </>
-  );
-}
 /** Carta de la mano (maqueta v4): fondo del color de su familia, marco dorado, icono grande y gema hexagonal con su coste. */
 /**
  * Botones de familia (Atacar, Habilidades, Objetos, Esquivar) al estilo de la referencia de ChatGPT (2026-12-09):
@@ -205,42 +189,76 @@ function Losa({ enemy, w }: { enemy: boolean; w: number }) {
 }
 /** Alto de la línea de combate entre los dos bandos. */
 const DIVIDER = 26;
+/** Alto de los separadores finos de zona y ancho del vertical del flanco. */
+const ZONE_DIV = 14;
+const FLANK_DIV = 26;
 
-function GoldRule({ end }: { end: 'left' | 'right' }) {
+function GoldRule({ end, vertical, thin }: { end: 'left' | 'right'; vertical?: boolean; thin?: boolean }) {
   const left = end === 'left';
-  const id = `combatGold-${end}`;
+  const id = `combatGold-${end}-${vertical ? 'v' : 'h'}`;
+  const g = vertical ? { x1: '0%', y1: left ? '0%' : '100%', x2: '0%', y2: left ? '100%' : '0%' } : { x1: left ? '0%' : '100%', y1: '0%', x2: left ? '100%' : '0%', y2: '0%' };
   return (
-    <View style={st.dividerRule}>
-      <Svg width="100%" height={7}>
+    <View style={vertical ? { flex: 1, width: 7, alignSelf: 'center' } : st.dividerRule}>
+      <Svg width={vertical ? 7 : '100%'} height={vertical ? '100%' : 7} style={vertical ? StyleSheet.absoluteFill : undefined}>
         <Defs>
-          <LinearGradient id={id} x1={left ? '0%' : '100%'} y1="0%" x2={left ? '100%' : '0%'} y2="0%">
+          <LinearGradient id={id} {...g}>
             <Stop offset="0" stopColor="#78532e" stopOpacity={0} />
             <Stop offset="0.35" stopColor="#9b713e" stopOpacity={0.76} />
             <Stop offset="1" stopColor="#dabe81" />
           </LinearGradient>
         </Defs>
-        <Rect y={2} width="100%" height={1.5} fill={`url(#${id})`} />
-        <Rect y={5} width="100%" height={1} fill={`url(#${id})`} opacity={0.5} />
+        {vertical ? <Rect x={3} height="100%" width={1} fill={`url(#${id})`} /> : <Rect y={thin ? 3 : 2} width="100%" height={thin ? 1 : 1.5} fill={`url(#${id})`} />}
+        {thin || vertical ? null : <Rect y={5} width="100%" height={1} fill={`url(#${id})`} opacity={0.5} />}
       </Svg>
     </View>
   );
 }
 
+/** Emblema del separador: rombo dorado con el icono de la zona; `small` para los separadores finos de cada zona. */
+function Crest({ icon, enemy, small }: { icon: string; enemy?: boolean; small?: boolean }) {
+  const [w, h] = small ? [26, 16] : [42, 26];
+  return (
+    <View style={{ width: w, height: h }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Svg width={w} height={h} viewBox="0 0 42 26" style={StyleSheet.absoluteFill}>
+        <Path d="M1 13 L5 10 L9 13 L5 16 Z M33 13 L37 10 L41 13 L37 16 Z" fill="#382518" stroke="#b48b51" />
+        <Path d="M21 1 L33 13 L21 25 L9 13 Z" fill="#17100b" stroke="#dfbd79" strokeWidth={1.2} />
+        <Path d="M21 4 L30 13 L21 22 L12 13 Z" fill={enemy ? '#4a2017' : '#422d1a'} stroke="#896438" />
+        <Path d={icon} transform="translate(14.5 6.5) scale(0.54)" fill={enemy ? '#f0bba4' : '#f0d7a2'} />
+      </Svg>
+    </View>
+  );
+}
+
+// Línea de combate entre los dos bandos: también marca vuestra vanguardia.
 function BattleDivider() {
   return (
     <View style={st.divider} pointerEvents="none" testID="combat-divider">
       <GoldRule end="left" />
-      <View style={st.dividerCrest} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Svg width={42} height={26} viewBox="0 0 42 26" style={StyleSheet.absoluteFill}>
-          <Path d="M1 13 L5 10 L9 13 L5 16 Z M33 13 L37 10 L41 13 L37 16 Z" fill="#382518" stroke="#b48b51" />
-          <Path d="M21 1 L33 13 L21 25 L9 13 Z" fill="#17100b" stroke="#dfbd79" strokeWidth={1.2} />
-          <Path d="M21 4 L30 13 L21 22 L12 13 Z" fill="#422d1a" stroke="#896438" />
-          <Path d={mdiSwordCross} transform="translate(14.5 6.5) scale(0.54)" fill="#f0d7a2" />
-        </Svg>
-      </View>
+      <Crest icon={mdiSwordCross} />
       <GoldRule end="right" />
       <Text style={[st.dividerLabel, st.dividerEnemies]}>Enemigos</Text>
-      <Text style={[st.dividerLabel, st.dividerParty]}>Grupo</Text>
+      <Text style={[st.dividerLabel, st.dividerParty]}>Vanguardia</Text>
+    </View>
+  );
+}
+// Separador fino de cada zona (2026-12-12), con el estilo de la línea de combate: retaguardia siempre; cornisa y espalda si hay alguien.
+function ZoneDivider({ icon, text, enemy }: { icon: string; text: string; enemy?: boolean }) {
+  return (
+    <View style={st.zoneDivider} pointerEvents="none" testID={`combat-divider-${text.toLowerCase()}`}>
+      <GoldRule end="left" thin />
+      <Crest icon={icon} enemy={enemy} small />
+      <GoldRule end="right" thin />
+      <Text style={[st.zoneDividerLabel, enemy ? st.dividerEnemies : st.dividerParty]}>{text}</Text>
+    </View>
+  );
+}
+// El flanco ocupado se separa de los enemigos con el mismo separador fino, en vertical.
+function FlankDivider({ sd }: { sd: FlankSide }) {
+  return (
+    <View pointerEvents="none" style={{ width: FLANK_DIV, alignItems: 'center', paddingVertical: 4 }}>
+      <GoldRule end="left" vertical />
+      <Crest icon={sd === 'left' ? mdiArrowLeftBold : mdiArrowRightBold} enemy small />
+      <GoldRule end="right" vertical />
     </View>
   );
 }
@@ -590,7 +608,7 @@ export function Combat() {
   // Tamaño de las cartas: el campo entero se reparte entre las filas ocupadas; las vacías apenas ocupan una línea.
   const partyEmpty = (['front', 'back'] as const).filter(r => !rowOf('party', r).length).length;
   const counts = [...(['enemy', 'party'] as const).flatMap(sd => (['front', 'back'] as const).map(r => rowOf(sd, r).length)), rearUs.length, ledgeUs.length].filter(n => n > 0);
-  const base = (area || height - top - ins.bottom - 330) - DIVIDER - partyEmpty * EMPTY_ROW - counts.length * BAND_PAD;
+  const base = (area || height - top - ins.bottom - 330) - DIVIDER - ZONE_DIV * (1 + (ledgeUs.length ? 1 : 0) + (rearUs.length ? 1 : 0)) - partyEmpty * EMPTY_ROW - counts.length * BAND_PAD;
   // En la columna de una zona lateral pueden ir más cartas que filas enemigas haya: la pieza y quien esté junto a ella.
   const enemiesFirst = (l: Unit[]) => [...l].sort((a, b) => (a.side === 'enemy' ? 0 : 1) - (b.side === 'enemy' ? 0 : 1));
   const ledgeNear = enemiesFirst(ledgeUs);
@@ -598,7 +616,7 @@ export function Combat() {
   const sideCols = SIDES.filter(sd => flankOf(sd).length).length;
   const flankRows = Math.max(...SIDES.map(sd => flankOf(sd).length));
   // Con un flanco ocupado, el otro lado guarda el mismo hueco: las cartas quedan centradas.
-  const byWidth = (boardWidth - 12 - (sideCols ? 2 : 0) * 8) / (Math.max(1.7, ...counts) + (sideCols ? 2 : 0)) - 6;
+  const byWidth = (boardWidth - 12 - (sideCols ? 2 : 0) * (8 + FLANK_DIV)) / (Math.max(1.7, ...counts) + (sideCols ? 2 : 0)) - 6;
   const rowsEq = Math.max(2, counts.length + Math.max(0, flankRows - Math.max(1, enemyRows)));
   const sizeFor = (free: number) => Math.max(30, Math.min(esc.on ? 190 : 170, byWidth, free / rowsEq / FIELD_RATIO));
   // Rótulo de cada formación: pequeño y centrado encima de sus cartas (segunda fase, 2026-11-30); ya va en BAND_PAD.
@@ -845,19 +863,6 @@ export function Combat() {
     );
   };
 
-  // Rótulo de cada formación: pequeño, centrado encima de sus cartas y entre dos líneas finas (segunda fase, 2026-11-30).
-  // En una columna estrecha (flanco) va sin las líneas, para que quepa el nombre.
-  // Campo rediseñado (2026-12-09): el nombre va en una placa, rojiza la de los enemigos y azulada la del grupo; neutra en flanco y cornisa.
-  const label = (text: string, enemy?: boolean, live?: boolean, narrow?: boolean) => (
-    <View pointerEvents="none" style={st.zoneLabelRow}>
-      {narrow ? null : <View style={[st.zoneRule, enemy && st.zoneRuleEnemy, live && st.zoneRuleLive]} />}
-      <View style={st.plaque}>
-        <PlacaFondo src={IMG[enemy ? 'placa_enemigo' : 'placa_neutra']} />
-        <Text numberOfLines={1} style={[st.zoneLabel, live && st.zoneLabelLive]}>{text}</Text>
-      </View>
-      {narrow ? null : <View style={[st.zoneRule, enemy && st.zoneRuleEnemy, live && st.zoneRuleLive]} />}
-    </View>
-  );
   // Banda de una zona: se ilumina si se puede ir allí con Mover y se apaga si no.
   // La zona que lleva la carta del turno va por encima de las demás: la carta ampliada no queda tapada.
   const up = (us: Unit[]) => (us.some(u => u.key === me.key) ? { zIndex: 3 } : null);
@@ -877,10 +882,9 @@ export function Combat() {
     const pc = us.find(u => u.key === 'piece');
     const by = cb.goal?.g.by;
     const tag = pc && !pc.dead && by ? (cb.fired ? '¡Activa!' : `⌛ ${by}`) : undefined;
-    const live = !!moveTo(z) && !moveTo(z)!.a.off;
     return (
-      <Pressable testID={`combat-flank-${sd}`} disabled={!moveMode} onPress={() => pressZone(z)} style={[st.band, st.side, { width: cardW + 14 }, zoneStyle(z), lit('enemies'), lit('flank'), up(us)]}>
-        {label('Flanco', false, live, true)}
+      <Pressable testID={`combat-flank-${sd}`} disabled={!moveMode} onPress={() => pressZone(z)} style={[st.band, st.side, { width: cardW + 14, paddingTop: 2 }, zoneStyle(z), lit('enemies'), lit('flank'), up(us)]}>
+        <Text style={[st.zoneDividerLabel, st.dividerEnemies, { position: 'relative', left: 0 }]}>Flanco</Text>
         {pc ? renderUnit(pc, cardW, tag) : null}
         {enemiesFirst(us.filter(u => u !== pc)).map(u => renderUnit(u, cardW, undefined, z))}
       </Pressable>
@@ -889,11 +893,10 @@ export function Combat() {
   // La cornisa ocupada: una fila por encima de los enemigos.
   const renderLedge = () => {
     if (!ledgeUs.length) return null;
-    const live = !!moveTo('ledge') && !moveTo('ledge')!.a.off;
     return (
-      <Pressable testID="combat-ledge" disabled={!moveMode} onPress={() => pressZone('ledge')} style={[st.band, zoneStyle('ledge'), lit('enemies'), lit('ledge'), up(ledgeUs)]}>
-        {label('Cornisa', false, live, false)}
+      <Pressable testID="combat-ledge" disabled={!moveMode} onPress={() => pressZone('ledge')} style={[st.band, { paddingTop: 2 }, zoneStyle('ledge'), lit('enemies'), lit('ledge'), up(ledgeUs)]}>
         <View style={[st.row, { minHeight: cardW * FIELD_RATIO }]}>{ledgeNear.map(u => renderUnit(u, cardW, undefined, 'ledge'))}</View>
+        <ZoneDivider icon={mdiStairsUp} text="Cornisa" enemy />
       </Pressable>
     );
   };
@@ -945,8 +948,8 @@ export function Combat() {
   };
 
   const renderRear = () => (
-    <View testID="combat-rear" style={[st.band, lit('enemies'), up(rearUs)]}>
-      {label('Espalda', true)}
+    <View testID="combat-rear" style={[st.band, { paddingTop: 0 }, lit('enemies'), up(rearUs)]}>
+      <ZoneDivider icon={mdiAccountArrowLeft} text="Espalda" enemy />
       <View style={[st.row, { minHeight: cardW * FIELD_RATIO }]}>{rearUs.map(u => renderUnit(u, cardW))}</View>
     </View>
   );
@@ -991,10 +994,12 @@ export function Combat() {
             {ledgeZone ? renderLedge() : null}
             <View style={[{ flexDirection: 'row', alignItems: 'stretch' }, up([...flankOf('left'), ...flankOf('right'), ...rowOf('enemy', 'back'), ...rowOf('enemy', 'front')])]}>
               {renderFlank('left') ?? (flankOf('right').length ? <View style={{ width: cardW + 14 }} /> : null)}
+              {flankOf('left').length ? <FlankDivider sd="left" /> : flankOf('right').length ? <View style={{ width: FLANK_DIV }} /> : null}
               <View style={[{ flex: 1, minWidth: 0, justifyContent: 'center' }, up([...rowOf('enemy', 'back'), ...rowOf('enemy', 'front')])]}>
                 {renderRow('enemy', 'back')}
                 {renderRow('enemy', 'front')}
               </View>
+              {flankOf('right').length ? <FlankDivider sd="right" /> : flankOf('left').length ? <View style={{ width: FLANK_DIV }} /> : null}
               {renderFlank('right') ?? (flankOf('left').length ? <View style={{ width: cardW + 14 }} /> : null)}
             </View>
             {/* Las zonas especiales vacías no se ven hasta pulsar Mover (segunda fase: sin pistas fijas). */}
@@ -1005,6 +1010,7 @@ export function Combat() {
           <View style={up([...rowOf('party', 'front'), ...rowOf('party', 'back'), ...rearUs])}>
             <BattleTint />
             {renderRow('party', 'front')}
+            <ZoneDivider icon={mdiShieldOutline} text="Retaguardia" />
             {renderRow('party', 'back')}
             {rearUs.length ? renderRear() : null}
           </View>
@@ -1577,13 +1583,8 @@ const st = StyleSheet.create({
   // Zonas del campo: sin paneles; un rótulo pequeño centrado entre dos líneas finas, y la zona se ilumina al mover.
   band: { borderRadius: UI.radius.lg, paddingTop: LABEL_H + 7, paddingBottom: 2, marginVertical: 1, borderWidth: 1, borderColor: 'transparent' },
   side: { alignItems: 'center', marginHorizontal: 2, gap: 4 },
-  zoneLabelRow: { position: 'absolute', top: 0, left: 0, right: 0, height: LABEL_H, zIndex: 3, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   zoneRule: { width: 22, height: StyleSheet.hairlineWidth, backgroundColor: UI.line.soft },
-  zoneRuleEnemy: { backgroundColor: 'rgba(224,134,111,0.4)' },
   zoneRuleLive: { backgroundColor: C.goldHi, width: 30 },
-  zoneLabel: { fontFamily: F.textBold, color: 'rgba(240,228,206,0.86)', fontSize: 11.5, lineHeight: LABEL_H, letterSpacing: 0.3 },
-  plaque: { height: PLACA_H, justifyContent: 'center', paddingHorizontal: Math.round(PLACA_H * 0.62) + 2 },
-  zoneLabelLive: { color: C.goldHi },
   zoneLive: { borderColor: 'rgba(130,185,240,0.8)', backgroundColor: 'rgba(40,80,130,0.22)', shadowColor: '#6fa8dc', shadowOpacity: 0.45, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } },
   zoneOff: { opacity: 0.45 },
   // Zona libre al pulsar Mover: una losa azulada sobre el suelo, como las casillas del grupo.
@@ -1594,8 +1595,9 @@ const st = StyleSheet.create({
   ghostSub: { fontFamily: F.rules, color: C.text, fontSize: 10, textAlign: 'center' },
   divider: { height: DIVIDER, width: '100%', maxWidth: 820, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12 },
   dividerRule: { flex: 1 },
-  dividerCrest: { width: 42, height: 26, alignItems: 'center', justifyContent: 'center' },
   dividerLabel: { position: 'absolute', left: 16, fontFamily: F.textBold, fontSize: 10, lineHeight: 12, includeFontPadding: false, letterSpacing: 0.8, textTransform: 'uppercase', textShadowColor: '#100b08', textShadowRadius: 4, paddingHorizontal: 4, backgroundColor: 'rgba(20,14,10,0.78)', borderRadius: 2, overflow: 'hidden' },
+  zoneDivider: { height: ZONE_DIV, width: '100%', maxWidth: 820, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12 },
+  zoneDividerLabel: { position: 'absolute', left: 16, fontFamily: F.textBold, fontSize: 8, lineHeight: 10, includeFontPadding: false, letterSpacing: 0.7, textTransform: 'uppercase', textShadowColor: '#100b08', textShadowRadius: 3, paddingHorizontal: 3, backgroundColor: 'rgba(20,14,10,0.7)', borderRadius: 2, overflow: 'hidden' },
   dividerEnemies: { top: 0, color: '#f0bba4' },
   dividerParty: { bottom: 0, color: '#f0dbad' },
   // Sombra suave bajo cada carta: se separan del fondo sin marcos de más.
