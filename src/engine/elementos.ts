@@ -52,6 +52,8 @@ export const ELEM_TYPES: Record<string, ElemTypeDef> = {
   portal: { name: 'Portal', shape: 'portal', color: '#58c2b8', states: { inactivo: { pass: true, look: 'off' }, activo: { pass: true, look: 'on' } } },
   agua: { name: 'Agua', shape: 'water', color: '#3f6f9a', states: { inundado: { pass: false, look: 'solid' }, drenado: { pass: true, look: 'open' } } },
   camino: { name: 'Camino', shape: 'rock', color: '#7b7b62', states: { bloqueado: { pass: false, look: 'solid' }, despejado: { pass: true, look: 'open' } } },
+  marea: { name: 'Marea', shape: 'water', color: '#3f7f8f', states: { bajamar: { pass: true, look: 'open' }, pleamar: { pass: false, look: 'solid' } } },
+  laguna: { name: 'Laguna que respira', shape: 'water', color: '#3f8f7a', states: { exhala: { pass: true, look: 'open' }, inspira: { pass: false, look: 'solid' } } },
 };
 
 /** Cambio por acontecimiento: cuando `if` ya ocurrió, el elemento pasa a `to` (y se avisa con `text` la primera vez). */
@@ -76,6 +78,8 @@ export interface ElemDef {
   texts?: Record<string, string>;
   /** Portal: casilla "q,r" a la que lleva mientras su estado es «activo». */
   to?: string;
+  /** Mareas y lagunas que respiran: pasan al siguiente estado de su tipo con cada descanso en la zona. */
+  cambia?: 'descanso';
 }
 
 export const artKey = (type: string, state: string) => `din_${type}_${state}`;
@@ -112,6 +116,19 @@ export function setElems(g: Game, set: Record<string, string> | undefined) {
     const x = elemById(id);
     if (x && ELEM_TYPES[x.el.type].states[st]) g.elems = { ...g.elems, [id]: st };
   }
+}
+
+/** Al descansar en la zona: los elementos que cambian con el descanso pasan a su siguiente estado. Devuelve sus avisos. */
+export function restElems(g: Game): string[] {
+  const out: string[] = [];
+  for (const el of zoneElements(g.zone)) {
+    if (el.cambia !== 'descanso' || (el.on ?? []).some(r => D.reached(g, r.if))) continue;
+    const sts = Object.keys(ELEM_TYPES[el.type].states);
+    const next = sts[(sts.indexOf(elemState(g, el)) + 1) % sts.length];
+    g.elems = { ...g.elems, [el.id]: next };
+    if (el.texts?.[next]) out.push(el.texts[next]);
+  }
+  return out;
 }
 
 /** Topar con un elemento que bloquea: su escena (si sigue pendiente) o su aviso. El grupo no se mueve. */

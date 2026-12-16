@@ -89,6 +89,7 @@ const ART: Record<string, ImgKey> = {
   lay: 'hab_imposicion_manos', smite: 'hab_castigo_divino', mark: 'hab_marca_cazador', mark_move: 'hab_marca_cazador',
   breath: 'hab_aliento', adrenaline: 'hab_adrenalina', help: 'hab_ayudar', grapple: 'hab_agarrar', disengage: 'hab_destrabarse',
   protect: 'hab_proteger', rescue: 'hab_poner_salvo', watch: 'hab_vigilar', die: 'hab_dado_marcado',
+  harpoon: 'hab_arpon',
 };
 const artOf = (a: Action) => { const k = ART[a.id.split(':')[0]]; return k ? IMG[k] : undefined; };
 

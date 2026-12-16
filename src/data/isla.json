@@ -1103,6 +1103,20 @@
             }
           ]
         }
+      ],
+      "elements": [
+        {
+          "id": "c1_x01",
+          "type": "marea",
+          "at": "5,15",
+          "name": "Paso del barco sin rumbo",
+          "state": "bajamar",
+          "cambia": "descanso",
+          "texts": {
+            "bajamar": "La marea está baja: se puede llegar a pie hasta el barco encallado.",
+            "pleamar": "La pleamar cubre el paso hacia el barco. Habrá que esperar a que baje."
+          }
+        }
       ]
     },
     {
@@ -2145,6 +2159,20 @@
               "description": "Punto seguro; permite volver a Puertosal porque es el último descanso de la zona."
             }
           ]
+        }
+      ],
+      "elements": [
+        {
+          "id": "c2_x01",
+          "type": "marea",
+          "at": "-4,16",
+          "name": "Bajada del escondite",
+          "state": "bajamar",
+          "cambia": "descanso",
+          "texts": {
+            "bajamar": "El pasadizo de los contrabandistas está seco.",
+            "pleamar": "El mar sube por el pasadizo y lo inunda hasta el techo."
+          }
         }
       ]
     },
@@ -3259,6 +3287,20 @@
             }
           ]
         }
+      ],
+      "elements": [
+        {
+          "id": "c3_x01",
+          "type": "laguna",
+          "at": "8,8",
+          "name": "La laguna que respira",
+          "state": "exhala",
+          "cambia": "descanso",
+          "texts": {
+            "exhala": "La laguna ha bajado: las piedras asoman y se puede cruzar.",
+            "inspira": "La laguna se hincha como un pecho que respira y cubre las piedras. Queda el sendero de las raíces."
+          }
+        }
       ]
     },
     {
@@ -4175,7 +4217,121 @@
               ],
               "gold_drop": 80,
               "xp_total": 4350,
-              "omen": "Algo enorme respira bajo el agua del altar. Cinco sombras de cuello largo se alzan al oír vuestros pasos."
+              "omen": "Algo enorme respira bajo el agua del altar. Varias sombras de cuello largo se alzan al oír vuestros pasos."
+            },
+            {
+              "type": "scene",
+              "id": "c4_fin_morvan",
+              "title": "El destino del cartógrafo",
+              "img": "escena_morvan_rendido",
+              "decision": true,
+              "after": "c4_e06",
+              "text": "Veinte años de trabajo se deshacen ante sus ojos. Por primera vez, Morvan no encuentra las palabras. «Haced lo que creáis necesario.»",
+              "question": "¿Qué hacéis con Morvan?",
+              "options": [
+                {
+                  "label": "Entregarlo a Puertosal",
+                  "ok": {
+                    "text": "Lo lleváis a Puertosal para que responda ante quienes sufrieron sus planes. «Supongo que tendrán mucho que decir.»",
+                    "flag": "morvan_juicio"
+                  }
+                },
+                {
+                  "label": "Que sirva en el faro",
+                  "ok": {
+                    "text": "Reparará barcas, estudiará mareas y mantendrá encendido el faro. Sus mapas ya no señalarán lugares que conquistar.",
+                    "flag": "morvan_faro",
+                    "say": [
+                      {
+                        "speaker": "nerea",
+                        "text": "No te prometo que pueda perdonarte."
+                      },
+                      {
+                        "speaker": "morvan",
+                        "text": "No esperaba que lo hicieras."
+                      },
+                      {
+                        "speaker": "nerea",
+                        "text": "Entonces empezaremos por arreglar el muelle. Después veremos qué queda de nosotros."
+                      }
+                    ]
+                  }
+                },
+                {
+                  "label": "Dejarlo con Aldamar",
+                  "ok": {
+                    "text": "Lo dejáis en una terraza alta del monasterio, sin cadenas ni anclas. Solo Aldamar sabrá qué sitio le corresponde.",
+                    "flag": "morvan_isla"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "scene",
+              "id": "c4_fin_aldamar",
+              "title": "El destino de la isla errante",
+              "img": "escena_altar_anclas",
+              "decision": true,
+              "after": "c4_fin_morvan",
+              "text": "El altar sigue en pie y las anclas aún conservan algo de su poder. Por una abertura se ven las luces de Puertosal, pequeñas frente al mar.",
+              "question": "¿Qué destino elegís para Aldamar?",
+              "options": [
+                {
+                  "label": "Devolver las anclas al altar",
+                  "ok": {
+                    "text": "Devolvéis las anclas al altar y repetís las palabras de los monjes. El temblor se calma. El inmenso ojo de Aldamar se cierra despacio. Puertosal estará a salvo otros cien años. Al salir, os lleváis los trofeos, ya vacíos de poder.",
+                    "flag": "final_sueno",
+                    "img": "final_a_sueno",
+                    "say": [
+                      {
+                        "speaker": "nerea",
+                        "text": "Los niños dormirán tranquilos esta noche. Me pregunto si los monjes sintieron esta misma tristeza."
+                      },
+                      {
+                        "speaker": "calixta",
+                        "text": "Ojalá los que estén aquí dentro de cien años encuentren otra respuesta, si la hay."
+                      }
+                    ]
+                  }
+                },
+                {
+                  "label": "Romper las anclas",
+                  "ok": {
+                    "text": "Rompéis las anclas. Su luz se disuelve en las paredes y deja los trofeos vacíos. Aldamar se alza entre cortinas de agua. Corréis entre los árboles y saltáis a la playa. Desde la arena veis el monasterio alejarse hacia el horizonte. Por primera vez en siglos, ella elige su rumbo.",
+                    "flag": "final_libertad",
+                    "img": "final_b_libertad",
+                    "say": [
+                      {
+                        "speaker": "nerea",
+                        "text": "Toda mi vida temí verla partir. Ahora no sé si siento alivio o miedo."
+                      },
+                      {
+                        "speaker": "calixta",
+                        "text": "Nunca había visto irse una tierra entera por su propio pie."
+                      }
+                    ]
+                  }
+                },
+                {
+                  "label": "Rehacer el vínculo antiguo",
+                  "if": "c3_inscripciones | nerea_confianza",
+                  "ok": {
+                    "text": "Rehacéis el vínculo antiguo y la luz de las anclas se reparte suave por la concha. Aldamar despierta sin furia. Nerea sube a la isla y tiende la mano abierta. El ojo inmenso se vuelve hacia ella y Aldamar inclina la cabeza.",
+                    "flag": "final_viaje",
+                    "img": "final_c_viaje",
+                    "say": [
+                      {
+                        "speaker": "nerea",
+                        "text": "He pasado la vida indicando a otros el camino de vuelta. Quizá ya toque descubrir adónde lleva el mío."
+                      },
+                      {
+                        "speaker": "calixta",
+                        "text": "Nuestra farera ha tardado en saber qué quería. Ojalá encuentre un buen mar."
+                      }
+                    ]
+                  }
+                }
+              ]
             }
           ]
         }

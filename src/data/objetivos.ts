@@ -133,4 +133,11 @@ export const GOALS: Goal[] = [
     piece: { name: 'Palanca de la jaula', img: 'pieza_palanca', hp: 5, ac: 19, side: 'left', runner: 'Carcelero', use: 'tira de la palanca',
       fx: { text: '¡La jaula se abre y el cieno guardián sale reptando!', cage: 'Cieno guardián' } },
     text: 'El cieno espera enjaulado: romped la palanca o tumbad al carcelero que corre hacia ella antes del asalto 3.', ok: 'La jaula sigue cerrada. Los carceleros llevaban un frasco robado.', gold: 15, items: ['potion_healing'] },
+  // El despertar de la isla errante (2026-12-16).
+  { enc: 'c1_e04', kind: 'guard', img: 'escena_naufragos', who: 'Merrow', ward: { name: 'los náufragos', hp: 9, hurt: 'arrastra a un náufrago hacia el agua' },
+    text: 'Los merrow arrastran a los náufragos hacia el agua: venced antes de que acaben con ellos. Agarrarlos o tumbarlos les da un respiro.', ok: 'Los náufragos se ponen a salvo. Os dan las gracias con lo poco que salvaron del barco.', gold: 15, items: ['potion_healing'] },
+  { enc: 'c2_e07', kind: 'spare', who: 'Rasca Salmuera', text: 'No matéis a Rasca Salmuera: bajadla a la mitad de sus PG o menos y se rendirá.', ok: 'Rasca baja el estoque. «Morvan os espera con la hidra del monasterio. Le teme al fuego, os lo digo yo.» Os deja un frasco de fuego de alquimista y se marcha por la playa.', gold: 0, items: ['alchemists_fire'],
+    okFx: { text: 'Sabéis que la hidra del monasterio teme el fuego.', flag: 'c2_capitana' } },
+  { enc: 'c3_e04', kind: 'spare', who: 'Plesiosaurio', text: 'No matéis al plesiosaurio: solo defiende su laguna. Bajadlo a la mitad de sus PG o menos y se retirará.', ok: 'El plesiosaurio se hunde en la laguna y os deja pasar. En la orilla brilla algo que guardaba.', gold: 0, items: ['potion_greater_healing_1'],
+    okFx: { text: 'El guardián de la laguna os deja en paz.', flag: 'c3_plesio' } },
 ];

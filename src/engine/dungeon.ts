@@ -10,7 +10,7 @@ import {
 } from './rules';
 import type { Game } from './game';
 import { bleed } from './muerte';
-import { bumpElement, elemAt, elemBlocked, elemCells, elemNews, elemPasses, elemState, enterElement, isMechanism, zoneElements } from './elementos';
+import { bumpElement, restElems, elemAt, elemBlocked, elemCells, elemNews, elemPasses, elemState, enterElement, isMechanism, zoneElements } from './elementos';
 
 export type Hex = [number, number];
 export const hkey = (h: Hex) => `${h[0]},${h[1]}`;
@@ -234,11 +234,15 @@ function openAreas(zone: string): Set<number> {
   return open;
 }
 
+/** Zonas con niebla: se ve una casilla menos a vuestro alrededor. */
+const FOG_ZONES = ['c1'];
+
 export function visibleCells(g: Game, reveal = false): Set<string> {
   const pass = passable(g, g.zone);
   // Sin niebla (modo desarrollador): todo el plano, con sus decorados y los muros de alrededor.
   if (reveal) return new Set(plan(g.zone).cells.flatMap(([q, r]) => [hkey([q, r]), ...neighbors([q, r]).map(hkey)]));
-  const rad = sightRadius(g.party);
+  // La niebla de la costa de los naufragios (quinta aventura): una casilla de visión menos.
+  const rad = Math.max(1, sightRadius(g.party) - (FOG_ZONES.includes(g.zone) ? 1 : 0));
   // Un secreto descubierto por una decisión no desvela nada: solo se ve lo que se ha mirado desde donde habéis pisado (el autor 2026-12-02).
   const seenFrom = [...g.visited];
   const vis = new Set<string>(seenFrom);
@@ -838,7 +842,7 @@ const chestVisible = (g: Game, id: string) =>
   !CONTENTS.some(x => x.c.type === 'secret' && x.c.reveals === `chest:${id}` && !g.found.includes(x.c.id));
 
 /** Trofeo de una aventura (Astilla del Corazón, Sello del Deshielo): va al baúl y no se vende (el autor 2026-11-06). */
-export const isTrophy = (id: string) => ADV_LIST.some(a => a.reward.item === id);
+export const isTrophy = (id: string) => id === 'hondaroca_shard' || ADV_LIST.some(a => a.reward.item === id);
 
 /** Trofeos que llevase alguien en la mochila (partidas de antes): pasan al baúl. */
 export function storeTrophies(g: Game) {
@@ -1066,6 +1070,7 @@ export function doRest(g: Game, id: string, long: boolean, dice?: Record<string,
   const lines = long
     ? (g.party.forEach(longRest), ['Descanso largo: el grupo recupera todos sus PG y conjuros.'])
     : shortRestAll(g, dice);
+  lines.push(...restElems(g));
   g.log.push(...lines);
   return lines;
 }
@@ -1393,7 +1398,9 @@ export function markReturn(g: Game) {
   if (!g.flags?.includes(f)) g.flags = [...(g.flags ?? []), f];
 }
 
-export const reached = (g: Game, id: string) => g.done.includes(id) || g.found.includes(id) || !!g.flags?.includes(id);
+/** ¿Ya ocurrió? Con «a | b», basta con uno de los dos. */
+export const reached = (g: Game, id: string): boolean => id.includes('|') ? id.split('|').some(x => reached(g, x.trim()))
+  : g.done.includes(id) || g.found.includes(id) || !!g.flags?.includes(id);
 
 /** ¿Está disponible la escena? Las de regreso piden haber vuelto a la zona y lo que digan after y before. */
 export function sceneOn(g: Game, id: string): boolean {

@@ -35,6 +35,10 @@ export interface Effect {
   flag?: string;
   /** PG que recupera cada uno del grupo que siga en pie. */
   heal?: number;
+  /** Ilustración propia del resultado (los finales de la isla) en vez de la de la escena. */
+  img?: ImgKey;
+  /** Diálogo que sigue al resultado. */
+  say?: { speaker: string; text: string }[];
 }
 export interface SceneOpt { label: string; attr?: Ability; dc?: number; needs?: string; /** Oro que se paga al elegirla. */ cost?: number;
   /** Vía propia de un aliado: solo sale si va en el grupo y en pie, y sale bien sin tirada. Nunca es la única forma de avanzar. */
@@ -380,7 +384,7 @@ export function chooseOption(g: Game, id: string, i: number, charId?: string, fo
   if (r.fight) st.fight = r.fight;
   g.scenes = { ...g.scenes, [id]: st };
   if (finished && !g.done.includes(id)) g.done.push(id);
-  evs.push({ kind: 'msg', title: s.title, img: s.img, rolls: rolls.length ? rolls : undefined, items: r.items.length ? r.items : undefined, lines, choice: lines[0].replace(/\.$/, ''), save: true });
+  evs.push({ kind: 'msg', title: s.title, img: eff.img ?? s.img, rolls: rolls.length ? rolls : undefined, items: r.items.length ? r.items : undefined, lines, choice: lines[0].replace(/\.$/, ''), save: true });
   // El resultado de cada escena queda en el registro (el autor 2026-11-06).
   logEvs(g, evs);
   // Lo que se acaba de descubrir se enseña en el mapa antes de seguir (y antes del combate, si lo hay).
@@ -388,6 +392,7 @@ export function chooseOption(g: Game, id: string, i: number, charId?: string, fo
   // Un compañero comenta la decisión, si tiene algo que decir (antes del combate, si lo hay).
   const said = o.tone && finished ? toneLine(g, o.tone) : undefined;
   if (said) evs.push(said);
+  if (eff.say?.length) evs.push({ kind: 'dialogue', lines: eff.say });
   if (r.fight) evs.push({ kind: 'combat', id: r.fight });
   else if (!finished && !spent) evs.push({ kind: 'scene', id });
   return evs;

@@ -8,6 +8,7 @@ import { allyCap, endAdventure, sendToInn } from './engine/posada';
 import { migrateGame } from './engine/copia';
 import { guide } from './engine/guia';
 import { stabilize } from './engine/muerte';
+import { finaleIntro, finaleNerea, finaleOver, giveBack, rob, robLines } from './engine/isla';
 import { markReturn, react, atEntrance, atTownRest, backToPrevious, previousZone, rereadAt, bossEncounter, devPass, doRest, dropKey, enterZone, Ev, findPath, giveItem, storeTrophies, Hex, hkey, passable, pathToward, step, trap, logEvs, lastTime } from './engine/dungeon';
 import { ADVS, ADV_LIST, AdvId, TOWNS, TownId, advOf, firstZone, wonAdv } from './engine/aventuras';
 import { ITEMS } from './data/srd';
@@ -176,6 +177,12 @@ export const useStore = create<State>((set, get) => {
       if (ev.kind === 'scene' && sceneSpent(g, ev.id)) { q[0] = spentMsg(ev.id); continue; }
       break;
     }
+    // Isla: elegido el destino de Aldamar, la aventura termina.
+    if (!q.length && finaleOver(g) && !g.wins?.includes('isla')) {
+      g.wins = [...(g.wins ?? []), 'isla'];
+      g.restReady = true;
+      return { queue: [], screen: 'victory' };
+    }
     return { queue: q };
   };
 
@@ -304,6 +311,10 @@ export const useStore = create<State>((set, get) => {
       mutate(g => {
         if (cb.result === 'fled') { g.pos = g.prev; return { combat: undefined, queue: [] }; }
         const adv = advOf(g.zone);
+        // Isla: tras la guardiana se decide el destino de Morvan y de Aldamar; la victoria llega al elegir el segundo.
+        if (adv === 'isla' && g.done.includes(bossEncounter(g.zone)) && !finaleOver(g) && !g.done.includes('c4_fin_morvan')) {
+          return { combat: undefined, ...advance(g, [{ kind: 'dialogue', lines: finaleIntro() }, { kind: 'scene', id: 'c4_fin_morvan' }, { kind: 'dialogue', lines: finaleNerea() }, { kind: 'scene', id: 'c4_fin_aldamar' }]) };
+        }
         if (g.done.includes(bossEncounter(g.zone)) && !g.wins?.includes(adv) && !(adv === 'hondaroca' && g.won)) {
           g.wins = [...(g.wins ?? []), adv];
           g.restReady = true;
@@ -367,6 +378,7 @@ export const useStore = create<State>((set, get) => {
       g.place = 'town';
       g.gold += A.reward.gold; // recompensa del jefe según el diseño
       endAdventure(g, A.id);
+      if (A.id === 'isla') giveBack(g);
       if (A.reward.item) {
         // El cofre del final (Astilla del Corazón) se entrega aquí.
         const all: any[] = A.data.zones.flatMap(z => z.rooms.flatMap(r => r.contents as any[]));
@@ -383,6 +395,8 @@ export const useStore = create<State>((set, get) => {
       g.log.push(`— Viajáis a ${TOWNS[t].name} —`);
       // Modo desarrollador: nivel, compañeros y equipo como se llegaría jugando a esa aventura (también hacia atrás).
       if (devOpt('nivel') || devOpt('cero')) g.log.push(...devSetup(g, TOWNS[t].adv, devOpt('nivel'), devOpt('cero')));
+      // Camino de Puertosal: el baúl forzado y la carta de Morvan.
+      if (t === 'puertosal' && rob(g)) logEvs(g, [{ kind: 'dialogue', lines: robLines() }]);
     }, true),
     drop: (charId, uid) => mutate(g => {
       const c = g.party.find(x => x.id === charId)!;

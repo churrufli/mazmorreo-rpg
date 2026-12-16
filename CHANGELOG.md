@@ -2,6 +2,27 @@
 
 Este documento resume hitos funcionales comprobados en el código y en las PR recientes. **No sustituye las notas de versión de cada APK**, cuyo número depende de la ejecución de GitHub Actions.
 
+## 16 de diciembre de 2026 — Quinta aventura: el final
+
+- Robo de los trofeos al viajar a Puertosal tras la Tumba (`rob` en `src/engine/isla.ts`); vuelven con la Esquirla de Hondaroca al terminar (`giveBack`).
+- Charlas con Nerea en Puertosal (`nereaNext`); oírla tras las tres zonas da `nerea_confianza`.
+- Escenas finales `c4_fin_morvan` y `c4_fin_aldamar` tras la guardiana; la victoria llega al elegir el destino de Aldamar. Final C con `c3_inscripciones | nerea_confianza` (`reached` admite «a | b»).
+- Crónica de las cinco aventuras en la pantalla de victoria (`chronicle`).
+
+## 16 de diciembre de 2026 — Quinta aventura: arpón, niebla y mareas
+
+- Acción `harpoon` de Calixta (tridente y red): salvación de Destreza; arrastra a la vanguardia y apresa. La hidra pasa a `HUGE`.
+- Niebla en `c1` (`FOG_ZONES` en `dungeon.ts`): una casilla de visión menos.
+- Elementos `marea` y `laguna` con `cambia: 'descanso'` (`restElems` en `elementos.ts`, llamado desde `doRest`): `c1_x01`, `c2_x01`, `c3_x01`.
+- Temblor suave del mapa al llegar a `c3` y `c4` (`TREMOR_ZONES` en `Explore.tsx`), solo con los efectos completos.
+
+## 16 de diciembre de 2026 — Quinta aventura: la guardiana, el ritual y la ola
+
+- La hidra (`Hydra`, jefe en `BOSS_MONS`): cabezas según el grupo y las marcas (`islaPrep`), pérdida con 25 de daño en un turno (`hydraCut`) y crecimiento salvo fuego (`hydraGrow`, tope de 8). `c4_llama` hace que los golpes del grupo cuenten como fuego.
+- Rituales (`Unit.ritual`): Morvan a mitad de la hidra y la saga de `c4_e04`; se cortan como la concentración. Morvan se rinde a 0 PG.
+- La ola anunciada (`Combat.waves`, `waveRound`): `c2_e03`, `c2_e07`, la zona 3 y el final tras el ritual.
+- Objetivos de `c1_e04`, `c2_e07` y `c3_e04`. Frases de cornisa y espalda de la isla (`SITE_LINE`, ahora por `AdvId`). El bot de `niveles.test.ts` juega la isla (`ONLY=isla`).
+
 ## 16 de diciembre de 2026 — Quinta aventura: la isla errante (primera parte)
 
 - `src/data/isla.json` (zonas `c1`–`c4`, prefijo `c`), aventura `isla` y pueblo `puertosal` en `src/engine/aventuras.ts`; planos pintados en `src/data/plano.json`.

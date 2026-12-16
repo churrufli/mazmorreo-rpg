@@ -26,6 +26,7 @@ run('niveles', () => {
     ['corazon', 'b1', Number(process.env.XP2 ?? 300), c => ESC[c]],
     ['montana', 'm1', Number(process.env.XP3 ?? 900), () => 'maren'],
     ['tumba', 's1', Number(process.env.XP4 ?? 2700), () => 'vurka'],
+    ['isla', 'c1', Number(process.env.XP5 ?? 6500), () => 'brunna,teodor'],
   ];
   // Victorias por clase del héroe en cada aventura (tabla al final).
   const byCls: Record<string, Record<string, number>> = {};

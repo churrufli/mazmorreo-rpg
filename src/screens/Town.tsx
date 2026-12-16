@@ -18,9 +18,10 @@ import { FaceImage } from '../ui/FaceImage';
 import { FadeIn, PopIn, Portrait } from '../ui/Overlays';
 import { EASE, fxOn } from '../ui/movimiento';
 import { ADV_LIST, ADVS, MEJORES, TOWNS, TownId, advOf, speaker, wonAdv } from '../engine/aventuras';
-import { bossPrep, pendingNotes, itemOutside, zoneArt } from '../engine/dungeon';
+import { bossPrep, pendingNotes, itemOutside, zoneArt, type DialogueLine } from '../engine/dungeon';
 import { entryLevel } from '../engine/desarrollador';
 import { shopStock } from '../engine/botin';
+import { chronicle, nereaDone, nereaLines, nereaNext, robLines, robPending } from '../engine/isla';
 import { allyCap, finishTalk, nextTalk, short, talkLines, talksDone } from '../engine/posada';
 import { Dialogue } from '../ui/Overlays';
 import { Galeria } from './Galeria';
@@ -67,6 +68,8 @@ export function Town() {
   // Isla: veteranos elegidos para salir con el héroe.
   const [vets, setVets] = useState<string[]>([]);
   const [talk, setTalk] = useState<{ id: string; n: number }>();
+  // Isla: el robo del baúl al llegar a Puertosal y las charlas con Nerea.
+  const [story, setStory] = useState<{ lines: DialogueLine[]; nerea?: string }>();
   // Al llegar desde otro pueblo: primero el nombre sobre su ilustración y, tras tres segundos, el menú.
   const [arrival, setArrival] = useState<string>();
   useEffect(() => {
@@ -215,6 +218,7 @@ export function Town() {
             <Btn tint={P.rojo} img={town.bg.tienda} label="Tienda" sub="Comprar y vender" style={placeBtn} onPress={() => { setPlace('tienda'); say(''); }} />
             <Btn tint={P.azul} img={town.bg.templo} label="Templo" sub="Curar heridas pagando oro" style={placeBtn} onPress={() => { setPlace('templo'); say(''); }} />
             <Btn tint={P.verde} img={town.bg.posada} label="Posada" sub={allies.some(c => nextTalk(g, c) !== undefined) ? 'Descansar, elegir compañeros y charlar (hay charlas nuevas)' : 'Descansar, elegir compañeros y charlar'} style={placeBtn} onPress={() => { setPlace('posada'); say(''); }} />
+            {townId === 'puertosal' && nereaNext(g) ? <Btn tint={P.turquesa} img="pnj_nerea" label="Hablar con Nerea" sub="La farera de Puertosal tiene algo que contaros" style={placeBtn} onPress={() => { const k = nereaNext(g)!; setStory({ lines: nereaLines(k), nerea: k }); }} /> : null}
             <Btn tint={P.ciruela} label="Diario" sub="Historias y diálogos vividos" style={placeBtn} onPress={() => { setPlace('diario'); say(''); }} />
             <Btn tint={P.turquesa} img={town.bg.puerta} label="Puerta del pueblo" sub="Viajar por el reino" style={placeBtn} onPress={() => { setPlace('puerta'); say(''); }} />
             <Btn tint={P.piedra} label="Galería" sub="Personajes, bestiario, lugares y tesoros que habéis conocido" style={placeBtn} onPress={() => { setPlace('galeria'); say(''); }} />
@@ -410,7 +414,7 @@ export function Town() {
             {(Object.keys(TOWNS) as TownId[]).filter(t => t !== townId).map(t => (
               <Btn key={t} img={TOWNS[t].bg.menu} label={`Viajar a ${TOWNS[t].name}`} disabled={!open(t)}
                 sub={open(t) ? `Pueblo de ${ADVS[TOWNS[t].adv].name}${devNivel ? ` · el grupo empieza con nivel ${entryLevel(TOWNS[t].adv)}, sus compañeros y su equipo` : ''}` : lockText(t)}
-                onPress={() => { travel(t); setPlace('menu'); say(''); setArrival(TOWNS[t].name); }} />
+                onPress={() => { const robo = t === 'puertosal' && robPending(g); travel(t); setPlace('menu'); say(''); setArrival(TOWNS[t].name); if (robo) setStory({ lines: robLines() }); }} />
             ))}
           </Panel>
         ) : null}
@@ -430,6 +434,10 @@ export function Town() {
           }, true)} />
       ) : null}
       <FeatPicker />
+      {story ? (
+        <Dialogue lines={story.lines} hero={{ name: (g.party.find(c => c.isHero) ?? g.party[0]).name, img: (g.party.find(c => c.isHero) ?? g.party[0]).img }}
+          onDone={() => { if (story.nerea) edit(gg => nereaDone(gg, story.nerea!), true); setStory(undefined); }} />
+      ) : null}
       {talk ? (
         <Dialogue lines={talkLines(talk.id, talk.n)} hero={{ name: (g.party.find(c => c.isHero) ?? g.party[0]).name, img: (g.party.find(c => c.isHero) ?? g.party[0]).img }}
           onDone={() => { let out: string[] = []; edit(gg => { out = finishTalk(gg, talk.id); }, true); say(out.join(' ')); setTalk(undefined); }} />
@@ -532,7 +540,9 @@ export function Victory() {
   // Desde el diario se vuelve a ver el final de una aventura ya completada (el autor 2026-11-20).
   const A = ADVS[ending ?? advOf(game!.zone)];
   const team = game!.party.filter(c => !c.dead);
-  const full = ending ? A.victoryText : `${A.victoryText}\n\nTodo el grupo llega al menos a nivel ${A.level}.`;
+  // La isla cierra con la crónica de las cinco aventuras.
+  const text = A.id === 'isla' && game!.flags?.some(f => f.startsWith('final_')) ? `${A.victoryText}\n\n${chronicle(game!)}` : A.victoryText;
+  const full = ending ? text : `${text}\n\nTodo el grupo llega al menos a nivel ${A.level}.`;
   const [shown, setShown] = useState(false);
   const [n, setN] = useState(0);
   useEffect(() => {

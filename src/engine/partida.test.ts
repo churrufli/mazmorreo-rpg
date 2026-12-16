@@ -101,8 +101,12 @@ function play(cls: ClassId, sp: SpeciesId, seed?: number, start = 'z1', xp = 0, 
   if (escort) {
     const { createAlly } = require('./rules');
     const { ADV_LIST } = require('./aventuras');
-    const from = ADV_LIST.find((a: any) => a.data.allies.some((x: any) => x.id === escort)).id;
-    const e = createAlly(escort, g.party[0].level, g.party[0].xp, from); g.party.push(e); g.escort = escort;
+    // Varios separados por comas: los veteranos de la isla.
+    for (const id of escort.split(',')) {
+      const from = ADV_LIST.find((a: any) => a.data.allies.some((x: any) => x.id === id)).id;
+      g.party.push(createAlly(id, g.party[0].level, g.party[0].xp, from));
+    }
+    if (!escort.includes(',')) g.escort = escort;
   }
   let queue: Ev[] = enterZone(g, start);
   const log: string[] = [];
