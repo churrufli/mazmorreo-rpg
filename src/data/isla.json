@@ -4040,6 +4040,23 @@
               "rest": "long",
               "name": "La cámara de los peregrinos",
               "description": "Punto seguro para el descanso largo antes del final; permite volver a Puertosal."
+            },
+            {
+              "type": "lever",
+              "id": "c4_g01_open",
+              "gate": "c4_g01",
+              "name": "La reja de coral",
+              "text": "La reja de coral queda abierta: ahora hay un atajo entre este descanso y el umbral sumergido.",
+              "lines": [
+                {
+                  "speaker": "narrator",
+                  "text": "Tras una cortina de algas hay una palanca de bronce. Al moverla, una reja de coral se hunde en el suelo."
+                },
+                {
+                  "speaker": "hero",
+                  "text": "Es la reja que veíamos al entrar. Ya tenemos un atajo de vuelta."
+                }
+              ]
             }
           ]
         },

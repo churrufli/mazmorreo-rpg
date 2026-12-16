@@ -2,7 +2,7 @@
 import { newGame } from './game';
 import { enterZone } from './dungeon';
 import { actionsFor, applyDamage, endTurn, enemyTurn, perform, startCombat } from './combat';
-import { doRest, visibleCells } from './dungeon';
+import { doRest, passable, visibleCells } from './dungeon';
 import { elemById, elemState } from './elementos';
 import type { Game } from './game';
 import { armorClass, createAlly, longRest, newItem, saveBonus, shortRest } from './rules';
@@ -288,4 +288,13 @@ test('el final: destino de Morvan y de Aldamar, y la crónica recoge lo que hici
   expect(text).toContain('Aldamar recuperó su libertad');
   expect(text).toContain('Calixta');
   expect(text).toContain('Gracias por recorrer los caminos de Mazmorreo.');
+});
+
+test('umbral sumergido: el hueco junto a la entrada es una reja que se abre desde el descanso', () => {
+  const g = newGame(1, 'Prueba', 'fighter', 'human');
+  enterZone(g, 'c4');
+  expect(passable(g, 'c4').has('0,24')).toBe(true);
+  expect(passable(g, 'c4').has('1,23')).toBe(false);
+  g.done.push('c4_g01');
+  expect(passable(g, 'c4').has('1,23')).toBe(true);
 });
