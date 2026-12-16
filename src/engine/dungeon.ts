@@ -10,7 +10,7 @@ import {
 } from './rules';
 import type { Game } from './game';
 import { bleed } from './muerte';
-import { bumpElement, elemAt, elemBlocked, elemCells, elemNews, elemPasses, elemState, enterElement, isMechanism, zoneElements } from './elementos';
+import { bumpElement, restElems, elemAt, elemBlocked, elemCells, elemNews, elemPasses, elemState, enterElement, isMechanism, zoneElements } from './elementos';
 
 export type Hex = [number, number];
 export const hkey = (h: Hex) => `${h[0]},${h[1]}`;
@@ -234,11 +234,15 @@ function openAreas(zone: string): Set<number> {
   return open;
 }
 
+/** Zonas con niebla: se ve una casilla menos a vuestro alrededor. */
+const FOG_ZONES = ['c1'];
+
 export function visibleCells(g: Game, reveal = false): Set<string> {
   const pass = passable(g, g.zone);
   // Sin niebla (modo desarrollador): todo el plano, con sus decorados y los muros de alrededor.
   if (reveal) return new Set(plan(g.zone).cells.flatMap(([q, r]) => [hkey([q, r]), ...neighbors([q, r]).map(hkey)]));
-  const rad = sightRadius(g.party);
+  // La niebla de la costa de los naufragios (quinta aventura): una casilla de visión menos.
+  const rad = Math.max(1, sightRadius(g.party) - (FOG_ZONES.includes(g.zone) ? 1 : 0));
   // Un secreto descubierto por una decisión no desvela nada: solo se ve lo que se ha mirado desde donde habéis pisado (el autor 2026-12-02).
   const seenFrom = [...g.visited];
   const vis = new Set<string>(seenFrom);
@@ -1066,6 +1070,7 @@ export function doRest(g: Game, id: string, long: boolean, dice?: Record<string,
   const lines = long
     ? (g.party.forEach(longRest), ['Descanso largo: el grupo recupera todos sus PG y conjuros.'])
     : shortRestAll(g, dice);
+  lines.push(...restElems(g));
   g.log.push(...lines);
   return lines;
 }

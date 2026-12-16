@@ -2,6 +2,13 @@
 
 Este documento resume hitos funcionales comprobados en el código y en las PR recientes. **No sustituye las notas de versión de cada APK**, cuyo número depende de la ejecución de GitHub Actions.
 
+## 16 de diciembre de 2026 — Quinta aventura: arpón, niebla y mareas
+
+- Acción `harpoon` de Calixta (tridente y red): salvación de Destreza; arrastra a la vanguardia y apresa. La hidra pasa a `HUGE`.
+- Niebla en `c1` (`FOG_ZONES` en `dungeon.ts`): una casilla de visión menos.
+- Elementos `marea` y `laguna` con `cambia: 'descanso'` (`restElems` en `elementos.ts`, llamado desde `doRest`): `c1_x01`, `c2_x01`, `c3_x01`.
+- Temblor suave del mapa al llegar a `c3` y `c4` (`TREMOR_ZONES` en `Explore.tsx`), solo con los efectos completos.
+
 ## 16 de diciembre de 2026 — Quinta aventura: la guardiana, el ritual y la ola
 
 - La hidra (`Hydra`, jefe en `BOSS_MONS`): cabezas según el grupo y las marcas (`islaPrep`), pérdida con 25 de daño en un turno (`hydraCut`) y crecimiento salvo fuego (`hydraGrow`, tope de 8). `c4_llama` hace que los golpes del grupo cuenten como fuego.

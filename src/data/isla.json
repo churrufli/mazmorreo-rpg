@@ -1103,6 +1103,20 @@
             }
           ]
         }
+      ],
+      "elements": [
+        {
+          "id": "c1_x01",
+          "type": "marea",
+          "at": "5,15",
+          "name": "Paso del barco sin rumbo",
+          "state": "bajamar",
+          "cambia": "descanso",
+          "texts": {
+            "bajamar": "La marea está baja: se puede llegar a pie hasta el barco encallado.",
+            "pleamar": "La pleamar cubre el paso hacia el barco. Habrá que esperar a que baje."
+          }
+        }
       ]
     },
     {
@@ -2145,6 +2159,20 @@
               "description": "Punto seguro; permite volver a Puertosal porque es el último descanso de la zona."
             }
           ]
+        }
+      ],
+      "elements": [
+        {
+          "id": "c2_x01",
+          "type": "marea",
+          "at": "-4,16",
+          "name": "Bajada del escondite",
+          "state": "bajamar",
+          "cambia": "descanso",
+          "texts": {
+            "bajamar": "El pasadizo de los contrabandistas está seco.",
+            "pleamar": "El mar sube por el pasadizo y lo inunda hasta el techo."
+          }
         }
       ]
     },
@@ -3258,6 +3286,20 @@
               ]
             }
           ]
+        }
+      ],
+      "elements": [
+        {
+          "id": "c3_x01",
+          "type": "laguna",
+          "at": "8,8",
+          "name": "La laguna que respira",
+          "state": "exhala",
+          "cambia": "descanso",
+          "texts": {
+            "exhala": "La laguna ha bajado: las piedras asoman y se puede cruzar.",
+            "inspira": "La laguna se hincha como un pecho que respira y cubre las piedras. Queda el sendero de las raíces."
+          }
         }
       ]
     },

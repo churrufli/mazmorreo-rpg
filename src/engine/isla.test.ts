@@ -1,7 +1,9 @@
 // El despertar de la isla errante: salida con veteranos, Calixta, Morvan y los objetos nuevos.
 import { newGame } from './game';
 import { enterZone } from './dungeon';
-import { applyDamage, endTurn, enemyTurn, startCombat } from './combat';
+import { actionsFor, applyDamage, endTurn, enemyTurn, perform, startCombat } from './combat';
+import { doRest, visibleCells } from './dungeon';
+import { elemById, elemState } from './elementos';
 import type { Game } from './game';
 import { armorClass, createAlly, longRest, newItem, saveBonus, shortRest } from './rules';
 import { devSetup } from './desarrollador';
@@ -181,4 +183,46 @@ test('la ola anunciada rompe contra su fila al empezar el asalto', () => {
   for (let i = 0; i < 40 && cb.round < 2; i++) { cb.acted = true; endTurn(g, cb); }
   expect(cb.log.some(l => l.t.includes('La ola rompe'))).toBe(true);
   expect(cb.waves!.at).toBe(4);
+});
+
+test('el arpón de Calixta arrastra a la vanguardia a un enemigo de la retaguardia', () => {
+  const g = newGame(1, 'Prueba', 'fighter', 'human');
+  g.party.push(createAlly('brunna', 5, 6500), createAlly('zeyna', 5, 6500, 'tumba'));
+  enterZone(g, 'c1');
+  g.rng.seed = 4;
+  let pulled = false;
+  for (let i = 0; i < 15 && !pulled; i++) {
+    const cb = startCombat(g, 'c1_e02');
+    const cal = cb.units.find(u => u.charId === 'calixta')!;
+    const back = cb.units.find(u => u.side === 'enemy' && u.row === 'back')!;
+    cb.turn = cb.order.indexOf(cal.key);
+    cb.acted = cb.bonus = cb.moved = false;
+    const a = actionsFor(g, cb).find(x => x.id === 'harpoon')!;
+    expect(a.off).toBeUndefined();
+    perform(g, cb, a, back.key);
+    pulled = back.row === 'front' && !!back.restrained;
+  }
+  expect(pulled).toBe(true);
+});
+
+test('en la niebla de la costa se ve una casilla menos: la luz del clérigo no alcanza más', () => {
+  const seen = (cls: 'cleric' | 'fighter') => {
+    const g = newGame(1, 'Prueba', cls, 'human');
+    g.party[0].items = g.party[0].items.filter(i => i.id !== 'torch');
+    enterZone(g, 'c1');
+    return visibleCells(g).size;
+  };
+  expect(seen('cleric')).toBe(seen('fighter'));
+});
+
+test('la marea sube y baja con cada descanso', () => {
+  const g = newGame(1, 'Prueba', 'fighter', 'human');
+  enterZone(g, 'c1');
+  const el = elemById('c1_x01')!.el;
+  expect(elemState(g, el)).toBe('bajamar');
+  const lines = doRest(g, 'prueba', false);
+  expect(elemState(g, el)).toBe('pleamar');
+  expect(lines.some(l => l.includes('pleamar'))).toBe(true);
+  doRest(g, 'prueba2', false);
+  expect(elemState(g, el)).toBe('bajamar');
 });

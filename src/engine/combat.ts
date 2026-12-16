@@ -453,7 +453,7 @@ const LIGHT = ['dagger', 'silver_dagger', 'dagger_plus1', 'scimitar', 'shortswor
 const MASTERY_CLS = ['fighter', 'rogue', 'paladin', 'barbarian', 'ranger'];
 export const masteryOf = (c: Char, weapon: string): Mastery | undefined => (MASTERY_CLS.includes(c.cls) ? MASTERY[weapon] : undefined);
 /** Criaturas Enormes: no se las derriba ni se las empuja. */
-const HUGE = ['Treant', 'Awakened Tree', 'Walking Tree'];
+const HUGE = ['Treant', 'Awakened Tree', 'Walking Tree', 'Hydra'];
 const solo = (cb: Combat) => cb.units.filter(u => u.side === 'party').length === 1;
 
 const PHYSICAL: DmgType[] = ['cortante', 'perforante', 'contundente'];
@@ -2012,6 +2012,10 @@ export function actionsFor(g: Game, cb: Combat): Action[] {
     if (d.kind === 'scroll' && d.spell && d.scrollFor?.includes(c.cls)) A.push({ id: `scroll:${it.uid}`, label: name, cost: 'action', ...SCROLL[d.spell], heal: d.spell === 'cure' || undefined });
     if (d.kind === 'scroll' && !d.spell && c.cls === 'wizard') A.push({ id: `scroll:${it.uid}`, label: 'Pergamino de escudo', cost: 'action', target: 'none', detail: '+5 CA' });
   }
+  // El arpón de Calixta (quinta aventura): con su tridente y su red arrastra a la vanguardia a un enemigo de la retaguardia.
+  if (c.id === 'calixta' && c.items.some(i => i.id === 'trident') && c.items.some(i => i.id === 'net'))
+    A.push({ id: 'harpoon', label: 'Arpón', cost: 'action', target: 'enemy', detail: 'arrastra a la vanguardia',
+      off: !harpoonable(cb).length ? 'No hay nadie en la retaguardia enemiga a quien arrastrar.' : !rowSpace(cb, 'enemy', 'front') ? 'No cabe nadie más en la vanguardia enemiga.' : undefined });
   A.push({ id: 'help', label: 'Ayudar', cost: 'action', target: 'enemy-melee', detail: 'ventaja a un aliado' });
   // Agarrar (SRD 5.2.1, golpe sin armas): el agarrado no cambia de fila ni huye hasta que se suelte.
   A.push({ id: 'grapple', label: 'Agarrar', cost: 'action', target: 'enemy-melee', detail: `FUE o DES CD ${grappleDc(c)}` });
@@ -2079,10 +2083,14 @@ const SCROLL: Record<string, { target: Target; detail: string }> = {
   magic_missile: { target: 'enemy', detail: '3×(1d4+1)' }, sleep: { target: 'enemy', detail: 'una fila, SAB' }, burning_hands: { target: 'none', detail: 'fila delantera 3d6' },
 };
 
+/** A quién puede arrastrar el arpón: enemigos en la retaguardia, en tierra y de tamaño Grande o menor. */
+const harpoonable = (cb: Combat) => cb.units.filter(x => x.side === 'enemy' && conscious(x) && x.row === 'back' && !x.flank && !x.ledge && !x.rear && !isPiece(x) && !HUGE.includes(x.mon ?? ''));
+
 export function targetsFor(cb: Combat, a: Action): Unit[] {
   const u = current(cb);
   if (a.target === 'enemy-melee') return validTargets(cb, u, 'melee');
   if (a.id === 'protect') return protectable(cb, u);
+  if (a.id === 'harpoon') return harpoonable(cb);
   if (a.id === 'die') return cb.units.filter(x => x.side === 'enemy' && conscious(x) && !isPiece(x) && x.doomed === undefined);
   if (a.target === 'enemy') {
     if (a.id === 'sleep') return validTargets(cb, u, 'ranged');
@@ -2114,7 +2122,7 @@ export function preview(g: Game, cb: Combat, a: Action, t: Unit): Preview | unde
   // Conjuros y objetos que piden salvación: la probabilidad de que el objetivo la falle.
   const saveOf: Record<string, [Ability, number]> = {
     sacred_flame: ['dex', spellDc(c)], fireball: ['dex', spellDc(c)], sleep: ['wis', spellDc(c)], breath: ['dex', speciesDc(c)],
-    throw: ['dex', 8 + abilMod(c, 'dex') + 2], web: ['dex', 13],
+    throw: ['dex', 8 + abilMod(c, 'dex') + 2], web: ['dex', 13], harpoon: ['dex', 8 + prof(c.level) + abilMod(c, 'dex')],
   };
   if (saveOf[kind]) {
     const [abil, dc] = saveOf[kind];
@@ -2286,6 +2294,16 @@ export function perform(g: Game, cb: Combat, a: Action, targetKey?: string) {
       if (d.oil) { t!.oiled = true; say(cb, `${t!.name} queda empapado de aceite: el fuego le hará 5 más.`, 'info'); }
       if (d.dice) applyDamage(g, cb, t!, roll(g.rng, d.dice), d.type!, u);
       if (d.burn && alive(t!)) { t!.burn = 2; say(cb, `${t!.name} arde.`, 'info'); }
+      break;
+    }
+    case 'harpoon': {
+      swing(cb, u, t!, 'arrow', 'perforante');
+      say(cb, `${u.name} lanza el arpón con la red contra ${t!.name}.`, 'info');
+      if (saveRoll(g, cb, t!, 'dex', 8 + prof(c.level) + abilMod(c, 'dex'), 'Destreza')) { say(cb, `${t!.name} esquiva el arpón.`, 'miss'); break; }
+      if (rowSpace(cb, 'enemy', 'front')) t!.row = 'front';
+      t!.restrained = 10;
+      t!.plan = undefined;
+      say(cb, `¡${u.name} arrastra a ${t!.name} hasta la vanguardia, enredado en la red!`, 'big');
       break;
     }
     case 'web': {

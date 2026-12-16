@@ -242,6 +242,9 @@ const PartyRow = memo(function PartyRow({ info, id, dead, onOpen }: { info: Card
   );
 }, (a, b) => a.dead === b.dead && JSON.stringify(a.info) === JSON.stringify(b.info));
 
+/** Zonas en las que el suelo tiembla al llegar (la isla que despierta). */
+const TREMOR_ZONES = ['c3', 'c4'];
+
 export function Explore() {
   const { game, queue, walking, walkTo, walkStep, next, rest, trapChoice, approach, edit, zoom, setZoom, goTown, drop, pickUp, sceneChoose, sceneLeave, swapOut, reread, devPass, stabilize, leaveAsk, leave } = useStore();
   const g = game!;
@@ -465,6 +468,13 @@ export function Explore() {
   const townName = TOWNS[ADVS[advOf(g.zone)].town].name;
   // Ambientación (luces, bruma, motas, agua): decorativa, se para con una ventana encima o la app en segundo plano.
   const fx = useFxMode();
+  // La isla se agita (zona 3) y despierta (zona 4): un temblor suave al llegar, salvo con los efectos reducidos.
+  const quake = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!TREMOR_ZONES.includes(g.zone) || !fxFull()) return;
+    quake.setValue(0);
+    Animated.sequence([6, -6, 5, -5, 3, -3, 0].map(v => Animated.timing(quake, { toValue: v, duration: 70, useNativeDriver: true }))).start();
+  }, [g.zone, quake]);
   const ambOn = useAmbientActive(!head && !sheet && !showLog && !showOpts && !showInfo);
   const visKey = `${g.zone}:${vis.size}:${pass.size}:${g.visited.length}`;
   const amb = {
@@ -482,7 +492,7 @@ export function Explore() {
   return (
     <View style={{ flex: 1, backgroundColor: 'transparent' }}>
       {/* Cuero de fuera del mapa casi negro (el autor 2026-11-29). */}
-      <View nativeID="mazmorreo-map" style={{ flex: 1, overflow: 'hidden', backgroundColor: 'rgba(0,0,0,0.85)' }} onLayout={e => setView({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} {...responder.panHandlers}>
+      <Animated.View nativeID="mazmorreo-map" style={{ flex: 1, overflow: 'hidden', backgroundColor: 'rgba(0,0,0,0.85)', transform: [{ translateX: quake }] }} onLayout={e => setView({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} {...responder.panHandlers}>
         <Animated.View style={{ position: 'absolute', left: 0, top: 0, width: box.w, height: box.h, transform: [{ translateX: tx }, { translateY: ty }, { scale }] }}>
           <Ground zone={g.zone} box={box} art={art} vis={vis} visKey={visKey} pass={pass} blocked={blocked} rooms={rooms} visited={g.visited} onTap={tapRef} />
           <AmbienteSuelo {...amb} heroLight={heroLight} hx={hx} hy={hy} />
@@ -682,7 +692,7 @@ export function Explore() {
           <AmbienteAire {...amb} focus={lastPos} reach={reach} />
         </Animated.View>
         <View pointerEvents="none" style={StyleSheet.absoluteFill}><Vineta zone={g.zone} w={view.w} h={view.h} mode={fx} /></View>
-      </View>
+      </Animated.View>
 
       {/* Cabecera compacta (el autor 2026-12-01): zona y botones en una línea; sala, nivel y progreso debajo;
           el objetivo en su franja, que se despliega entera al tocarla. */}
