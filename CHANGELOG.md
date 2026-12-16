@@ -2,6 +2,13 @@
 
 Este documento resume hitos funcionales comprobados en el código y en las PR recientes. **No sustituye las notas de versión de cada APK**, cuyo número depende de la ejecución de GitHub Actions.
 
+## 16 de diciembre de 2026 — Quinta aventura: la guardiana, el ritual y la ola
+
+- La hidra (`Hydra`, jefe en `BOSS_MONS`): cabezas según el grupo y las marcas (`islaPrep`), pérdida con 25 de daño en un turno (`hydraCut`) y crecimiento salvo fuego (`hydraGrow`, tope de 8). `c4_llama` hace que los golpes del grupo cuenten como fuego.
+- Rituales (`Unit.ritual`): Morvan a mitad de la hidra y la saga de `c4_e04`; se cortan como la concentración. Morvan se rinde a 0 PG.
+- La ola anunciada (`Combat.waves`, `waveRound`): `c2_e03`, `c2_e07`, la zona 3 y el final tras el ritual.
+- Objetivos de `c1_e04`, `c2_e07` y `c3_e04`. Frases de cornisa y espalda de la isla (`SITE_LINE`, ahora por `AdvId`). El bot de `niveles.test.ts` juega la isla (`ONLY=isla`).
+
 ## 16 de diciembre de 2026 — Quinta aventura: la isla errante (primera parte)
 
 - `src/data/isla.json` (zonas `c1`–`c4`, prefijo `c`), aventura `isla` y pueblo `puertosal` en `src/engine/aventuras.ts`; planos pintados en `src/data/plano.json`.

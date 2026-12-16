@@ -1,7 +1,8 @@
 // El despertar de la isla errante: salida con veteranos, Calixta, Morvan y los objetos nuevos.
 import { newGame } from './game';
 import { enterZone } from './dungeon';
-import { enemyTurn, startCombat } from './combat';
+import { applyDamage, endTurn, enemyTurn, startCombat } from './combat';
+import type { Game } from './game';
 import { armorClass, createAlly, longRest, newItem, saveBonus, shortRest } from './rules';
 import { devSetup } from './desarrollador';
 import { ADVS, advOf } from './aventuras';
@@ -68,4 +69,116 @@ test('anillo de protección, escudo +1, brazales de defensa y perla de poder', (
   expect(cl.slots).toEqual([0, 0, 1]);
   longRest(cl);
   expect(cl.pearl).toBe(false);
+});
+
+/** El combate final con un grupo de cuatro (o menos) y las marcas indicadas. */
+function final(flags: string[] = [], allies = 3) {
+  const g = newGame(1, 'Prueba', 'fighter', 'human');
+  g.rng.seed = 5;
+  const vets = [createAlly('brunna', 6, 14000), createAlly('zeyna', 6, 14000, 'tumba'), createAlly('calixta', 6, 14000, 'isla')];
+  g.party.push(...vets.slice(0, allies));
+  enterZone(g, 'c4');
+  g.flags = [...(g.flags ?? []), ...flags];
+  const cb = startCombat(g, 'c4_e06');
+  for (const u of cb.units) if (u.side === 'party') u.hp = u.maxHp = 500;
+  const hy = cb.units.find(u => u.mon === 'Hydra')!;
+  const mo = cb.units.find(u => u.mon === 'Morvan');
+  const hero = cb.units.find(u => u.charId === 'hero')!;
+  return { g, cb, hy, mo, hero };
+}
+const turnOf = (g: Game, cb: ReturnType<typeof startCombat>, key: string) => { cb.turn = cb.order.indexOf(key); cb.acted = cb.bonus = cb.moved = false; void g; };
+
+test('la guardiana: cabezas según el grupo y una menos con el ancla liberada', () => {
+  expect(final().hy.heads).toBe(5);
+  expect(final([], 2).hy.heads).toBe(4);
+  expect(final([], 1).hy.heads).toBe(3);
+  expect(final(['c4_ancla']).hy.heads).toBe(4);
+  expect(final(['c4_ancla'], 1).hy.heads).toBe(3);
+});
+
+test('la guardiana pierde una cabeza con 25 de daño en un turno y le crecen dos sin fuego', () => {
+  const { g, cb, hy, hero } = final();
+  turnOf(g, cb, hero.key);
+  applyDamage(g, cb, hy, 15, 'cortante', hero);
+  expect(hy.heads).toBe(5);
+  applyDamage(g, cb, hy, 15, 'cortante', hero);
+  expect(hy.heads).toBe(4);
+  // Una sola cabeza por turno.
+  applyDamage(g, cb, hy, 30, 'cortante', hero);
+  expect(hy.heads).toBe(4);
+  const hp = hy.hp;
+  turnOf(g, cb, hy.key);
+  endTurn(g, cb);
+  expect(hy.heads).toBe(6);
+  expect(hy.hp).toBe(hp + 20);
+});
+
+test('con fuego no le crecen cabezas', () => {
+  const { g, cb, hy, hero } = final();
+  turnOf(g, cb, hero.key);
+  applyDamage(g, cb, hy, 30, 'fuego', hero);
+  expect(hy.heads).toBe(4);
+  turnOf(g, cb, hy.key);
+  endTurn(g, cb);
+  expect(hy.heads).toBe(4);
+});
+
+test('la Llama de los monjes hace que cualquier golpe del grupo cuente como fuego', () => {
+  const { g, cb, hy, hero } = final(['c4_llama']);
+  turnOf(g, cb, hero.key);
+  applyDamage(g, cb, hy, 30, 'cortante', hero);
+  turnOf(g, cb, hy.key);
+  endTurn(g, cb);
+  expect(hy.heads).toBe(4);
+});
+
+test('a mitad de la guardiana Morvan empieza el ritual; si lo acaba, una cabeza más y olas', () => {
+  const { g, cb, hy, mo, hero } = final();
+  turnOf(g, cb, hero.key);
+  applyDamage(g, cb, hy, 20, 'fuego', hero);
+  hy.hp = Math.floor(hy.maxHp / 2) + 1;
+  applyDamage(g, cb, hy, 2, 'fuego', hero);
+  expect(mo!.ritual).toEqual({ n: 0, of: 3 });
+  const heads = hy.heads!;
+  for (let i = 0; i < 3; i++) { turnOf(g, cb, mo!.key); enemyTurn(g, cb); }
+  expect(mo!.ritual).toBeUndefined();
+  expect(hy.heads).toBe(heads + 1);
+  expect(cb.waves?.every).toBe(2);
+});
+
+test('con las inscripciones el ritual dura 4 y el daño puede cortarlo', () => {
+  const { g, cb, hy, mo, hero } = final(['c3_inscripciones']);
+  turnOf(g, cb, hero.key);
+  hy.hp = Math.floor(hy.maxHp / 2) + 1;
+  applyDamage(g, cb, hy, 2, 'fuego', hero);
+  expect(mo!.ritual?.of).toBe(4);
+  mo!.ritual!.n = 2;
+  g.rng.seed = 1;
+  let cut = false;
+  for (let i = 0; i < 20 && !cut; i++) { mo!.hp = mo!.maxHp; mo!.ritual = { n: 2, of: 4 }; applyDamage(g, cb, mo!, 1, 'cortante', hero); cut = mo!.ritual?.n === 0; }
+  expect(cut).toBe(true);
+});
+
+test('Morvan no muere: a 0 PG se rinde', () => {
+  const { g, cb, mo, hero } = final();
+  turnOf(g, cb, hero.key);
+  applyDamage(g, cb, mo!, 999, 'cortante', hero);
+  expect(mo!.dead).toBeFalsy();
+  expect(mo!.fled).toBe(true);
+  expect(cb.log.some(l => l.t.includes('se rinde'))).toBe(true);
+});
+
+test('la ola anunciada rompe contra su fila al empezar el asalto', () => {
+  const g = newGame(1, 'Prueba', 'fighter', 'human');
+  g.rng.seed = 2;
+  g.party.push(createAlly('brunna', 5, 6500), createAlly('zeyna', 5, 6500, 'tumba'));
+  enterZone(g, 'c2');
+  const cb = startCombat(g, 'c2_e03');
+  expect(cb.waves).toMatchObject({ every: 2, at: 2 });
+  const row = cb.waves!.row;
+  for (const u of cb.units) if (u.side === 'party') { u.hp = u.maxHp = 500; u.row = row; }
+  // Se pasa al asalto 2 terminando los turnos que faltan.
+  for (let i = 0; i < 40 && cb.round < 2; i++) { cb.acted = true; endTurn(g, cb); }
+  expect(cb.log.some(l => l.t.includes('La ola rompe'))).toBe(true);
+  expect(cb.waves!.at).toBe(4);
 });

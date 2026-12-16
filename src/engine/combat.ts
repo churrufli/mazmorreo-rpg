@@ -10,7 +10,7 @@ import {
 } from './rules';
 import { prof } from '../data/srd';
 import type { Game } from './game';
-import { ADVS, advOf } from './aventuras';
+import { ADVS, advOf, type AdvId } from './aventuras';
 import { bossEncounter, dropKey, encounterById, encounterGroup, tally } from './dungeon';
 import { GOALS, Goal, Piece } from '../data/objetivos';
 
@@ -112,6 +112,15 @@ export interface Unit {
   aim?: Row;
   /** Jefe que ya ha bajado a la mitad de sus PG (cambia de táctica una vez). */
   half?: boolean;
+  /** La guardiana (hidra): cabezas despiertas, daño recibido en el turno en curso y cabezas perdidas y fuego desde su último turno. */
+  heads?: number;
+  headAt?: string;
+  headHit?: number;
+  headCut?: boolean;
+  headsLost?: number;
+  burned?: boolean;
+  /** Ritual que canaliza (Morvan, la saga): asaltos hechos y necesarios. Se corta como la concentración. */
+  ritual?: { n: number; of: number };
   /** Vharzûl en vuelo: cuerpo a cuerpo no le alcanza. `flown`: ya ha volado en este combate. */
   flying?: boolean;
   flown?: boolean;
@@ -237,6 +246,8 @@ export interface Combat {
   morale?: number;
   /** Proteged a: PG que le quedan a la persona que hay que proteger. */
   ward?: number;
+  /** La ola anunciada (quinta aventura): cada cuántos asaltos rompe, en qué asalto lo hará y contra qué fila. */
+  waves?: { every: number; at: number; row: Row };
   /** Rasgo de la sala (afecta a los dos bandos): angosta (dos por fila), resbaladiza (cambiar de fila pide salvación de
    * Destreza) o con humo (desventaja al disparar a la otra fila; el fuego lo disipa). */
   terrain?: Terrain;
@@ -262,11 +273,12 @@ export interface Combat {
 const MAX_ROW = 3;
 export type Site = 'ledge' | 'rear';
 /** Frases de cada aventura para avisar del sitio especial al empezar el combate. */
-const SITE_LINE: Record<string, Record<Site, string>> = {
+const SITE_LINE: Record<AdvId, Record<Site, string>> = {
   hondaroca: { ledge: 'Hay tiradores en lo alto de la galería.', rear: 'Oís pasos en un túnel a vuestra espalda.' },
   corazon_hueco: { ledge: 'Hay tiradores en lo alto de un talud.', rear: 'Algo se mueve en la maleza, a vuestra espalda.' },
   montana: { ledge: 'Hay tiradores en un saliente de roca.', rear: 'Oís crujir la nieve a vuestra espalda.' },
   tumba: { ledge: 'Hay tiradores en una galería sobre la sala.', rear: 'Oís pasos en un pasadizo a vuestra espalda.' },
+  isla: { ledge: 'Hay tiradores en lo alto de las rocas.', rear: 'Oís chapotear algo a vuestra espalda.' },
 };
 export const SITE: Record<Site, { name: string; desc: string }> = {
   ledge: { name: 'Cornisa', desc: 'Desde arriba disparan a cualquiera y tienen media cobertura (+2 CA). Cuerpo a cuerpo solo se les alcanza trepando (Atletismo CD 12).' },
@@ -400,7 +412,7 @@ const DRAGON = 'Young White Dragon';
 /** El aliento del dragón sale en los asaltos 2, 5, 8... (diseño de la aventura). */
 const breathRound = (cb: Combat) => cb.round >= 2 && (cb.round - 2) % 3 === 0;
 /** Los cuatro jefes de las aventuras: anuncian su golpe grande y cambian de táctica a mitad de PG. */
-export const BOSS_MONS = ['Orvane', 'Treant', 'Young White Dragon', 'Xiximanter'];
+export const BOSS_MONS = ['Orvane', 'Treant', 'Young White Dragon', 'Xiximanter', 'Hydra'];
 const isBoss = (u: Unit) => !!u.mon && BOSS_MONS.includes(u.mon);
 /** ¿Echa Vharzûl el aliento en este turno? En los asaltos fijos o al aterrizar. */
 const breathNow = (cb: Combat, u: Unit) => breathRound(cb) || !!u.breathNow;
@@ -412,6 +424,7 @@ const HALF_LINE: Record<string, string> = {
   Treant: 'El Corazón Hueco cruje de dolor. Deja de brotar arbustos, pero sus raíces ahora apresan.',
   'Young White Dragon': 'Vharzûl ruge, herido. Va a alzar el vuelo.',
   Xiximanter: 'Xiximanter escupe una maldición: se centra en quien más daño le ha hecho.',
+  Hydra: 'La guardiana ruge de dolor y tira de sus cadenas.',
 };
 /** Clases con Ataque adicional desde el nivel 5. */
 const EXTRA_ATTACK = ['fighter', 'ranger', 'paladin', 'barbarian'];
@@ -535,6 +548,7 @@ export function applyDamage(g: Game, cb: Combat, target: Unit, amount: number, t
     if (m.split && (type === 'cortante' || type === 'relámpago')) split(g, cb, target);
     return;
   }
+  if (target.mon === HYDRA && (type === 'fuego' || (from.side === 'party' && g.flags?.includes('c4_llama')))) target.burned = true;
   if (type === 'trueno' && cb.neighbor && !cb.noise) { cb.noise = true; say(cb, 'El estruendo resuena por los pasillos. Alguien lo ha oído.', 'big'); }
   if (type === 'fuego' && cb.terrain === 'smoke') { cb.terrain = undefined; say(cb, 'El fuego aviva el aire y disipa el humo.', 'info'); }
   if (type === 'fuego' && target.oiled) { target.oiled = false; amount += 5; say(cb, `El aceite prende: ${target.name} recibe 5 de fuego más.`, 'info'); }
@@ -566,12 +580,18 @@ export function applyDamage(g: Game, cb: Combat, target: Unit, amount: number, t
   if (crit && target.side === 'enemy' && from.side === 'party') moraleHit(cb, 'un golpe crítico');
   target.hp = Math.max(0, target.hp - amount);
   say(cb, `${target.name} recibe ${amount} de daño (${type}).`, 'dmg');
+  if (target.mon === HYDRA && target.hp > 0) hydraCut(cb, target, amount);
   if (isBoss(target) && from.side === 'party') target.dmgBy = { ...target.dmgBy, [from.key]: (target.dmgBy?.[from.key] ?? 0) + amount };
   // Jefe a la mitad de sus PG: una frase y un cambio de táctica (sin curarse ni ganar PG).
   if (isBoss(target) && !target.half && target.hp > 0 && target.hp <= target.maxHp / 2) {
     target.half = true;
     say(cb, HALF_LINE[target.mon!], 'big');
+    if (target.mon === HYDRA) ritualStart(g, cb);
     if (target.mon === 'Orvane' && target.row === 'front' && rowSpace(cb, 'enemy', 'back')) target.row = 'back';
+  }
+  if (target.ritual && amount > 0 && target.hp > 0 && !saveRoll(g, cb, target, 'con', Math.max(10, Math.floor(amount / 2)), 'Constitución')) {
+    target.ritual.n = 0;
+    say(cb, `${target.name} pierde el hilo del ritual: tiene que empezar de nuevo.`, 'big');
   }
   if (target.concentration && amount > 0) {
     if (target.hp <= 0 || !saveRoll(g, cb, target, 'con', Math.max(10, Math.floor(amount / 2)), 'Concentración')) endConcentration(cb, target);
@@ -588,6 +608,8 @@ export function applyDamage(g: Game, cb: Combat, target: Unit, amount: number, t
     if (target.hp <= 0) goalDone(cb, false);
   }
   if (target.hp > 0) return;
+  // Morvan no muere en combate: a 0 PG cae rendido (quinta aventura).
+  if (target.mon === 'Morvan') { target.fled = true; target.plan = target.ritual = undefined; say(cb, 'Morvan cae de rodillas, sin aliento, y se rinde.', 'big'); return; }
   if (target.side === 'enemy') {
     if (m?.undeadFortitude && type !== 'radiante' && !crit) {
       // Se enseña la tirada para que se entienda por qué no cae (el autor 2026-11-10).
@@ -857,6 +879,117 @@ function pieceBehavior(cb: Combat): string[] {
     : runner ? `Si ${runner.name} llega y ${pc.use} en el asalto ${by}: ${what}.`
       : `Se activa al empezar el asalto ${by}${eff.repeat ? ' y en cada asalto siguiente' : ''}: ${what}.`;
   return [when, 'Cuerpo a cuerpo solo desde el flanco (Ir al flanco); a distancia y con conjuros, desde cualquier fila.', 'No ataca ni tiene turno, y no hace falta romperlo para ganar.'];
+}
+
+// ---------- La quinta aventura: la guardiana, el ritual y la ola anunciada ----------
+const HYDRA = 'Hydra';
+/** Tope de cabezas de la guardiana: el SRD no pone ninguno; el juego, sí, para que el combate se pueda acabar. */
+const HEAD_CAP = 8;
+/** Combates con la ola anunciada desde el principio: cada cuántos asaltos rompe (la zona 3, la isla agitada, cada 3). */
+const waveEvery = (id: string) => (id === 'c2_e03' ? 2 : id === 'c2_e07' || id.startsWith('c3_') ? 3 : 0);
+const ROW_NAME: Record<Row, string> = { front: 'la vanguardia', back: 'la retaguardia' };
+
+/** Al empezar el combate: cabezas despiertas, ventajas ganadas en la aventura, olas y rituales. */
+function islaPrep(g: Game, cb: Combat) {
+  const has = (f: string) => !!g.flags?.includes(f);
+  const n = cb.units.filter(x => x.side === 'party').length;
+  const hydra = cb.units.find(x => x.mon === HYDRA);
+  if (hydra) {
+    // Adaptación del juego: Morvan tiene encadenadas las cabezas que sobran (3 con uno o dos personajes, 4 con tres, 5 con cuatro).
+    hydra.heads = Math.max(3, (n <= 2 ? 3 : n === 3 ? 4 : 5) - (has('c4_ancla') ? 1 : 0));
+    say(cb, `La guardiana alza ${hydra.heads} cabezas despiertas; las demás siguen encadenadas al altar.`, 'big');
+    if (has('c4_ancla')) say(cb, 'El ancla que liberasteis ya no la sujeta: una cadena menos tira de ella.', 'info');
+    if (has('c2_capitana')) say(cb, 'Rasca os lo contó: el fuego impide que a la hidra le crezcan cabezas.', 'info');
+    if (has('c4_llama')) say(cb, 'La Llama de los monjes arde en vuestras armas: cada golpe quema los muñones.', 'info');
+    if (has('c3_pteranodon')) say(cb, 'El pteranodon que liberasteis baja en picado y distrae a una cabeza el primer asalto.', 'info');
+  }
+  const morvan = cb.units.find(x => x.mon === 'Morvan');
+  if (morvan && has('c3_fingir') && rowSpace(cb, 'enemy', 'front')) { morvan.row = 'front'; say(cb, 'Os habéis acercado sin levantar sospechas: Morvan está a vuestro alcance.', 'info'); }
+  const hag = cb.units.find(x => x.mon === 'Sea Hag');
+  if (hag && cb.encounters.includes('c4_e04')) { hag.ritual = { n: 0, of: 3 }; say(cb, `${hag.name} empieza un ritual: si llega a 3/3, un espectro se alzará del agua.`, 'big'); }
+  const every = Math.max(0, ...cb.encounters.map(waveEvery));
+  if (every) nextWave(g, cb, every, 2);
+}
+
+/** Anuncia la próxima ola: en qué asalto y contra qué fila. */
+function nextWave(g: Game, cb: Combat, every: number, at: number) {
+  const row: Row = die(g.rng, 2) === 1 ? 'front' : 'back';
+  cb.waves = { every, at, row };
+  say(cb, `La próxima ola romperá contra ${ROW_NAME[row]} al empezar el asalto ${at}. Apartaos a la otra fila o al flanco.`, 'big');
+}
+
+/** Al empezar el asalto anunciado, la ola rompe contra su fila: salvación de Fuerza CD 13 o derribado y 2d6 contundente. */
+function waveRound(g: Game, cb: Combat) {
+  const w = cb.waves;
+  if (!w || cb.round !== w.at) return;
+  say(cb, `¡La ola rompe contra ${ROW_NAME[w.row]}!`, 'big');
+  const sea: Unit = { key: 'ola', side: 'enemy', name: 'La ola', img: 'combate_costa', hp: 0, maxHp: 1, ac: 10, row: w.row, init: 0 };
+  for (const u of cb.units.filter(x => conscious(x) && x.row === w.row && !x.flank && !x.ledge && !x.rear && !isPiece(x) && x.mon !== HYDRA)) {
+    if (saveRoll(g, cb, u, 'str', 13, 'Fuerza')) continue;
+    u.prone = true;
+    applyDamage(g, cb, u, roll(g.rng, '2d6'), 'contundente', sea);
+  }
+  if (!checkEnd(g, cb)) nextWave(g, cb, w.every, cb.round + w.every);
+}
+
+/** 25 o más de daño en un mismo turno le cuestan una cabeza; sin cabezas, muere (SRD 5.2.1). */
+function hydraCut(cb: Combat, u: Unit, amount: number) {
+  const at = `${cb.round}:${cb.turn}`;
+  if (u.headAt !== at) Object.assign(u, { headAt: at, headHit: 0, headCut: false });
+  u.headHit = (u.headHit ?? 0) + amount;
+  if (u.headCut || u.headHit < 25) return;
+  u.headCut = true;
+  u.heads = (u.heads ?? 1) - 1;
+  u.headsLost = (u.headsLost ?? 0) + 1;
+  if (u.heads <= 0) { u.hp = 0; say(cb, `¡Cae la última cabeza de ${u.name}!`, 'big'); return; }
+  say(cb, `¡Cae una cabeza de ${u.name}! Le quedan ${u.heads}.`, 'big');
+}
+
+/** Al acabar su turno le crecen dos cabezas por cada una perdida (y recupera 20 PG), salvo que haya recibido fuego. */
+function hydraGrow(cb: Combat, u: Unit) {
+  const lost = u.headsLost ?? 0;
+  if (lost && u.burned) say(cb, `El fuego cauteriza los muñones: a ${u.name} no le crecen cabezas.`, 'big');
+  else if (lost) {
+    const n = Math.min(2 * lost, HEAD_CAP - u.heads!);
+    if (n > 0) { u.heads! += n; u.hp = Math.min(u.maxHp, u.hp + 20); say(cb, `A ${u.name} le crecen ${n} cabezas y recupera 20 PG. Ahora tiene ${u.heads}.`, 'big'); }
+  }
+  u.headsLost = 0;
+  u.burned = false;
+}
+
+/** La guardiana baja de la mitad: Morvan empieza el ritual de las anclas (4 asaltos si leísteis las inscripciones). */
+function ritualStart(g: Game, cb: Combat) {
+  const mv = cb.units.find(x => x.mon === 'Morvan' && conscious(x));
+  if (!mv || mv.ritual) return;
+  mv.ritual = { n: 0, of: g.flags?.includes('c3_inscripciones') ? 4 : 3 };
+  mv.plan = undefined;
+  say(cb, `Morvan alza las cuatro anclas y empieza el ritual: si llega a ${mv.ritual.of}/${mv.ritual.of}, la guardiana romperá otra cadena.`, 'big');
+}
+
+/** El turno de quien canaliza: avanza el contador y, si llega al final, pasa lo anunciado. */
+function ritualTurn(g: Game, cb: Combat, u: Unit) {
+  const r = u.ritual!;
+  r.n++;
+  say(cb, `${u.name} canaliza el ritual: ${r.n}/${r.of}.`, 'big');
+  if (r.n < r.of) return;
+  u.ritual = undefined;
+  if (u.mon === 'Morvan') {
+    const hy = cb.units.find(x => x.mon === HYDRA && conscious(x));
+    if (hy) { hy.heads = Math.min(HEAD_CAP, (hy.heads ?? 1) + 1); say(cb, `¡Las anclas brillan y la guardiana rompe otra cadena! Ahora tiene ${hy.heads} cabezas.`, 'big'); }
+    say(cb, 'El agua empieza a entrar en la cámara.', 'big');
+    nextWave(g, cb, 2, cb.round + 2);
+    return;
+  }
+  // La saga: se alza un espectro si hay sitio.
+  const foes = cb.units.filter(x => x.side === 'enemy' && alive(x));
+  const row: Row | undefined = rowSpace(cb, 'enemy', 'front') ? 'front' : rowSpace(cb, 'enemy', 'back') ? 'back' : undefined;
+  if (!row || foes.length >= maxFoesFor(g.party.filter(c => !c.dead).length)) { say(cb, 'El ritual se completa, pero no hay sitio para nada más en la sala.', 'info'); return; }
+  const m = MONSTERS.Specter;
+  const s: Unit = { key: `e_ritual_${cb.round}`, side: 'enemy', mon: 'Specter', name: 'Espectro del ritual', img: m.img, hp: m.hp, maxHp: m.hp, ac: m.ac, row, init: die(g.rng, 20) + m.dexMod, recharge: {} };
+  cb.units.push(s);
+  cb.order.push(s.key);
+  cb.bonusXp = (cb.bonusXp ?? 0) + m.xp;
+  say(cb, '¡El ritual se completa y un espectro se alza del agua!', 'big');
 }
 
 const knotsUp = (cb: Combat) => cb.units.some(u => u.mon && MONSTERS[u.mon].knot && alive(u));
@@ -1385,6 +1518,7 @@ export function startCombat(g: Game, encounterId: string): Combat {
   cb.pending = [];
   cb.neighbor = group.later.find(x => !g.done.includes(x) && x !== bossEncounter(g.zone) && !group.now.includes(bossEncounter(g.zone)));
   bossPrepFx(g, cb);
+  islaPrep(g, cb);
   const goal = GOALS.find(x => cb.encounters.includes(x.enc) && !g.goals?.[x.enc]);
   // «Primero» pide que haya alguien más a quien dejar para después; «que no caiga nadie», compañeros a los que cuidar.
   const foes = cb.units.filter(x => x.side === 'enemy');
@@ -1526,6 +1660,7 @@ export const autoTurn = (cb: Combat) => {
 export function endTurn(g: Game, cb: Combat) {
   const u = current(cb);
   if (u.side === 'enemy' && isBoss(u) && conscious(u)) bossWarn(g, cb, u);
+  if (u.mon === HYDRA && conscious(u)) hydraGrow(cb, u);
   if (u.stoning && conscious(u)) stoneSave(g, cb, u);
   if (u.paralyzed && conscious(u)) {
     if (saveRoll(g, cb, u, 'con', 10, 'Constitución')) { u.paralyzed = false; say(cb, `${u.name} ya puede moverse.`, 'info'); }
@@ -1541,6 +1676,7 @@ export function endTurn(g: Game, cb: Combat) {
       if (checkEnd(g, cb)) return;
       reinforce(g, cb);
       pieceRound(g, cb);
+      waveRound(g, cb);
       if (checkEnd(g, cb)) return;
     }
     const n = current(cb);
@@ -2467,6 +2603,7 @@ export function enemyTurn(g: Game, cb: Combat) {
     return;
   }
   if (u.prone) { u.prone = false; say(cb, `${u.name} se levanta del suelo.`, 'info'); }
+  if (u.ritual) { ritualTurn(g, cb, u); if (!checkEnd(g, cb)) endTurn(g, cb); return; }
   // Agarre: se acaba si quien agarra cae o ya no está delante.
   if (u.grappled && !cb.units.some(x => x.key === u.grappled && conscious(x) && (x.row === 'front' || u.rear))) u.grappled = undefined;
   const m = MONSTERS[u.mon!];
@@ -2732,7 +2869,7 @@ function decide(g: Game, cb: Combat, u: Unit): Plan | undefined {
   const m = MONSTERS[u.mon!];
   const up = cb.units.filter(x => x.side === 'party' && conscious(x));
   if (!up.length) return undefined;
-  const times = m.multi ?? 1;
+  const times = Math.max(1, (u.heads ?? m.multi ?? 1) - (u.mon === HYDRA && cb.round === 1 && g.flags?.includes('c3_pteranodon') ? 1 : 0));
   const picks = (pool: Unit[], ranged: boolean) => {
     const out: string[] = [];
     for (let i = 0; i < times; i++) { const t = chooseTarget(g, cb, u, pool, ranged); if (t) out.push(t.key); }
@@ -2839,6 +2976,7 @@ export function behaviorOf(g: Game, cb: Combat, u: Unit): string[] {
   if (u.mon === 'Shrieker') return ['No ataca: si chilla, atrae a otra criatura.'];
   if (cb.morale !== undefined && moraleFoe(u)) out.push(`Moral del grupo: ${cb.morale}/3. A la tercera, los malheridos huyen.`);
   if (u.warn) out.push(`Prepara ${u.mon === 'Treant' ? 'un golpe de raíz' : m.attacks.find(a => a.name === u.warn)?.name ?? u.warn} contra ${warnZone(cb, u)}.`);
+  if (u.ritual) out.push(`Canaliza un ritual: ${u.ritual.n}/${u.ritual.of}. Si le dañáis, puede perder el hilo (salvación de Constitución).`);
   if (u.flying) out.push('En vuelo: solo se le alcanza a distancia o con conjuros.');
   if (u.ledge) out.push(`En la cornisa: media cobertura (+2 CA) contra disparos. Cuerpo a cuerpo hay que trepar (Atletismo CD ${ledgeDc(cb)}).`);
   if (u.rear) out.push('Ha llegado por la espalda: lucha cuerpo a cuerpo con vuestra retaguardia.');
@@ -2847,6 +2985,7 @@ export function behaviorOf(g: Game, cb: Combat, u: Unit): string[] {
     else if (u.mon === 'Orvane') out.push(u.half ? 'Va a por el más débil.' : 'Se protege con Escudo y ataca al de menor CA.');
     else if (u.mon === 'Xiximanter') out.push(u.half ? 'Se centra en quien más daño le ha hecho.' : 'Ataca al de menor CA desde detrás de sus siervos.');
     else if (u.mon === DRAGON) out.push('Espera detrás mientras le cubren; su aliento sale cada pocos asaltos.');
+    else if (u.mon === HYDRA) out.push(`${u.heads} cabezas: un mordisco por cabeza. Con 25 de daño en un mismo turno pierde una. Al acabar su turno le crecen dos por cada una perdida (y recupera 20 PG), salvo que haya recibido fuego.`);
     out.push('Puede rematar a un caído que tenga a su alcance.');
     return out;
   }
@@ -2912,7 +3051,7 @@ export function planAll(g: Game, cb: Combat) {
   // Sin nadie delante que le tape, quien estaba escondido queda a la vista (el autor 2026-12-05).
   for (const u of cb.units) if (u.side === 'party' && u.hidden && conscious(u) && !covered(cb, u)) { u.hidden = undefined; say(cb, `Ya no queda nadie en la vanguardia: ${u.name} queda a la vista.`, 'info'); }
   for (const u of cb.units) {
-    if (u.side !== 'enemy' || !conscious(u) || u.asleep || u.paralyzed || u.restrained || u.flank || runsNow(cb, u)) { u.plan = undefined; continue; }
+    if (u.side !== 'enemy' || !conscious(u) || u.asleep || u.paralyzed || u.restrained || u.flank || u.ritual || runsNow(cb, u)) { u.plan = undefined; continue; }
     if (!u.plan || !planOk(cb, u, u.plan)) u.plan = decide(g, cb, u);
     else if (u.plan.kind === 'melee' || u.plan.kind === 'ranged') u.plan.guard = isGuard(cb, u, u.plan.move ?? u.row);
   }
