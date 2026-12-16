@@ -842,7 +842,7 @@ const chestVisible = (g: Game, id: string) =>
   !CONTENTS.some(x => x.c.type === 'secret' && x.c.reveals === `chest:${id}` && !g.found.includes(x.c.id));
 
 /** Trofeo de una aventura (Astilla del Corazón, Sello del Deshielo): va al baúl y no se vende (el autor 2026-11-06). */
-export const isTrophy = (id: string) => ADV_LIST.some(a => a.reward.item === id);
+export const isTrophy = (id: string) => id === 'hondaroca_shard' || ADV_LIST.some(a => a.reward.item === id);
 
 /** Trofeos que llevase alguien en la mochila (partidas de antes): pasan al baúl. */
 export function storeTrophies(g: Game) {
@@ -1398,7 +1398,9 @@ export function markReturn(g: Game) {
   if (!g.flags?.includes(f)) g.flags = [...(g.flags ?? []), f];
 }
 
-export const reached = (g: Game, id: string) => g.done.includes(id) || g.found.includes(id) || !!g.flags?.includes(id);
+/** ¿Ya ocurrió? Con «a | b», basta con uno de los dos. */
+export const reached = (g: Game, id: string): boolean => id.includes('|') ? id.split('|').some(x => reached(g, x.trim()))
+  : g.done.includes(id) || g.found.includes(id) || !!g.flags?.includes(id);
 
 /** ¿Está disponible la escena? Las de regreso piden haber vuelto a la zona y lo que digan after y before. */
 export function sceneOn(g: Game, id: string): boolean {

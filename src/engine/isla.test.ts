@@ -8,6 +8,9 @@ import type { Game } from './game';
 import { armorClass, createAlly, longRest, newItem, saveBonus, shortRest } from './rules';
 import { devSetup } from './desarrollador';
 import { ADVS, advOf } from './aventuras';
+import { chronicle, finaleOver, giveBack, nereaDone, nereaNext, rob, robPending } from './isla';
+import { chooseOption, optionShown, sceneById } from './escenas';
+import { sceneOn } from './dungeon';
 
 test('la isla es la quinta aventura: zonas c, Puertosal y nivel 6', () => {
   expect(advOf('c3')).toBe('isla');
@@ -225,4 +228,64 @@ test('la marea sube y baja con cada descanso', () => {
   expect(lines.some(l => l.includes('pleamar'))).toBe(true);
   doRest(g, 'prueba2', false);
   expect(elemState(g, el)).toBe('bajamar');
+});
+
+test('el robo: al ir a Puertosal tras la Tumba faltan los trofeos y queda la carta náutica; al final vuelven', () => {
+  const g = newGame(1, 'Prueba', 'fighter', 'human');
+  devSetup(g, 'isla');
+  expect(robPending(g)).toBe(true);
+  expect(rob(g)).toBe(true);
+  expect(g.trophies).toEqual([]);
+  expect(g.party.some(c => c.items.some(i => i.id === 'nautical_chart'))).toBe(true);
+  expect(rob(g)).toBe(false);
+  g.wins = [...(g.wins ?? []), 'isla'];
+  giveBack(g);
+  expect(g.trophies).toEqual(expect.arrayContaining(['heart_fragment', 'relic_dwarf', 'serpent_crown', 'hondaroca_shard']));
+});
+
+test('Nerea: una charla por zona; escucharla tras las tres zonas da su confianza y abre el tercer final', () => {
+  const g = newGame(1, 'Prueba', 'fighter', 'human');
+  devSetup(g, 'isla');
+  g.zone = 'c1';
+  expect(nereaNext(g)).toBe('llegada');
+  nereaDone(g, 'llegada');
+  expect(nereaNext(g)).toBeUndefined();
+  for (const [z, k] of [['c2', 'tras_c1'], ['c3', 'tras_c2'], ['c4', 'tras_c3']]) {
+    g.zone = z;
+    expect(nereaNext(g)).toBe(k);
+    nereaDone(g, k);
+  }
+  expect(g.flags).toContain('nerea_confianza');
+  const s = sceneById('c4_fin_aldamar')!;
+  expect(optionShown(g, s, 2)).toBe(true);
+  g.flags = g.flags!.filter(f => f !== 'nerea_confianza');
+  expect(optionShown(g, s, 2)).toBe(false);
+  g.flags.push('c3_inscripciones');
+  expect(optionShown(g, s, 2)).toBe(true);
+});
+
+test('el final: destino de Morvan y de Aldamar, y la crónica recoge lo que hicisteis', () => {
+  const g = newGame(1, 'Prueba', 'fighter', 'human');
+  devSetup(g, 'isla');
+  g.party.push(createAlly('calixta', 6, 14000, 'isla'));
+  g.zone = 'c4';
+  g.done.push('c4_e06');
+  expect(sceneOn(g, 'c4_fin_morvan')).toBe(true);
+  expect(sceneOn(g, 'c4_fin_aldamar')).toBe(false);
+  chooseOption(g, 'c4_fin_morvan', 1);
+  expect(g.flags).toContain('morvan_faro');
+  expect(finaleOver(g)).toBe(false);
+  const evs = chooseOption(g, 'c4_fin_aldamar', 1);
+  expect(g.flags).toContain('final_libertad');
+  expect(finaleOver(g)).toBe(true);
+  expect(evs.some(e => e.kind === 'msg' && e.img === 'final_b_libertad')).toBe(true);
+  expect(evs.some(e => e.kind === 'dialogue' && e.lines.some(l => l.speaker === 'nerea'))).toBe(true);
+  g.flags!.push('c4_llama');
+  const text = chronicle(g);
+  expect(text).toContain('Los caminos que recorrimos');
+  expect(text).toContain('Recuperasteis la Llama de los monjes.');
+  expect(text).toContain('Morvan puso su saber');
+  expect(text).toContain('Aldamar recuperó su libertad');
+  expect(text).toContain('Calixta');
+  expect(text).toContain('Gracias por recorrer los caminos de Mazmorreo.');
 });

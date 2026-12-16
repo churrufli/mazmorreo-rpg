@@ -2,6 +2,13 @@
 
 Este documento resume hitos funcionales comprobados en el código y en las PR recientes. **No sustituye las notas de versión de cada APK**, cuyo número depende de la ejecución de GitHub Actions.
 
+## 16 de diciembre de 2026 — Quinta aventura: el final
+
+- Robo de los trofeos al viajar a Puertosal tras la Tumba (`rob` en `src/engine/isla.ts`); vuelven con la Esquirla de Hondaroca al terminar (`giveBack`).
+- Charlas con Nerea en Puertosal (`nereaNext`); oírla tras las tres zonas da `nerea_confianza`.
+- Escenas finales `c4_fin_morvan` y `c4_fin_aldamar` tras la guardiana; la victoria llega al elegir el destino de Aldamar. Final C con `c3_inscripciones | nerea_confianza` (`reached` admite «a | b»).
+- Crónica de las cinco aventuras en la pantalla de victoria (`chronicle`).
+
 ## 16 de diciembre de 2026 — Quinta aventura: arpón, niebla y mareas
 
 - Acción `harpoon` de Calixta (tridente y red): salvación de Destreza; arrastra a la vanguardia y apresa. La hidra pasa a `HUGE`.
