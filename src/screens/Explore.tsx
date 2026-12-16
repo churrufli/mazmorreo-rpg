@@ -581,6 +581,8 @@ export function Explore() {
                 );
               }
               if (!img) return null;
+              // En los mapas pintados el agua, la ciénaga o el abismo ya están en la ilustración: sin parches de textura encima.
+              if (m.kind === 'prop' && HEX_PROPS.has(m.id) && art.plano) return null;
               // Agua y demás decorados planos del suelo: recortados con la forma de la casilla (el autor 2026-11-05).
               if (m.kind === 'prop' && HEX_PROPS.has(m.id)) return (
                 <G key={i} x={X(x)} y={Y(y)}>

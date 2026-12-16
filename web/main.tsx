@@ -15,6 +15,11 @@ function saveProgress() {
 window.addEventListener('pagehide', saveProgress);
 // Pantalla completa pedida desde el menú ⋮ del combate (que en la web sustituye al ☰ mientras se lucha).
 window.addEventListener('mazmorreo:pantalla', () => { void toggleFullscreen(); });
+// Pulsación larga o clic derecho: sin el menú del navegador (guardar imagen, copiar...) salvo en los campos de texto.
+document.addEventListener('contextmenu', e => {
+  const t = e.target as HTMLElement | null;
+  if (!t?.closest?.('input, textarea, [contenteditable="true"]')) e.preventDefault();
+});
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveProgress(); });
 function WebGame() {
   const screen = useStore(s => s.screen);
