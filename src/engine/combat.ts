@@ -431,7 +431,7 @@ export const MASTERY: Record<string, Mastery> = {
   longsword: 'sap', longsword_plus1: 'sap', mace: 'sap', mace_plus1: 'sap', spear: 'sap', pick: 'sap',
   shortsword: 'vex', rapier_plus1: 'vex', shortbow: 'vex',
   quarterstaff: 'topple', battleaxe: 'topple', battleaxe_plus_one: 'topple',
-  warhammer: 'push', weapon_plus1_warhammer: 'push',
+  warhammer: 'push', weapon_plus1_warhammer: 'push', trident: 'topple',
 };
 export const MASTERY_NAME: Record<Mastery, string> = { sap: 'Debilitar', vex: 'Hostigar', topple: 'Derribar', push: 'Empujar', cleave: 'Hendir', graze: 'Rozar', nick: 'Mella', slow: 'Ralentizar' };
 /** Armas ligeras: con Mella, la otra que se lleve golpea también (sin sumar la característica al daño). */

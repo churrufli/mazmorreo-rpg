@@ -146,6 +146,22 @@ export const PORTRAIT_FRAMES: Partial<Record<ImgKey, [number, number, number]>> 
   hero_wizard_dwarf_b: [0.508, 0.2, 4.2],
   hero_wizard_elf: [0.504, 0.1, 6.0],
   hero_wizard_human: [0.504, 0.1, 5.6],
+  // El despertar de la isla errante.
+  merrow: [0.59, 0.25, 3.4],
+  cangrejo_gigante: [0.49, 0.39, 2.2],
+  sahuagin: [0.62, 0.21, 3.6],
+  pulpo_gigante: [0.66, 0.26, 2.6],
+  plesiosaurio: [0.76, 0.1, 4.6],
+  pteranodon: [0.63, 0.14, 3.6],
+  ghast: [0.66, 0.16, 4.0],
+  saga_mares: [0.63, 0.13, 4.4],
+  elemental_agua: [0.42, 0.22, 2.4],
+  hidra: [0.47, 0.33, 2.2],
+  pirata: [0.52, 0.14, 5.0],
+  capitana_rasca: [0.5, 0.09, 5.6],
+  morvan: [0.49, 0.09, 6.0],
+  ally_calixta: [0.5, 0.095, 5.6],
+  pnj_nerea: [0.42, 0.13, 5.0],
 };
 
 /** Encuadre exclusivo de miniaturas: no modifica los recortes de las cartas completas. */

@@ -15,6 +15,8 @@ export const MAX_PARTY = 4;
  * en la que se dejó: la 1.ª permite uno, la 2.ª dos y de la 3.ª en adelante tres.
  */
 export function allyCap(g: Game, adv: AdvId): number {
+  // La isla se juega con cuatro desde el principio.
+  if (ADVS[adv].veterans) return MAX_PARTY - 1;
   const back = g.backs?.[adv];
   if (!back) return MAX_PARTY - 1;
   const n = ADVS[adv].data.zones.findIndex(z => z.id === back.zone) + 1;

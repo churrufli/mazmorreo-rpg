@@ -70,7 +70,8 @@ interface State {
   /** Modo desarrollador: supera el obstáculo o la salida cerrada del aviso que se está viendo. */
   devPass: () => void;
   goTown: () => void;
-  leaveTown: (escort?: string) => void;
+  /** Con un compañero de otra aventura que escolta al héroe o, en la isla, con los veteranos elegidos. */
+  leaveTown: (escort?: string | string[]) => void;
   travel: (t: TownId) => void;
   drop: (charId: string, uid: string) => void;
   pickUp: () => void;
@@ -112,14 +113,17 @@ function milestone(g: Game) {
 }
 
 /** Al entrar en una aventura solo van el héroe, los aliados de esa aventura y, si lo hay, el que le escolta. */
-function leaveFor(g: Game, adv: AdvId, escort?: string) {
-  g.escort = escort;
+function leaveFor(g: Game, adv: AdvId, escort?: string | string[]) {
+  // Veteranos de la isla: no son escoltas (no se vuelven al unirse Calixta) y quedan elegidos para las próximas salidas.
+  const vets = Array.isArray(escort) ? escort : [];
+  if (vets.length) g.chosen = vets;
+  g.escort = Array.isArray(escort) ? undefined : escort;
   // Al empezar el bosque o la montaña solo va un compañero de otra aventura, el que escolta (el autor 2026-11-06).
   const firstStart = !!ADVS[adv].prev && ![...g.party, ...(g.bench ?? [])].some(c => c.adv === adv);
   // Si no, los elegidos en la posada (hasta tres); si nunca se eligió, los aliados de la aventura.
   const cap = allyCap(g, adv);
-  const picked = firstStart ? [] : g.party.filter(c => !c.isHero && c.id !== escort && (g.chosen ? g.chosen.includes(c.id) : (c.adv ?? 'hondaroca') === adv)).slice(0, cap).map(c => c.id);
-  const goes = (c: Char) => c.isHero || c.id === escort || picked.includes(c.id);
+  const picked = firstStart ? [] : g.party.filter(c => !c.isHero && c.id !== g.escort && (g.chosen ? g.chosen.includes(c.id) : (c.adv ?? 'hondaroca') === adv)).slice(0, cap).map(c => c.id);
+  const goes = (c: Char) => c.isHero || c.id === g.escort || vets.includes(c.id) || picked.includes(c.id);
   g.bench = [...(g.bench ?? []), ...g.party.filter(c => !goes(c))];
   g.party = g.party.filter(goes);
 }

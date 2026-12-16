@@ -292,6 +292,15 @@ export const ITEMS: Record<string, ItemDef> = {
   scroll_magic_missile: { name: 'Pergamino de proyectil mágico', kind: 'scroll', img: 'pergamino_conjuro', value: 25, desc: 'Un mago lo lee para lanzar Proyectil mágico sin gastar espacio de conjuro.', spell: 'magic_missile', scrollFor: ['wizard'] },
   scroll_sleep: { name: 'Pergamino de dormir', kind: 'scroll', img: 'pergamino_conjuro', value: 25, desc: 'Un mago lo lee para lanzar Dormir sin gastar espacio de conjuro.', spell: 'sleep', scrollFor: ['wizard'] },
   scroll_burning_hands: { name: 'Pergamino de manos ardientes', kind: 'scroll', img: 'pergamino_conjuro', value: 25, desc: 'Un mago o un brujo lo lee para lanzar Manos ardientes sin gastar espacio de conjuro.', spell: 'burning_hands', scrollFor: ['wizard', 'warlock'] },
+  // El despertar de la isla errante
+  trident: { name: 'Tridente', kind: 'weapon', img: 'tridente', value: 5, desc: 'Arma marcial de pesca. 1d8 perforante.', weapon: { dice: '1d8', type: 'perforante', martial: true } },
+  pearl_power: { name: 'Perla de poder', kind: 'wondrous', img: 'perla_poder', value: 500, desc: 'Una vez entre descansos largos, quien la lleva recupera un espacio de conjuro gastado (de nivel 3 o menor) al hacer un descanso corto.' },
+  ring_protection: { name: 'Anillo de protección', kind: 'wondrous', img: 'anillo_proteccion', value: 500, desc: 'Quien lo lleva gana +1 a la CA y a las tiradas de salvación.' },
+  shield_plus1: { name: 'Escudo +1', kind: 'shield', img: 'escudo_mas1', value: 400, desc: 'Escudo mágico: +3 a la CA.' },
+  bracers_defense: { name: 'Brazales de defensa', kind: 'wondrous', img: 'brazales_defensa', value: 500, desc: '+2 a la CA si quien los lleva no usa armadura ni escudo.' },
+  nautical_chart: { name: 'Carta náutica', kind: 'gear', img: 'carta_nautica', value: 0, desc: 'La carta que dejó el ladrón en el baúl: la misma isla dibujada en cinco sitios distintos de la bahía de Puertosal.' },
+  hondaroca_shard: { name: 'Esquirla de Hondaroca', kind: 'gear', img: 'esquirla_hondaroca', value: 100, desc: 'Un resto del cristal de Hondaroca. Ya no tiene poder. Trofeo: se guarda en el baúl de la posada.' },
+  horizon_scale: { name: 'Escama del Horizonte', kind: 'gear', img: 'escama_horizonte', value: 300, desc: 'Escama que se desprendió del caparazón de Aldamar. Trofeo: se guarda en el baúl de la posada.' },
 };
 
 // Nombres del diseño (hondaroca.json) a objetos del juego.
@@ -303,6 +312,7 @@ export const ITEM_BY_NAME: Record<string, string> = {
   Cimitarra: 'scimitar', 'Pico de minero': 'pick', 'Ballesta ligera': 'light_crossbow',
   'Arco largo': 'longbow', 'Dos espadas cortas': 'shortsword', Farol: 'torch', 'Espada larga': 'longsword',
   'Cota de malla': 'chain_mail', Bastón: 'quarterstaff', 'Hacha de guerra': 'battleaxe', 'Armadura de pieles': 'hide_armor',
+  Tridente: 'trident', Red: 'net',
 };
 export const DESIGN_ITEM: Record<string, string> = {
   potion_healing_1: 'potion_healing', potion_healing_2: 'potion_healing', thieves_tools_1: 'thieves_tools',
@@ -804,6 +814,110 @@ Object.assign(MONSTERS, {
       { name: 'Estallido arcano', bonus: 6, dice: '3d8+3', type: 'fuerza', ranged: true },
     ],
     saves: { str: -1, dex: 2, con: 0, int: 6, wis: 4, cha: 0 },
+  },
+} satisfies Record<string, MonsterDef>);
+
+// El despertar de la isla errante: criaturas del SRD 5.2.1 sin cambios en sus números (se omiten los estados que el
+// combate no representa: hechizado, agarrado, asustado). Morvan es el sacerdote del SRD.
+Object.assign(MONSTERS, {
+  Pirate: {
+    name: 'Pirata', img: 'pirata', ac: 14, hp: 33, dexMod: 3, xp: 200, ai: 'goblin', multi: 2,
+    attacks: [
+      { name: 'Daga', bonus: 5, dice: '1d4+3', type: 'perforante' },
+      { name: 'Daga arrojadiza', bonus: 5, dice: '1d4+3', type: 'perforante', ranged: true },
+    ],
+    saves: { str: 0, dex: 5, con: 1, int: -1, wis: 1, cha: 4 },
+  },
+  'Pirate Captain': {
+    name: 'Capitán pirata', img: 'capitana_rasca', ac: 17, hp: 84, dexMod: 4, xp: 2300, ai: 'goblin', multi: 3,
+    attacks: [
+      { name: 'Estoque', bonus: 7, dice: '2d8+4', type: 'perforante' },
+      { name: 'Pistola', bonus: 7, dice: '2d10+4', type: 'perforante', ranged: true },
+    ],
+    saves: { str: 3, dex: 7, con: 2, int: 0, wis: 5, cha: 6 },
+  },
+  Merrow: {
+    name: 'Merrow', img: 'merrow', ac: 13, hp: 45, dexMod: 2, xp: 450, ai: 'beast', multi: 2,
+    attacks: [
+      { name: 'Arpón', bonus: 6, dice: '2d6+4', type: 'perforante' },
+      { name: 'Arpón arrojadizo', bonus: 6, dice: '2d6+4', type: 'perforante', ranged: true },
+    ],
+    saves: { str: 4, dex: 2, con: 2, int: -1, wis: 0, cha: -1 },
+  },
+  'Giant Crab': {
+    name: 'Cangrejo gigante', img: 'cangrejo_gigante', ac: 15, hp: 13, dexMod: 1, xp: 25, ai: 'beast',
+    attacks: [{ name: 'Pinza', bonus: 3, dice: '1d6+1', type: 'contundente' }],
+    saves: { str: 1, dex: 1, con: 0, int: -5, wis: -1, cha: -4 },
+  },
+  'Sahuagin Warrior': {
+    name: 'Guerrero sahuagin', img: 'sahuagin', ac: 12, hp: 22, dexMod: 0, xp: 100, ai: 'goblin', multi: 2, resist: ['ácido', 'frío'],
+    attacks: [{ name: 'Garra', bonus: 3, dice: '1d6+1', type: 'cortante' }],
+    saves: { str: 1, dex: 0, con: 1, int: 1, wis: 1, cha: -1 },
+  },
+  'Giant Octopus': {
+    name: 'Pulpo gigante', img: 'pulpo_gigante', ac: 11, hp: 45, dexMod: 1, xp: 200, ai: 'beast',
+    attacks: [{ name: 'Tentáculos', bonus: 5, dice: '2d6+3', type: 'contundente' }],
+    saves: { str: 3, dex: 1, con: 1, int: -3, wis: 0, cha: -3 },
+  },
+  Pteranodon: {
+    name: 'Pteranodon', img: 'pteranodon', ac: 13, hp: 13, dexMod: 2, xp: 50, ai: 'beast',
+    attacks: [{ name: 'Mordisco', bonus: 4, dice: '1d8+2', type: 'perforante' }],
+    saves: { str: 1, dex: 2, con: 0, int: -4, wis: -1, cha: -3 },
+  },
+  'Giant Lizard': {
+    name: 'Lagarto gigante', img: 'lagarto', ac: 12, hp: 19, dexMod: 1, xp: 50, ai: 'beast',
+    attacks: [{ name: 'Mordisco', bonus: 4, dice: '1d8+2', type: 'perforante' }],
+    saves: { str: 2, dex: 3, con: 1, int: -4, wis: 0, cha: -3 },
+  },
+  'Swarm of Venomous Snakes': {
+    name: 'Enjambre de serpientes venenosas', img: 'serpiente_venenosa', ac: 14, hp: 36, dexMod: 4, xp: 450, ai: 'beast',
+    resist: ['contundente', 'perforante', 'cortante'],
+    attacks: [{ name: 'Mordiscos', bonus: 6, dice: '1d8+4', type: 'perforante', bloodied: '1d4+4', extra: { dice: '3d6', type: 'veneno' } }],
+    saves: { str: -1, dex: 4, con: 0, int: -5, wis: 0, cha: -4 },
+  },
+  Plesiosaurus: {
+    name: 'Plesiosaurio', img: 'plesiosaurio', ac: 13, hp: 68, dexMod: 2, xp: 450, ai: 'beast',
+    attacks: [{ name: 'Mordisco', bonus: 6, dice: '2d6+4', type: 'perforante' }],
+    saves: { str: 4, dex: 2, con: 3, int: -4, wis: 1, cha: -3 },
+  },
+  // Sin Apariencia vil ni Mirada mortal: solo afectan a quien está asustado, un estado que el combate no usa.
+  'Sea Hag': {
+    name: 'Saga de los mares', img: 'saga_mares', ac: 14, hp: 52, dexMod: 1, xp: 450, ai: 'cultist',
+    attacks: [{ name: 'Garra', bonus: 5, dice: '2d6+3', type: 'cortante' }],
+    saves: { str: 3, dex: 1, con: 3, int: 1, wis: 1, cha: 1 },
+  },
+  'Water Elemental': {
+    name: 'Elemental de agua', img: 'elemental_agua', ac: 14, hp: 114, dexMod: 2, xp: 1800, ai: 'beast', multi: 2, noSleep: true,
+    resist: ['ácido', 'fuego'], immune: ['veneno'],
+    attacks: [
+      { name: 'Anegar', bonus: 0, dice: '4d8+4', type: 'contundente', save: { abil: 'str', dc: 15, half: true, area: true, recharge: 4 } },
+      { name: 'Golpe', bonus: 7, dice: '2d8+4', type: 'contundente' },
+    ],
+    saves: { str: 4, dex: 2, con: 4, int: -3, wis: 0, cha: -1 },
+  },
+  Ghast: {
+    name: 'Ghast', img: 'ghast', ac: 13, hp: 36, dexMod: 3, xp: 450, ai: 'undead', noSleep: true, resist: ['necrótico'], immune: ['veneno'],
+    attacks: [
+      { name: 'Garra', bonus: 5, dice: '2d6+3', type: 'cortante', paralyze: { dc: 10 } },
+      { name: 'Mordisco', bonus: 5, dice: '1d8+3', type: 'perforante', extra: { dice: '2d8', type: 'necrótico' } },
+    ],
+    saves: { str: 3, dex: 3, con: 0, int: 0, wis: 2, cha: -1 },
+  },
+  // La guardiana: hidra del SRD (un mordisco por cabeza, cinco cabezas).
+  Hydra: {
+    name: 'La guardiana', img: 'hidra', ac: 15, hp: 184, dexMod: 1, xp: 0, ai: 'beast', multi: 5, noSleep: true,
+    attacks: [{ name: 'Mordisco', bonus: 8, dice: '1d10+5', type: 'perforante' }],
+    saves: { str: 5, dex: 1, con: 5, int: -4, wis: 0, cha: -2 },
+  },
+  // Sacerdote del SRD. Como los lanzadores, ataca desde atrás con el tercer ataque (dos llamas radiantes por turno).
+  Morvan: {
+    name: 'Morvan', img: 'morvan', ac: 13, hp: 38, dexMod: 0, xp: 450, ai: 'caster', multi: 2, noSleep: true,
+    attacks: [
+      { name: 'Llama radiante', bonus: 5, dice: '2d10', type: 'radiante', ranged: true },
+      { name: 'Maza', bonus: 5, dice: '1d6+3', type: 'contundente', extra: { dice: '2d4', type: 'radiante' } },
+      { name: 'Llama radiante', bonus: 5, dice: '2d10', type: 'radiante', ranged: true },
+    ],
+    saves: { str: 3, dex: 0, con: 1, int: 1, wis: 3, cha: 1 },
   },
 } satisfies Record<string, MonsterDef>);
 

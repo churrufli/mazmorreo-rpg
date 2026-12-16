@@ -1,0 +1,5114 @@
+{
+  "dungeon": {
+    "id": "isla_errante",
+    "name": "El despertar de la isla errante",
+    "summary": "Alguien ha robado los trofeos del baúl de la posada. La pista lleva a Puertosal, donde cada cien años vuelve una isla verde con un templo en lo alto. Morvan, un monje viajero renegado, ha reunido las cuatro anclas que mantenían dormida a la criatura que es la isla, y quiere dirigirla contra los puertos de los reinos."
+  },
+  "zones": [
+    {
+      "id": "c1",
+      "order": 1,
+      "name": "La costa de los naufragios",
+      "description": "Arena mojada, cascos partidos, arrecifes y pozas de marea bajo la niebla. La isla asoma en el horizonte.",
+      "expected_party_level": 5,
+      "entry_dialogue": [
+        {
+          "speaker": "narrator",
+          "text": "Bajáis a la costa entre jirones de niebla. La arena está sembrada de tablones y redes rotas."
+        },
+        {
+          "speaker": "narrator",
+          "text": "Algunos cascos llevan aquí décadas. Otros acaban de encallar."
+        },
+        {
+          "speaker": "hero",
+          "text": "Morvan no puede andar lejos. Si ha llegado por mar, habrá dejado huellas en esta playa."
+        }
+      ],
+      "pending": [
+        {
+          "id": "c1_j01",
+          "from": "c1_r03",
+          "until": "c1_r12",
+          "text": "Un marinero asegura que vio moverse la isla."
+        },
+        {
+          "id": "c1_j02",
+          "from": "c1_r05",
+          "until": "c1_r12",
+          "text": "Las cajas llevan el sello de los monjes viajeros y la firma de Morvan."
+        }
+      ],
+      "c_gold": true,
+      "rooms": [
+        {
+          "id": "c1_r01",
+          "name": "Playa de los restos",
+          "description": "Tablones, redes desgarradas y barriles reventados cubren la arena. Una arponera os observa desde una roca.",
+          "kind": "corridor",
+          "size_hexes": 10,
+          "shape": "long",
+          "is_zone_entrance": true,
+          "exits": [
+            {
+              "to": "c1_r02",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "prop",
+              "prop": "barrels",
+              "count": 2
+            },
+            {
+              "type": "prop",
+              "prop": "rubble",
+              "count": 1
+            },
+            {
+              "type": "ally",
+              "slot_zone": 1,
+              "default_ally": "calixta",
+              "default_scene": [
+                {
+                  "speaker": "calixta",
+                  "text": "Soy Calixta. Vivo de lo que saco del mar, cuando el mar tiene a bien dejarme algo."
+                },
+                {
+                  "speaker": "calixta",
+                  "text": "Un cartógrafo me robó la barca que construí con mi padre. Me dicen que a vosotros también os debe algo."
+                },
+                {
+                  "speaker": "hero",
+                  "text": "Vamos tras él. Si quieres venir, nos vendrá bien alguien que conozca esta costa."
+                },
+                {
+                  "speaker": "calixta",
+                  "text": "Sé lanzar un arpón, leer las corrientes y reconocer a un granuja antes de que abra la boca. Contad conmigo."
+                }
+              ],
+              "brunna_scene": [
+                {
+                  "speaker": "calixta",
+                  "text": "Soy Calixta. Vivo de lo que saco del mar, cuando el mar tiene a bien dejarme algo."
+                },
+                {
+                  "speaker": "calixta",
+                  "text": "Un cartógrafo me robó la barca que construí con mi padre. Me dicen que a vosotros también os debe algo."
+                },
+                {
+                  "speaker": "hero",
+                  "text": "Vamos tras él. Si quieres venir, nos vendrá bien alguien que conozca esta costa."
+                },
+                {
+                  "speaker": "calixta",
+                  "text": "Sé lanzar un arpón, leer las corrientes y reconocer a un granuja antes de que abra la boca. Contad conmigo."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "c1_r02",
+          "name": "Duna del vigía",
+          "description": "Desde lo alto de la duna se ve la bahía. La isla verde flota sobre la niebla, con un templo en lo alto.",
+          "kind": "corridor",
+          "size_hexes": 6,
+          "shape": "corridor",
+          "is_zone_entrance": false,
+          "exits": [
+            {
+              "to": "c1_r01",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "c1_r03",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "c1_r06",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "prop",
+              "prop": "mossy_rock",
+              "count": 1
+            },
+            {
+              "type": "dialogue",
+              "id": "c1_d01",
+              "lines": [
+                {
+                  "speaker": "narrator",
+                  "text": "Un sonido grave llega del fondo del mar y se apaga. Las gaviotas callan un instante."
+                },
+                {
+                  "speaker": "calixta",
+                  "text": "Lleva así desde que volvió la isla. Los viejos dicen que es el mar que se queja."
+                }
+              ]
+            },
+            {
+              "type": "dialogue",
+              "id": "c1_d02_brunna",
+              "lines": [
+                {
+                  "speaker": "brunna",
+                  "text": "Esas rocas tienen una forma rara. He visto montañas de sobra para reconocer una cuando la tengo delante."
+                }
+              ],
+              "only": "brunna"
+            },
+            {
+              "type": "dialogue",
+              "id": "c1_d02_tiko",
+              "lines": [
+                {
+                  "speaker": "tiko",
+                  "text": "Una isla que aparece cada cien años. Espero que sus tesoros no sean tan aficionados a desaparecer."
+                }
+              ],
+              "only": "tiko"
+            },
+            {
+              "type": "dialogue",
+              "id": "c1_d02_edmund",
+              "lines": [
+                {
+                  "speaker": "edmund",
+                  "text": "Ese templo me recuerda a los hermanos de Hondaroca. Me gustaría saber qué oraciones se dijeron bajo su techo."
+                }
+              ],
+              "only": "edmund"
+            },
+            {
+              "type": "dialogue",
+              "id": "c1_d02_liss",
+              "lines": [
+                {
+                  "speaker": "liss",
+                  "text": "No me inquieta la magia de ese lugar. Me inquieta lo familiar que me resulta."
+                }
+              ],
+              "only": "liss"
+            },
+            {
+              "type": "dialogue",
+              "id": "c1_d02_maren",
+              "lines": [
+                {
+                  "speaker": "maren",
+                  "text": "Los árboles parecen sanos desde aquí. El Corazón Hueco también parecía hermoso al principio."
+                }
+              ],
+              "only": "maren"
+            },
+            {
+              "type": "dialogue",
+              "id": "c1_d02_anselmo",
+              "lines": [
+                {
+                  "speaker": "anselmo",
+                  "text": "Un lugar que aparece cuando le da la gana. Casi envidio su libertad."
+                }
+              ],
+              "only": "anselmo"
+            },
+            {
+              "type": "dialogue",
+              "id": "c1_d02_ivelle",
+              "lines": [
+                {
+                  "speaker": "ivelle",
+                  "text": "Sea cual sea el secreto de ese templo, no lo convirtamos en otra ruina por la que nadie reza."
+                }
+              ],
+              "only": "ivelle"
+            },
+            {
+              "type": "dialogue",
+              "id": "c1_d02_telmo",
+              "lines": [
+                {
+                  "speaker": "telmo",
+                  "text": "Cien años entre una aparición y otra. Si los registros son ciertos, es extraordinario. Si son falsos, también."
+                }
+              ],
+              "only": "telmo"
+            },
+            {
+              "type": "dialogue",
+              "id": "c1_d02_vurka",
+              "lines": [
+                {
+                  "speaker": "vurka",
+                  "text": "Que sea grande no significa que haya que temerla. Primero sabremos qué es. Luego decidiremos."
+                }
+              ],
+              "only": "vurka"
+            },
+            {
+              "type": "dialogue",
+              "id": "c1_d02_durnok",
+              "lines": [
+                {
+                  "speaker": "durnok",
+                  "text": "Esas terrazas son obra de grandes constructores. Me gustaría conocer a quien puso la primera piedra."
+                }
+              ],
+              "only": "durnok"
+            },
+            {
+              "type": "dialogue",
+              "id": "c1_d02_syrael",
+              "lines": [
+                {
+                  "speaker": "syrael",
+                  "text": "El horizonte está demasiado quieto. Después de Cumbrenieve, desconfío de la calma antes de algo enorme."
+                }
+              ],
+              "only": "syrael"
+            },
+            {
+              "type": "dialogue",
+              "id": "c1_d02_aldric",
+              "lines": [
+                {
+                  "speaker": "aldric",
+                  "text": "Mira las corrientes. El agua se desvía alrededor de la isla de una forma que no sé explicar."
+                }
+              ],
+              "only": "aldric"
+            },
+            {
+              "type": "dialogue",
+              "id": "c1_d02_zeyna",
+              "lines": [
+                {
+                  "speaker": "zeyna",
+                  "text": "Un templo antiguo, una tierra desconocida y un ladrón que nos espera. El último trato será complicado."
+                }
+              ],
+              "only": "zeyna"
+            },
+            {
+              "type": "dialogue",
+              "id": "c1_d02_hassim",
+              "lines": [
+                {
+                  "speaker": "hassim",
+                  "text": "Donde otros ven una maravilla, yo veo un lugar del que alguien quizá necesite volver."
+                }
+              ],
+              "only": "hassim"
+            },
+            {
+              "type": "dialogue",
+              "id": "c1_d02_yara",
+              "lines": [
+                {
+                  "speaker": "yara",
+                  "text": "¡Eso sí que es un sitio digno de nuestra última aventura! Que tenga algo más que pasillos estrechos."
+                }
+              ],
+              "only": "yara"
+            },
+            {
+              "type": "dialogue",
+              "id": "c1_d02_teodor",
+              "lines": [
+                {
+                  "speaker": "teodor",
+                  "text": "En ese templo hay símbolos que me recuerdan a Arenaroja. Ojalá sea una casualidad."
+                }
+              ],
+              "only": "teodor"
+            }
+          ]
+        },
+        {
+          "id": "c1_r03",
+          "name": "El mástil quebrado",
+          "description": "Un mástil descansa sobre el casco de una barca destrozada. Desde debajo llegan gritos débiles.",
+          "kind": "room",
+          "size_hexes": 8,
+          "shape": "irregular",
+          "is_zone_entrance": false,
+          "exits": [
+            {
+              "to": "c1_r02",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "c1_r04",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "prop",
+              "prop": "rubble",
+              "count": 1
+            },
+            {
+              "type": "scene",
+              "id": "c1_q01",
+              "title": "Bajo el mástil",
+              "img": "escena_marinero_mastil",
+              "decision": true,
+              "text": "Un marinero está atrapado bajo un mástil cubierto de algas. Con cada ola, la madera se hunde un poco más.",
+              "question": "¿Cómo le ayudáis?",
+              "options": [
+                {
+                  "label": "Levantar el mástil",
+                  "attr": "str",
+                  "dc": 14,
+                  "skill": "athletics",
+                  "ok": {
+                    "text": "Levantáis la madera y lo sacáis antes de la siguiente ola. «La isla estaba al norte. La vi moverse», jadea.",
+                    "flag": "c1_marinero"
+                  },
+                  "fail": {
+                    "text": "El mástil resbala. Calixta lo saca a rastras, pero se lleva un buen golpe.",
+                    "flag": "c1_marinero",
+                    "damage": "1d6"
+                  }
+                },
+                {
+                  "label": "Hacer palanca con un remo",
+                  "attr": "int",
+                  "dc": 13,
+                  "skill": "investigation",
+                  "ok": {
+                    "text": "Encontráis apoyo entre las rocas y lo liberáis sin hacerle más daño. Jura que vio moverse la isla.",
+                    "flag": "c1_marinero"
+                  },
+                  "fail": {
+                    "text": "El remo se parte. Tras varios intentos lo sacáis, tiritando y medio ahogado.",
+                    "flag": "c1_marinero"
+                  }
+                },
+                {
+                  "label": "Buscar otro camino",
+                  "tone": "dureza",
+                  "ok": {
+                    "text": "Lo dejáis atrás. Sus gritos se pierden entre el viento y las olas."
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "c1_r04",
+          "name": "Pozas de cristal",
+          "description": "El agua clara oculta grietas profundas entre las rocas. Algo se arrastra bajo las algas.",
+          "kind": "room",
+          "size_hexes": 9,
+          "shape": "irregular",
+          "is_zone_entrance": false,
+          "exits": [
+            {
+              "to": "c1_r03",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "c1_r05",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "prop",
+              "prop": "water",
+              "count": 1
+            },
+            {
+              "type": "prop",
+              "prop": "barnacles",
+              "count": 1
+            },
+            {
+              "type": "encounter",
+              "id": "c1_e01",
+              "trigger": "enter",
+              "can_reinforce": [],
+              "enemies": [
+                {
+                  "srd_creature": "Giant Crab",
+                  "name": "Cangrejo gigante",
+                  "count": 3,
+                  "row": "front",
+                  "weapon": null,
+                  "drop_weapon": false
+                }
+              ],
+              "gold_drop": 6,
+              "xp_total": 75,
+              "terrain": "slippery",
+              "omen": "Entre las algas chasquean unas pinzas. La roca está resbaladiza."
+            },
+            {
+              "type": "trap",
+              "id": "c1_t01",
+              "name": "Roca suelta",
+              "description": "Una losa cubierta de algas se ladea bajo vuestro peso…",
+              "detect_dc": 13,
+              "disarm_dc": 12,
+              "save_ability": "DEX",
+              "save_dc": 13,
+              "effect": "2d6 contundente: la losa vuelca y os golpea contra las rocas."
+            },
+            {
+              "type": "chest",
+              "id": "c1_c01",
+              "locked": false,
+              "lock_dc": null,
+              "gold": 15,
+              "item": {
+                "id": "potion_healing"
+              }
+            }
+          ]
+        },
+        {
+          "id": "c1_r05",
+          "name": "Cargamento perdido",
+          "description": "Unas cajas encalladas llevan el sello de los monjes viajeros. Entre ellas brilla vidrio verdoso.",
+          "kind": "room",
+          "size_hexes": 9,
+          "shape": "irregular",
+          "is_zone_entrance": false,
+          "exits": [
+            {
+              "to": "c1_r04",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "c1_r07",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "prop",
+              "prop": "barrels",
+              "count": 3
+            },
+            {
+              "type": "encounter",
+              "id": "c1_e02",
+              "trigger": "enter",
+              "can_reinforce": [],
+              "enemies": [
+                {
+                  "srd_creature": "Pirate",
+                  "name": "Pirata",
+                  "count": 2,
+                  "row": "front",
+                  "weapon": null,
+                  "drop_weapon": false
+                },
+                {
+                  "srd_creature": "Pirate",
+                  "name": "Pirata tirador",
+                  "count": 1,
+                  "row": "back",
+                  "weapon": null,
+                  "drop_weapon": false
+                }
+              ],
+              "gold_drop": 25,
+              "xp_total": 600,
+              "omen": "Alguien maldice mientras arrastra cajas por la arena. Se oye el chasquido de una pistola al cargarse."
+            },
+            {
+              "type": "scene",
+              "id": "c1_p01",
+              "title": "Mercancía de tierras lejanas",
+              "text": "Dentro de las cajas hay frascos como los de Xiximanter. Algunos guardan restos de una sustancia oscura.",
+              "question": "¿Qué hacéis con el cargamento?",
+              "options": [
+                {
+                  "label": "Examinar los frascos",
+                  "attr": "int",
+                  "dc": 13,
+                  "skill": "arcana",
+                  "ok": {
+                    "text": "Son recipientes para guardar y transportar magia. Alguien quería llevarse algo muy poderoso."
+                  },
+                  "fail": {
+                    "text": "Un frasco se agrieta. No sabéis qué contenía, pero salváis la etiqueta."
+                  }
+                },
+                {
+                  "label": "Revisar las cajas",
+                  "attr": "int",
+                  "dc": 12,
+                  "skill": "investigation",
+                  "ok": {
+                    "text": "Una orden de transporte firmada por Morvan habla de una cámara en un monasterio. Debajo hay monedas.",
+                    "gold": 20
+                  },
+                  "fail": {
+                    "text": "La humedad ha borrado casi todo. Solo se lee un nombre: Morvan."
+                  }
+                },
+                {
+                  "label": "Deja que Teodor lea las notas",
+                  "ally": "teodor",
+                  "ok": {
+                    "text": "Teodor reconoce notas alquímicas de los hombres serpiente: cómo conservar un vínculo mágico.",
+                    "gold": 20
+                  }
+                },
+                {
+                  "label": "Dejarlo como está",
+                  "ok": {
+                    "text": "Preferís no tocar los preparados. Seguís adelante."
+                  }
+                }
+              ]
+            },
+            {
+              "type": "secret",
+              "id": "c1_s01",
+              "detect_dc": 14,
+              "reveals": "chest:c1_c02",
+              "description": "Bajo un tablón suelto, alguien escondió un cofre con el sello de los monjes."
+            },
+            {
+              "type": "chest",
+              "id": "c1_c02",
+              "locked": false,
+              "lock_dc": null,
+              "gold": 30,
+              "item": {
+                "id": "potion_greater_healing_1"
+              }
+            }
+          ]
+        },
+        {
+          "id": "c1_r06",
+          "name": "Refugio de los pescadores",
+          "description": "Una cueva pequeña protege del viento y de la espuma. Quedan mantas secas y leña.",
+          "kind": "room",
+          "size_hexes": 6,
+          "shape": "round",
+          "is_zone_entrance": false,
+          "exits": [
+            {
+              "to": "c1_r02",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "prop",
+              "prop": "torch",
+              "count": 1
+            },
+            {
+              "type": "rest_point",
+              "id": "c1_rest1",
+              "rest": "short",
+              "name": "Refugio de los pescadores",
+              "description": "Punto seguro para un descanso corto."
+            }
+          ]
+        },
+        {
+          "id": "c1_r07",
+          "name": "Sangre entre las redes",
+          "description": "Un pirata yace junto a unas redes. Respira con dificultad y apenas puede sostener el arma.",
+          "kind": "room",
+          "size_hexes": 7,
+          "shape": "irregular",
+          "is_zone_entrance": false,
+          "exits": [
+            {
+              "to": "c1_r05",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "c1_r08",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "scene",
+              "id": "c1_q02",
+              "title": "Un enemigo indefenso",
+              "img": "escena_pirata_herido",
+              "decision": true,
+              "text": "El pirata tiene una herida profunda. Al ver que no puede defenderse, aparta la mano del arma. «Haced lo que tengáis que hacer.»",
+              "question": "¿Qué hacéis con él?",
+              "options": [
+                {
+                  "label": "Curarle la herida",
+                  "attr": "wis",
+                  "dc": 13,
+                  "skill": "medicine",
+                  "tone": "piedad",
+                  "ok": {
+                    "text": "Cortáis la hemorragia. «Rasca tiene vigías en las cornisas. Mirad arriba antes de mirar al frente.»",
+                    "flag": "c1_pirata",
+                    "sub": "c2_e01"
+                  },
+                  "fail": {
+                    "text": "Solo lográis que no se desangre. Antes de desmayarse, os avisa de una emboscada en las cornisas.",
+                    "flag": "c1_pirata",
+                    "sub": "c2_e01"
+                  }
+                },
+                {
+                  "label": "Curarle con vuestra fe",
+                  "cls": [
+                    "cleric",
+                    "paladin"
+                  ],
+                  "tone": "piedad",
+                  "ok": {
+                    "text": "La herida se cierra. Agradecido, os avisa: los vigías de Rasca esperan en las cornisas.",
+                    "flag": "c1_pirata",
+                    "sub": "c2_e01"
+                  }
+                },
+                {
+                  "label": "Dejarlo atado",
+                  "ok": {
+                    "text": "Lo desarmáis y lo dejáis atado en un sitio a salvo del oleaje."
+                  }
+                },
+                {
+                  "label": "Acabar con él",
+                  "tone": "dureza",
+                  "ok": {
+                    "text": "Acabáis con su vida. El sonido del mar ocupa el silencio que deja."
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "c1_r08",
+          "name": "Banco de niebla",
+          "description": "La niebla es tan espesa que apenas veis a quien va delante. Las olas rompen muy cerca.",
+          "kind": "corridor",
+          "size_hexes": 7,
+          "shape": "corridor",
+          "is_zone_entrance": false,
+          "exits": [
+            {
+              "to": "c1_r07",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "c1_r09",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "c1_r10",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "encounter",
+              "id": "c1_e03",
+              "trigger": "enter",
+              "can_reinforce": [],
+              "enemies": [
+                {
+                  "srd_creature": "Merrow",
+                  "name": "Merrow",
+                  "count": 1,
+                  "row": "front",
+                  "weapon": null,
+                  "drop_weapon": false
+                }
+              ],
+              "gold_drop": 0,
+              "xp_total": 450,
+              "terrain": "slippery",
+              "omen": "Algo grande se arrastra por la arena mojada, dentro de la niebla. Huele a pescado podrido."
+            }
+          ]
+        },
+        {
+          "id": "c1_r09",
+          "name": "El barco sin rumbo",
+          "description": "Un gran casco partido sigue encajado entre los arrecifes. En los camarotes hay papeles a salvo de la humedad.",
+          "kind": "room",
+          "size_hexes": 10,
+          "shape": "irregular",
+          "is_zone_entrance": false,
+          "exits": [
+            {
+              "to": "c1_r08",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "prop",
+              "prop": "barrels",
+              "count": 2
+            },
+            {
+              "type": "prop",
+              "prop": "rubble",
+              "count": 1
+            },
+            {
+              "type": "scene",
+              "id": "c1_q03",
+              "title": "Cartas de un mar imposible",
+              "text": "El camarote está lleno de mapas que se contradicen. El cuaderno del capitán sitúa la isla en sitios distintos durante el mismo viaje.",
+              "question": "¿Qué examináis?",
+              "options": [
+                {
+                  "label": "Comparar las cartas",
+                  "attr": "int",
+                  "dc": 13,
+                  "skill": "investigation",
+                  "ok": {
+                    "text": "Las posiciones no son errores de navegación. Y todas las dibujó la misma mano."
+                  },
+                  "fail": {
+                    "text": "No veis un patrón, pero todas las cartas son de la misma mano."
+                  }
+                },
+                {
+                  "label": "Leer el cuaderno escondido",
+                  "ok": {
+                    "text": "Bajo una tabla, el cuaderno de un ayudante de Morvan: «El maestro lleva veinte años buscando las anclas.»",
+                    "flag": "c1_cuaderno"
+                  }
+                },
+                {
+                  "label": "Deja que Tavin lo interprete",
+                  "ally": "aldric",
+                  "ok": {
+                    "text": "Tavin señala las corrientes: «No es el mar el que se mueve. Es la isla.»",
+                    "flag": "c1_cuaderno"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "dialogue",
+              "id": "c1_d03",
+              "lines": [
+                {
+                  "speaker": "narrator",
+                  "text": "El cuaderno del ayudante termina así: «Ya no pregunta qué pasará. Pregunta quién se atreverá a impedírselo.»"
+                }
+              ]
+            },
+            {
+              "type": "chest",
+              "id": "c1_c03",
+              "locked": false,
+              "lock_dc": null,
+              "gold": 20,
+              "item": {
+                "id": "trident"
+              }
+            }
+          ]
+        },
+        {
+          "id": "c1_r10",
+          "name": "La playa de los ahogados",
+          "description": "Unos náufragos se refugian en una roca. Del agua oscura salen siluetas enormes.",
+          "kind": "room",
+          "size_hexes": 10,
+          "shape": "irregular",
+          "is_zone_entrance": false,
+          "exits": [
+            {
+              "to": "c1_r08",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "c1_r11",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "prop",
+              "prop": "water",
+              "count": 1
+            },
+            {
+              "type": "prop",
+              "prop": "mossy_rock",
+              "count": 2
+            },
+            {
+              "type": "scene",
+              "id": "c1_q04",
+              "title": "Los náufragos",
+              "img": "escena_naufragos",
+              "decision": true,
+              "text": "Unos marineros se apiñan en una roca rodeada de espuma. Los merrow salen del agua y van a por ellos.",
+              "question": "¿Cómo intervenís?",
+              "options": [
+                {
+                  "label": "Atraer a los merrow",
+                  "attr": "cha",
+                  "dc": 13,
+                  "skill": "intimidation",
+                  "ok": {
+                    "text": "Los merrow dejan a los náufragos y se vuelven hacia vosotros.",
+                    "flag": "c1_naufragos",
+                    "fight": "c1_e04"
+                  },
+                  "fail": {
+                    "text": "Las criaturas no se apartan de sus presas. Tenéis que abriros paso.",
+                    "fight": "c1_e04"
+                  }
+                },
+                {
+                  "label": "Tender una cuerda",
+                  "attr": "dex",
+                  "dc": 13,
+                  "skill": "acrobatics",
+                  "ok": {
+                    "text": "Tendéis una cuerda desde otra roca y los marineros escapan. Los merrow, furiosos, se lanzan a por vosotros.",
+                    "flag": "c1_naufragos",
+                    "fight": "c1_e04"
+                  },
+                  "fail": {
+                    "text": "La cuerda cae al agua. Tendréis que despejar la orilla.",
+                    "fight": "c1_e04"
+                  }
+                },
+                {
+                  "label": "Atacar a las criaturas",
+                  "ok": {
+                    "text": "Os ponéis entre los merrow y sus presas.",
+                    "fight": "c1_e04"
+                  }
+                },
+                {
+                  "label": "Seguir por la costa",
+                  "tone": "dureza",
+                  "ok": {
+                    "text": "Rodeáis las rocas mientras los gritos se mezclan con el estruendo de las olas.",
+                    "remove": "c1_e04"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "encounter",
+              "id": "c1_e04",
+              "trigger": "scene",
+              "can_reinforce": [],
+              "enemies": [
+                {
+                  "srd_creature": "Merrow",
+                  "name": "Merrow",
+                  "count": 2,
+                  "row": "front",
+                  "weapon": null,
+                  "drop_weapon": false
+                }
+              ],
+              "gold_drop": 10,
+              "xp_total": 900
+            }
+          ]
+        },
+        {
+          "id": "c1_r11",
+          "name": "Sendero del arrecife",
+          "description": "Un camino de rocas afiladas sube hacia los acantilados. Hay huellas de botas recientes.",
+          "kind": "corridor",
+          "size_hexes": 8,
+          "shape": "corridor",
+          "is_zone_entrance": false,
+          "exits": [
+            {
+              "to": "c1_r10",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "c1_r12",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "encounter",
+              "id": "c1_e05",
+              "trigger": "enter",
+              "can_reinforce": [],
+              "enemies": [
+                {
+                  "srd_creature": "Pirate",
+                  "name": "Pirata",
+                  "count": 1,
+                  "row": "front",
+                  "weapon": null,
+                  "drop_weapon": false
+                },
+                {
+                  "srd_creature": "Pirate",
+                  "name": "Pirata tirador",
+                  "count": 1,
+                  "row": "back",
+                  "weapon": null,
+                  "drop_weapon": false
+                }
+              ],
+              "gold_drop": 20,
+              "xp_total": 400,
+              "omen": "Dos voces discuten más arriba sobre quién se queda con la mejor parte del botín."
+            },
+            {
+              "type": "scene",
+              "id": "c1_p02",
+              "title": "La carta náutica",
+              "text": "En la carta robada, Morvan marcó una cruz pequeña junto a este arrecife.",
+              "question": "¿La seguís?",
+              "options": [
+                {
+                  "label": "Estudiar la carta",
+                  "attr": "int",
+                  "dc": 13,
+                  "skill": "investigation",
+                  "ok": {
+                    "text": "La cruz señala una grieta entre las rocas. Dentro hay un cofre.",
+                    "reveal": "c1_s02"
+                  },
+                  "fail": {
+                    "text": "Las marcas no encajan con lo que veis. Quizá desde otro ángulo."
+                  }
+                },
+                {
+                  "label": "Seguir la cruz a ojo",
+                  "attr": "wis",
+                  "dc": 14,
+                  "skill": "perception",
+                  "ok": {
+                    "text": "Encontráis la grieta tras unas algas. Dentro hay un cofre.",
+                    "reveal": "c1_s02"
+                  },
+                  "fail": {
+                    "text": "Buscáis un rato sin suerte."
+                  }
+                }
+              ]
+            },
+            {
+              "type": "secret",
+              "id": "c1_s02",
+              "detect_dc": 15,
+              "reveals": "chest:c1_c04",
+              "description": "Una grieta entre las rocas guarda un cofre de contrabandistas."
+            },
+            {
+              "type": "chest",
+              "id": "c1_c04",
+              "locked": false,
+              "lock_dc": null,
+              "gold": 35,
+              "item": {
+                "id": "potion_healing"
+              }
+            }
+          ]
+        },
+        {
+          "id": "c1_r12",
+          "name": "Punta del vigía",
+          "description": "Desde el promontorio se ven los acantilados y un barco fondeado bajo ellos. En cubierta hay mucho movimiento.",
+          "kind": "room",
+          "size_hexes": 7,
+          "shape": "round",
+          "is_zone_entrance": false,
+          "exits": [
+            {
+              "to": "c1_r11",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "c2_r01",
+              "type": "path",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "prop",
+              "prop": "standing_stone",
+              "count": 1
+            },
+            {
+              "type": "dialogue",
+              "id": "c1_d04",
+              "lines": [
+                {
+                  "speaker": "narrator",
+                  "text": "En la cubierta del barco hay cajas como las del cargamento. Morvan ha llegado antes que vosotros."
+                },
+                {
+                  "speaker": "calixta",
+                  "text": "Ahí está mi barca, atada a popa como un perro. Ese desgraciado ni siquiera la ha pintado."
+                },
+                {
+                  "speaker": "narrator",
+                  "text": "Una vibración profunda recorre las rocas. En el horizonte, la isla sigue inmóvil bajo la niebla."
+                }
+              ]
+            },
+            {
+              "type": "rest_point",
+              "id": "c1_rest2",
+              "rest": "short",
+              "name": "Abrigo del promontorio",
+              "description": "Punto seguro; permite volver a Puertosal porque es el último descanso de la zona."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "order": 2,
+      "name": "Los acantilados de la marea negra",
+      "description": "Piedra oscura, espuma, cornisas estrechas y cuevas de contrabandistas. Abajo, el barco de Morvan.",
+      "expected_party_level": 5,
+      "entry_dialogue": [
+        {
+          "speaker": "calixta",
+          "text": "Estas rocas han abierto en canal barcos mejores que el de Morvan."
+        },
+        {
+          "speaker": "hero",
+          "text": "¿Conoces algún camino seguro?"
+        },
+        {
+          "speaker": "calixta",
+          "text": "Seguro, ninguno. Transitable, quizá. Pisad donde yo pise y no miréis mucho rato hacia abajo."
+        }
+      ],
+      "pending": [
+        {
+          "id": "c2_j01",
+          "from": "c2_r02",
+          "until": "c2_r11",
+          "text": "Morvan os vio desde su barco. Rasca Salmuera manda a sus piratas."
+        },
+        {
+          "id": "c2_j02",
+          "from": "c2_r06",
+          "until": "c2_r12",
+          "text": "Hay gente de Puertosal presa en las cuevas."
+        }
+      ],
+      "c_gold": true,
+      "rooms": [
+        {
+          "id": "c2_r01",
+          "name": "Cornisa de la espuma",
+          "description": "Un sendero estrecho recorre la pared del acantilado. Las olas revientan muy por debajo.",
+          "kind": "corridor",
+          "size_hexes": 8,
+          "shape": "long",
+          "is_zone_entrance": true,
+          "exits": [
+            {
+              "to": "c1_r12",
+              "type": "path",
+              "key_item_id": null
+            },
+            {
+              "to": "c2_r02",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "trap",
+              "id": "c2_t01",
+              "name": "Desprendimiento",
+              "description": "Unas piedras sueltas crujen sobre vuestras cabezas…",
+              "detect_dc": 13,
+              "disarm_dc": 13,
+              "save_ability": "DEX",
+              "save_dc": 14,
+              "effect": "2d8 contundente: una lluvia de piedras cae sobre la cornisa."
+            }
+          ]
+        },
+        {
+          "id": "c2_r02",
+          "name": "Mirador de la cornisa",
+          "description": "La cornisa se ensancha sobre la bahía. Abajo, el barco de Morvan cabecea junto a un embarcadero.",
+          "kind": "corridor",
+          "size_hexes": 6,
+          "shape": "corridor",
+          "is_zone_entrance": false,
+          "exits": [
+            {
+              "to": "c2_r01",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "c2_r03",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "prop",
+              "prop": "standing_stone",
+              "count": 1
+            },
+            {
+              "type": "dialogue",
+              "id": "c2_d01",
+              "lines": [
+                {
+                  "speaker": "narrator",
+                  "text": "En la cubierta hay un hombre de abrigo oscuro y sombrero de ala ancha. Os ve, se quita el sombrero y hace una reverencia."
+                },
+                {
+                  "speaker": "narrator",
+                  "text": "Le entrega un mensaje a una mujer con casaca roja y desaparece bajo cubierta."
+                },
+                {
+                  "speaker": "rasca",
+                  "text": "¡El cartógrafo dice que podéis volver por donde habéis venido!"
+                },
+                {
+                  "speaker": "hero",
+                  "text": "¡Dile que no nos iremos sin lo que es nuestro!"
+                },
+                {
+                  "speaker": "rasca",
+                  "text": "¡También dijo que responderíais eso! No sé qué tenéis que le interese tanto, pero no vale la pena morir por ello."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "c2_r03",
+          "name": "Paso de los vigías",
+          "description": "La cornisa pasa bajo un saliente. Arriba, entre las rocas, alguien se mueve.",
+          "kind": "corridor",
+          "size_hexes": 7,
+          "shape": "corridor",
+          "is_zone_entrance": false,
+          "exits": [
+            {
+              "to": "c2_r02",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "c2_r04",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "c2_r07",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "encounter",
+              "id": "c2_e01",
+              "trigger": "enter",
+              "can_reinforce": [],
+              "enemies": [
+                {
+                  "srd_creature": "Pirate",
+                  "name": "Pirata",
+                  "count": 2,
+                  "row": "front",
+                  "weapon": null,
+                  "drop_weapon": false
+                },
+                {
+                  "srd_creature": "Pirate",
+                  "name": "Vigía de Rasca",
+                  "count": 1,
+                  "row": "back",
+                  "weapon": null,
+                  "drop_weapon": false
+                }
+              ],
+              "gold_drop": 25,
+              "xp_total": 600,
+              "terrain": "narrow",
+              "omen": "Una piedrecita cae desde arriba y rebota a vuestros pies. Alguien contiene la risa."
+            }
+          ]
+        },
+        {
+          "id": "c2_r04",
+          "name": "Cueva del contrabando",
+          "description": "Barriles, armas envueltas en telas y cajas sin marcas llenan una cueva iluminada por faroles.",
+          "kind": "room",
+          "size_hexes": 10,
+          "shape": "irregular",
+          "is_zone_entrance": false,
+          "exits": [
+            {
+              "to": "c2_r03",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "c2_r05",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "c2_s01_r01",
+              "type": "secret",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "prop",
+              "prop": "barrels",
+              "count": 3
+            },
+            {
+              "type": "prop",
+              "prop": "torch",
+              "count": 1
+            },
+            {
+              "type": "scene",
+              "id": "c2_q01",
+              "title": "El precio del silencio",
+              "img": "escena_contrabandistas",
+              "decision": true,
+              "text": "Unos contrabandistas dejan la mercancía y os miran con cautela. No parecen dispuestos a morir por Morvan.",
+              "question": "¿Cómo tratáis con ellos?",
+              "options": [
+                {
+                  "label": "Negociar un acuerdo",
+                  "attr": "cha",
+                  "dc": 14,
+                  "skill": "persuasion",
+                  "ok": {
+                    "text": "Aceptan quedarse al margen y os señalan un pasadizo detrás de las cajas.",
+                    "reveal": "c2_s01"
+                  },
+                  "fail": {
+                    "text": "No quieren colaborar, pero os dejan marchar."
+                  }
+                },
+                {
+                  "label": "Amenazar con denunciarlos",
+                  "attr": "cha",
+                  "dc": 14,
+                  "skill": "intimidation",
+                  "tone": "dureza",
+                  "ok": {
+                    "text": "Temen perder su refugio y os cuentan las rutas de los piratas. Detrás de las cajas hay un pasadizo.",
+                    "reveal": "c2_s01"
+                  },
+                  "fail": {
+                    "text": "Se niegan a hablar y echan mano a los cuchillos. Al final os dejan pasar."
+                  }
+                },
+                {
+                  "label": "Deja que Tiko les hable",
+                  "ally": "tiko",
+                  "ok": {
+                    "text": "Tiko les convence de que Morvan piensa abandonarlos. Os enseñan su pasadizo.",
+                    "reveal": "c2_s01"
+                  }
+                },
+                {
+                  "label": "Deja que Zeyna les hable",
+                  "ally": "zeyna",
+                  "ok": {
+                    "text": "Zeyna cierra el trato en dos frases. Os enseñan su pasadizo.",
+                    "reveal": "c2_s01"
+                  }
+                },
+                {
+                  "label": "Pagarles 30 po",
+                  "cost": 30,
+                  "ok": {
+                    "text": "Cuentan las monedas y apartan las cajas. Detrás hay un pasadizo.",
+                    "reveal": "c2_s01"
+                  }
+                },
+                {
+                  "label": "Abriros paso",
+                  "tone": "dureza",
+                  "ok": {
+                    "text": "Desenvaináis. Los contrabandistas cogen sus armas.",
+                    "fight": "c2_e02"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "encounter",
+              "id": "c2_e02",
+              "trigger": "scene",
+              "can_reinforce": [],
+              "enemies": [
+                {
+                  "srd_creature": "Pirate",
+                  "name": "Contrabandista",
+                  "count": 2,
+                  "row": "front",
+                  "weapon": null,
+                  "drop_weapon": false
+                }
+              ],
+              "gold_drop": 30,
+              "xp_total": 400
+            },
+            {
+              "type": "secret",
+              "id": "c2_s01",
+              "detect_dc": 15,
+              "reveals": "exit:c2_s01_r01",
+              "description": "Detrás de las cajas, un pasadizo de contrabandistas baja hacia el mar."
+            },
+            {
+              "type": "chest",
+              "id": "c2_c01",
+              "locked": true,
+              "lock_dc": 13,
+              "gold": 25,
+              "item": {
+                "id": "alchemists_fire"
+              }
+            }
+          ]
+        },
+        {
+          "id": "c2_s01_r01",
+          "name": "Escondite de los contrabandistas",
+          "description": "Una cueva seca con el botín de varias temporadas. Huele a brea y a tabaco.",
+          "kind": "room",
+          "size_hexes": 6,
+          "shape": "round",
+          "is_zone_entrance": false,
+          "exits": [
+            {
+              "to": "c2_r04",
+              "type": "secret",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "prop",
+              "prop": "barrels",
+              "count": 2
+            },
+            {
+              "type": "chest",
+              "id": "c2_c02",
+              "locked": false,
+              "lock_dc": null,
+              "gold": 40,
+              "item": {
+                "id": "pearl_power"
+              }
+            }
+          ]
+        },
+        {
+          "id": "c2_r05",
+          "name": "La garganta sumergida",
+          "description": "Un canal estrecho separa las paredes de la cueva. Bajo el agua se mueven tentáculos entre las rocas.",
+          "kind": "room",
+          "size_hexes": 9,
+          "shape": "long",
+          "is_zone_entrance": false,
+          "exits": [
+            {
+              "to": "c2_r04",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "c2_r06",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "prop",
+              "prop": "water",
+              "count": 2
+            },
+            {
+              "type": "encounter",
+              "id": "c2_e03",
+              "trigger": "enter",
+              "can_reinforce": [],
+              "enemies": [
+                {
+                  "srd_creature": "Giant Octopus",
+                  "name": "Pulpo gigante",
+                  "count": 2,
+                  "row": "front",
+                  "weapon": null,
+                  "drop_weapon": false
+                }
+              ],
+              "gold_drop": 0,
+              "xp_total": 400,
+              "terrain": "slippery",
+              "omen": "El agua del canal se agita sin viento. Algo largo y blando roza la roca."
+            }
+          ]
+        },
+        {
+          "id": "c2_r06",
+          "name": "Jaulas de la marea",
+          "description": "Unas jaulas oxidadas cuelgan sobre una poza negra. Los presos reconocen el acento de Calixta.",
+          "kind": "room",
+          "size_hexes": 10,
+          "shape": "irregular",
+          "is_zone_entrance": false,
+          "exits": [
+            {
+              "to": "c2_r05",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "c2_r08",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "prop",
+              "prop": "cell_bars",
+              "count": 2
+            },
+            {
+              "type": "prop",
+              "prop": "water",
+              "count": 1
+            },
+            {
+              "type": "encounter",
+              "id": "c2_e04",
+              "trigger": "enter",
+              "can_reinforce": [],
+              "enemies": [
+                {
+                  "srd_creature": "Sahuagin Warrior",
+                  "name": "Guerrero sahuagin",
+                  "count": 3,
+                  "row": "front",
+                  "weapon": null,
+                  "drop_weapon": false
+                },
+                {
+                  "srd_creature": "Pirate",
+                  "name": "Carcelero",
+                  "count": 1,
+                  "row": "back",
+                  "weapon": null,
+                  "drop_weapon": false
+                }
+              ],
+              "gold_drop": 20,
+              "xp_total": 500,
+              "omen": "Desde la poza llega un chapoteo y una lengua que suena a dientes. Alguien llora en voz baja."
+            },
+            {
+              "type": "scene",
+              "id": "c2_q02",
+              "title": "Un trato con las profundidades",
+              "img": "escena_jaulas_marea",
+              "text": "Los presos son pescadores de Puertosal. Morvan iba a entregarlos a los sahuagin a cambio de cruzar sus aguas.",
+              "question": "¿Qué hacéis con las jaulas?",
+              "options": [
+                {
+                  "label": "Romper los cierres",
+                  "attr": "str",
+                  "dc": 14,
+                  "skill": "athletics",
+                  "ok": {
+                    "text": "Arrancáis los cierres y ayudáis a los presos a salir. Os dan lo poco que llevaban.",
+                    "flag": "c2_presos",
+                    "gold": 15
+                  },
+                  "fail": {
+                    "text": "El hierro aguanta. Tendréis que buscar otra forma."
+                  }
+                },
+                {
+                  "label": "Abrir las cerraduras",
+                  "cls": [
+                    "rogue"
+                  ],
+                  "ok": {
+                    "text": "Las cerraduras ceden sin ruido. Los presos salen y os dan las gracias.",
+                    "flag": "c2_presos",
+                    "gold": 15
+                  }
+                },
+                {
+                  "label": "Buscar el mecanismo",
+                  "attr": "int",
+                  "dc": 13,
+                  "skill": "investigation",
+                  "ok": {
+                    "text": "Encontráis las poleas y bajáis las jaulas hasta una roca segura.",
+                    "flag": "c2_presos",
+                    "gold": 15
+                  },
+                  "fail": {
+                    "text": "El mecanismo se atasca."
+                  }
+                },
+                {
+                  "label": "Dejarlas cerradas",
+                  "tone": "dureza",
+                  "ok": {
+                    "text": "Seguís sin intervenir. Los presos se quedan donde están."
+                  }
+                }
+              ],
+              "margin": true
+            }
+          ]
+        },
+        {
+          "id": "c2_r07",
+          "name": "El farol apagado",
+          "description": "Una caseta de vigilancia abandonada protege del viento. Dentro hay un farol sin aceite y un catre.",
+          "kind": "room",
+          "size_hexes": 6,
+          "shape": "round",
+          "is_zone_entrance": false,
+          "exits": [
+            {
+              "to": "c2_r03",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "prop",
+              "prop": "lectern",
+              "count": 1
+            },
+            {
+              "type": "rest_point",
+              "id": "c2_rest1",
+              "rest": "short",
+              "name": "El farol apagado",
+              "description": "Punto seguro para un descanso corto."
+            }
+          ]
+        },
+        {
+          "id": "c2_r08",
+          "name": "La hoguera del vigía",
+          "description": "Una hoguera arde sobre una plataforma de piedra. Desde aquí se avisa al campamento y al barco.",
+          "kind": "room",
+          "size_hexes": 7,
+          "shape": "round",
+          "is_zone_entrance": false,
+          "exits": [
+            {
+              "to": "c2_r06",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "c2_r09",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "prop",
+              "prop": "flame_pit",
+              "count": 1
+            },
+            {
+              "type": "scene",
+              "id": "c2_p01",
+              "title": "La señal de fuego",
+              "text": "Si los vigías os ven, avisarán al campamento. El viento arrastra las chispas hacia la cornisa.",
+              "question": "¿Cómo impedís la alarma?",
+              "options": [
+                {
+                  "label": "Acercarse sin ruido",
+                  "attr": "dex",
+                  "dc": 14,
+                  "skill": "stealth",
+                  "ok": {
+                    "text": "Ahogáis las llamas antes de que nadie se dé cuenta. El campamento no sabe que llegáis.",
+                    "flag": "c2_hoguera",
+                    "sub": "c2_e06"
+                  },
+                  "fail": {
+                    "text": "Un pirata os ve y corre hacia la hoguera.",
+                    "fight": "c2_e05"
+                  }
+                },
+                {
+                  "label": "Volcar el brasero",
+                  "attr": "str",
+                  "dc": 13,
+                  "skill": "athletics",
+                  "ok": {
+                    "text": "Volcáis el brasero al mar. Las llamas desaparecen entre la espuma.",
+                    "flag": "c2_hoguera",
+                    "sub": "c2_e06"
+                  },
+                  "fail": {
+                    "text": "El brasero no se mueve y el estruendo atrae a los vigías.",
+                    "fight": "c2_e05"
+                  }
+                },
+                {
+                  "label": "Echarle agua del aljibe",
+                  "attr": "int",
+                  "dc": 13,
+                  "skill": "investigation",
+                  "ok": {
+                    "text": "Desviáis el agua de lluvia del aljibe sobre el fuego. Solo queda humo blanco.",
+                    "flag": "c2_hoguera",
+                    "sub": "c2_e06"
+                  },
+                  "fail": {
+                    "text": "El agua no basta y una columna de humo avisa a los vigías.",
+                    "fight": "c2_e05"
+                  }
+                },
+                {
+                  "label": "Dejarla arder",
+                  "ok": {
+                    "text": "Dejáis la hoguera encendida. En el campamento sabrán que llegáis.",
+                    "add": "c2_e06"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "encounter",
+              "id": "c2_e05",
+              "trigger": "scene",
+              "can_reinforce": [],
+              "enemies": [
+                {
+                  "srd_creature": "Pirate",
+                  "name": "Vigía",
+                  "count": 2,
+                  "row": "front",
+                  "weapon": null,
+                  "drop_weapon": false
+                }
+              ],
+              "gold_drop": 15,
+              "xp_total": 400
+            }
+          ]
+        },
+        {
+          "id": "c2_r09",
+          "name": "Campamento de la marea negra",
+          "description": "Tiendas y barricadas ocupan una terraza natural. Un sendero baja hasta el embarcadero.",
+          "kind": "room",
+          "size_hexes": 12,
+          "shape": "irregular",
+          "is_zone_entrance": false,
+          "exits": [
+            {
+              "to": "c2_r08",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "c2_r10",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "prop",
+              "prop": "barrels",
+              "count": 2
+            },
+            {
+              "type": "prop",
+              "prop": "rubble",
+              "count": 1
+            },
+            {
+              "type": "scene",
+              "id": "c2_q03",
+              "title": "Entre tiendas y barricadas",
+              "text": "Los piratas vigilan las tiendas y la bajada al embarcadero. Entre las rocas hay un paso tapado con lonas.",
+              "question": "¿Cómo entráis?",
+              "options": [
+                {
+                  "label": "Colarse entre las tiendas",
+                  "attr": "dex",
+                  "dc": 14,
+                  "skill": "stealth",
+                  "ok": {
+                    "text": "Cruzáis el campamento sin que nadie os vea y bajáis hacia el embarcadero.",
+                    "remove": "c2_e06"
+                  },
+                  "fail": {
+                    "text": "Una lona cae y los vigías dan la alarma.",
+                    "fight": "c2_e06"
+                  }
+                },
+                {
+                  "label": "Haceros pasar por porteadores",
+                  "attr": "cha",
+                  "dc": 14,
+                  "skill": "deception",
+                  "ok": {
+                    "text": "Os confunden con gente de Morvan y os dejan pasar con un gruñido.",
+                    "remove": "c2_e06"
+                  },
+                  "fail": {
+                    "text": "Un pirata os pide una contraseña que no sabéis.",
+                    "fight": "c2_e06"
+                  }
+                },
+                {
+                  "label": "Buscar un paso por arriba",
+                  "attr": "wis",
+                  "dc": 13,
+                  "skill": "perception",
+                  "ok": {
+                    "text": "Una cornisa os deja detrás de las barricadas. Caéis sobre ellos por sorpresa.",
+                    "sub": "c2_e06",
+                    "fight": "c2_e06"
+                  },
+                  "fail": {
+                    "text": "La cornisa se acaba. Volvéis a la entrada y os ven.",
+                    "fight": "c2_e06"
+                  }
+                },
+                {
+                  "label": "Cargar contra el campamento",
+                  "ok": {
+                    "text": "Avanzáis con las armas en alto y los piratas corren a defenderse.",
+                    "fight": "c2_e06"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "encounter",
+              "id": "c2_e06",
+              "trigger": "scene",
+              "can_reinforce": [],
+              "enemies": [
+                {
+                  "srd_creature": "Pirate",
+                  "name": "Pirata",
+                  "count": 2,
+                  "row": "front",
+                  "weapon": null,
+                  "drop_weapon": false
+                },
+                {
+                  "srd_creature": "Pirate",
+                  "name": "Pirata tirador",
+                  "count": 1,
+                  "row": "back",
+                  "weapon": null,
+                  "drop_weapon": false
+                }
+              ],
+              "gold_drop": 35,
+              "xp_total": 600
+            },
+            {
+              "type": "chest",
+              "id": "c2_c03",
+              "locked": false,
+              "lock_dc": null,
+              "gold": 30,
+              "item": {
+                "id": "potion_healing"
+              }
+            }
+          ]
+        },
+        {
+          "id": "c2_r10",
+          "name": "El embarcadero",
+          "description": "Una pasarela une la roca con la cubierta del barco. Las velas están recogidas, pero la tripulación espera.",
+          "kind": "corridor",
+          "size_hexes": 7,
+          "shape": "corridor",
+          "is_zone_entrance": false,
+          "exits": [
+            {
+              "to": "c2_r09",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "c2_r11",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "scene",
+              "id": "c2_q04",
+              "title": "Abordaje",
+              "text": "El barco golpea contra el embarcadero. Los piratas intentan retirar la pasarela al veros llegar.",
+              "question": "¿Cómo subís a cubierta?",
+              "options": [
+                {
+                  "label": "Saltar desde el embarcadero",
+                  "attr": "str",
+                  "dc": 14,
+                  "skill": "athletics",
+                  "ok": {
+                    "text": "Llegáis a cubierta antes de que retiren la pasarela. Uno de ellos cae al agua.",
+                    "sub": "c2_e07",
+                    "fight": "c2_e07"
+                  },
+                  "fail": {
+                    "text": "Os quedáis colgando de la borda. Subís a pulso, magullados.",
+                    "damage": "1d6",
+                    "fight": "c2_e07"
+                  }
+                },
+                {
+                  "label": "Trepar por las jarcias",
+                  "attr": "dex",
+                  "dc": 14,
+                  "skill": "acrobatics",
+                  "ok": {
+                    "text": "Os descolgáis por las cuerdas y caéis en mitad de la cubierta. Uno de ellos cae al agua.",
+                    "sub": "c2_e07",
+                    "fight": "c2_e07"
+                  },
+                  "fail": {
+                    "text": "Una cuerda se suelta y aterrizáis de golpe en cubierta.",
+                    "damage": "1d6",
+                    "fight": "c2_e07"
+                  }
+                },
+                {
+                  "label": "Bloquear la pasarela",
+                  "attr": "int",
+                  "dc": 13,
+                  "skill": "investigation",
+                  "ok": {
+                    "text": "Encajáis un remo en el mecanismo y cruzáis todos juntos.",
+                    "fight": "c2_e07"
+                  },
+                  "fail": {
+                    "text": "La pasarela se mueve, pero cruzáis antes de que caiga.",
+                    "fight": "c2_e07"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "c2_r11",
+          "name": "El barco de Morvan",
+          "description": "La cubierta está llena de cajas, cabos y un cañón apuntando a tierra. Rasca Salmuera os espera junto al mástil.",
+          "kind": "room",
+          "size_hexes": 12,
+          "shape": "irregular",
+          "is_zone_entrance": false,
+          "exits": [
+            {
+              "to": "c2_r10",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "c2_r12",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "prop",
+              "prop": "barrels",
+              "count": 2
+            },
+            {
+              "type": "prop",
+              "prop": "column",
+              "count": 1
+            },
+            {
+              "type": "encounter",
+              "id": "c2_e07",
+              "trigger": "scene",
+              "can_reinforce": [],
+              "enemies": [
+                {
+                  "srd_creature": "Pirate Captain",
+                  "name": "Rasca Salmuera",
+                  "count": 1,
+                  "row": "front",
+                  "weapon": null,
+                  "drop_weapon": false
+                },
+                {
+                  "srd_creature": "Pirate",
+                  "name": "Pirata",
+                  "count": 2,
+                  "row": "front",
+                  "weapon": null,
+                  "drop_weapon": false
+                },
+                {
+                  "srd_creature": "Pirate",
+                  "name": "Pirata tirador",
+                  "count": 1,
+                  "row": "back",
+                  "weapon": null,
+                  "drop_weapon": false
+                }
+              ],
+              "gold_drop": 60,
+              "xp_total": 2900,
+              "omen": "Rasca Salmuera desenvaina el estoque y apoya la pistola en el hombro. «Morvan ya se ha ido. Pero yo sigo aquí.»"
+            },
+            {
+              "type": "dialogue",
+              "id": "c2_d02",
+              "lines": [
+                {
+                  "speaker": "calixta",
+                  "text": "Ahí está mi barca. La reconocería aunque llevara cien años bajo el agua."
+                },
+                {
+                  "speaker": "calixta",
+                  "text": "Gracias, padre, por enseñarme a construirla bien."
+                }
+              ],
+              "only": "calixta"
+            },
+            {
+              "type": "secret",
+              "id": "c2_s02",
+              "detect_dc": 14,
+              "reveals": "chest:c2_c04",
+              "description": "En el camarote de la capitana hay un cofre clavado al suelo."
+            },
+            {
+              "type": "chest",
+              "id": "c2_c04",
+              "locked": true,
+              "lock_dc": 14,
+              "gold": 60,
+              "item": {
+                "id": "ring_protection"
+              }
+            }
+          ]
+        },
+        {
+          "id": "c2_r12",
+          "name": "El camino bajo el mar",
+          "description": "La última cueva sale a una lengua de arena que la bajamar ha dejado al aire. Al otro lado, la selva.",
+          "kind": "corridor",
+          "size_hexes": 8,
+          "shape": "long",
+          "is_zone_entrance": false,
+          "exits": [
+            {
+              "to": "c2_r11",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "c3_r01",
+              "type": "path",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "prop",
+              "prop": "water",
+              "count": 1
+            },
+            {
+              "type": "dialogue",
+              "id": "c2_d03",
+              "lines": [
+                {
+                  "speaker": "narrator",
+                  "text": "Es la hora que os dio Nerea. El paso está descubierto y la arena aún brilla mojada."
+                },
+                {
+                  "speaker": "narrator",
+                  "text": "Al otro lado os espera una selva que no aparece en ningún mapa fiable."
+                }
+              ]
+            },
+            {
+              "type": "scene",
+              "id": "c2_p02",
+              "title": "La senda de la bajamar",
+              "text": "La arena guarda pozas de fango y huellas recientes.",
+              "question": "¿Cómo cruzáis?",
+              "options": [
+                {
+                  "label": "Seguir las marcas de Nerea",
+                  "ok": {
+                    "text": "Las marcas de la farera os llevan hasta la isla sin un tropiezo."
+                  }
+                },
+                {
+                  "label": "Leer la arena",
+                  "attr": "wis",
+                  "dc": 13,
+                  "skill": "survival",
+                  "ok": {
+                    "text": "Esquiváis el fango y encontráis huellas de los hombres de Morvan. Entre ellas, una bolsa perdida.",
+                    "gold": 15
+                  },
+                  "fail": {
+                    "text": "El barro os frena, pero llegáis a la orilla."
+                  }
+                }
+              ]
+            },
+            {
+              "type": "rest_point",
+              "id": "c2_rest2",
+              "rest": "short",
+              "name": "Cueva de la bajamar",
+              "description": "Punto seguro; permite volver a Puertosal porque es el último descanso de la zona."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "order": 3,
+      "name": "La selva sobre el gigante",
+      "description": "Selva espesa, ruinas comidas por raíces, cascadas y lagunas que suben y bajan. Bella e inquietante.",
+      "expected_party_level": 6,
+      "entry_dialogue": [
+        {
+          "speaker": "narrator",
+          "text": "Un temblor largo sacude la playa y hace caer frutos de los árboles. El agua de las pozas se retira y vuelve, como una respiración."
+        },
+        {
+          "speaker": "calixta",
+          "text": "Es hermoso. Demasiado hermoso para estar rodeado de tantos naufragios."
+        },
+        {
+          "speaker": "hero",
+          "text": "¿Habéis notado cómo se movía el suelo?"
+        },
+        {
+          "speaker": "calixta",
+          "text": "Sí. Y empiezo a echar de menos la cubierta de un barco."
+        }
+      ],
+      "pending": [
+        {
+          "id": "c3_j01",
+          "from": "c3_r05",
+          "until": "c3_r11",
+          "text": "Las inscripciones hablan de cuatro anclas: piedra, raíz, escarcha y sueño."
+        },
+        {
+          "id": "c3_j02",
+          "from": "c3_r09",
+          "until": "c3_r12",
+          "text": "Morvan os espera en el templete de los vientos."
+        }
+      ],
+      "c_gold": true,
+      "rooms": [
+        {
+          "id": "c3_r01",
+          "name": "Playa esmeralda",
+          "description": "Árboles enormes se inclinan sobre una playa blanca. Sus raíces se aferran a unas rocas extrañamente lisas.",
+          "kind": "room",
+          "size_hexes": 10,
+          "shape": "irregular",
+          "is_zone_entrance": true,
+          "exits": [
+            {
+              "to": "c2_r12",
+              "type": "path",
+              "key_item_id": null
+            },
+            {
+              "to": "c3_r02",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "prop",
+              "prop": "big_tree",
+              "count": 1
+            },
+            {
+              "type": "prop",
+              "prop": "mossy_rock",
+              "count": 2
+            },
+            {
+              "type": "encounter",
+              "id": "c3_e01",
+              "trigger": "enter",
+              "can_reinforce": [],
+              "enemies": [
+                {
+                  "srd_creature": "Giant Lizard",
+                  "name": "Lagarto gigante",
+                  "count": 3,
+                  "row": "front",
+                  "weapon": null,
+                  "drop_weapon": false
+                }
+              ],
+              "gold_drop": 0,
+              "xp_total": 150,
+              "omen": "Unas lenguas largas prueban el aire entre las raíces. Algo os ha olido."
+            }
+          ]
+        },
+        {
+          "id": "c3_r02",
+          "name": "Sendero de las raíces bajas",
+          "description": "Las raíces forman arcos sobre el sendero. Bajo el musgo, la piedra tiene vetas como de escamas.",
+          "kind": "corridor",
+          "size_hexes": 6,
+          "shape": "corridor",
+          "is_zone_entrance": false,
+          "exits": [
+            {
+              "to": "c3_r01",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "c3_r03",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "c3_r04",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "prop",
+              "prop": "root_arch",
+              "count": 2
+            }
+          ]
+        },
+        {
+          "id": "c3_r03",
+          "name": "El jardín olvidado",
+          "description": "Un jardín de los monjes sobrevive entre fuentes cubiertas de musgo y plantas medicinales.",
+          "kind": "room",
+          "size_hexes": 9,
+          "shape": "round",
+          "is_zone_entrance": false,
+          "exits": [
+            {
+              "to": "c3_r02",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "prop",
+              "prop": "standing_stone",
+              "count": 1
+            },
+            {
+              "type": "prop",
+              "prop": "water",
+              "count": 1
+            },
+            {
+              "type": "scene",
+              "id": "c3_p01",
+              "title": "El jardín de los viajeros",
+              "text": "Las plantas crecen junto a canales de agua clara. Unas tablillas de piedra explican para qué sirve cada una.",
+              "question": "¿Qué hacéis con las plantas?",
+              "options": [
+                {
+                  "label": "Recoger hojas curativas",
+                  "attr": "wis",
+                  "dc": 13,
+                  "skill": "medicine",
+                  "ok": {
+                    "text": "Elegís bien las hojas y las aplicáis a vuestras heridas.",
+                    "heal": 8
+                  },
+                  "fail": {
+                    "text": "Confundís algunas especies y os quedáis solo con las que conocéis."
+                  }
+                },
+                {
+                  "label": "Estudiar el jardín",
+                  "attr": "int",
+                  "dc": 13,
+                  "skill": "nature",
+                  "ok": {
+                    "text": "Las plantas vienen de tierras muy lejanas entre sí. Alguien las fue trayendo, viaje tras viaje.",
+                    "heal": 4
+                  },
+                  "fail": {
+                    "text": "Reconocéis pocas especies, y ninguna debería crecer junto a las demás."
+                  }
+                },
+                {
+                  "label": "Deja que Maren las elija",
+                  "ally": "maren",
+                  "ok": {
+                    "text": "Maren elige las hojas sin dudar. El dolor se calma enseguida.",
+                    "heal": 8
+                  }
+                },
+                {
+                  "label": "Descansar sin tocar nada",
+                  "ok": {
+                    "text": "Reposáis junto a las fuentes y dejáis el jardín como estaba."
+                  }
+                }
+              ]
+            },
+            {
+              "type": "rest_point",
+              "id": "c3_rest1",
+              "rest": "short",
+              "name": "El jardín olvidado",
+              "description": "Punto seguro para un descanso corto."
+            }
+          ]
+        },
+        {
+          "id": "c3_r04",
+          "name": "Dosel de las alas",
+          "description": "Las copas forman un techo de hojas. Entre las ramas cuelgan las redes de los hombres de Morvan.",
+          "kind": "room",
+          "size_hexes": 10,
+          "shape": "irregular",
+          "is_zone_entrance": false,
+          "exits": [
+            {
+              "to": "c3_r02",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "c3_r05",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "prop",
+              "prop": "big_tree",
+              "count": 2
+            },
+            {
+              "type": "encounter",
+              "id": "c3_e02",
+              "trigger": "enter",
+              "can_reinforce": [],
+              "enemies": [
+                {
+                  "srd_creature": "Pteranodon",
+                  "name": "Pteranodon",
+                  "count": 3,
+                  "row": "back",
+                  "weapon": null,
+                  "drop_weapon": false
+                }
+              ],
+              "gold_drop": 0,
+              "xp_total": 150,
+              "omen": "Unos graznidos secos resuenan en las copas. Sombras con alas cruzan entre las hojas."
+            },
+            {
+              "type": "trap",
+              "id": "c3_t01",
+              "name": "Red de captura",
+              "description": "Una cuerda tensa se esconde entre las hojas del suelo…",
+              "detect_dc": 13,
+              "disarm_dc": 13,
+              "save_ability": "DEX",
+              "save_dc": 13,
+              "effect": "1d6 contundente: una red os levanta del suelo y os deja colgando hasta que os liberan."
+            },
+            {
+              "type": "scene",
+              "id": "c3_q01",
+              "title": "Alas entre las cuerdas",
+              "img": "escena_pteranodon_red",
+              "decision": true,
+              "text": "Un pteranodon sigue atrapado en una red. Tiene un ala herida y, al veros, abre el pico y grita.",
+              "question": "¿Qué hacéis con él?",
+              "options": [
+                {
+                  "label": "Cortar la red con cuidado",
+                  "attr": "dex",
+                  "dc": 13,
+                  "skill": "sleight",
+                  "tone": "piedad",
+                  "ok": {
+                    "text": "Liberáis sus alas. Os mira un instante antes de alejarse entre los árboles.",
+                    "flag": "c3_pteranodon"
+                  },
+                  "fail": {
+                    "text": "La red cae de golpe. Escapa como puede, sin mirar atrás."
+                  }
+                },
+                {
+                  "label": "Calmarlo antes de soltarlo",
+                  "attr": "wis",
+                  "dc": 13,
+                  "skill": "animal",
+                  "tone": "piedad",
+                  "ok": {
+                    "text": "Deja de forcejear y os deja soltarle el ala. Antes de irse, os mira.",
+                    "flag": "c3_pteranodon"
+                  },
+                  "fail": {
+                    "text": "Se revuelve al acercaros. Cortáis las cuerdas y huye asustado."
+                  }
+                },
+                {
+                  "label": "Liberarlo como explorador",
+                  "cls": [
+                    "ranger"
+                  ],
+                  "tone": "piedad",
+                  "ok": {
+                    "text": "Sabéis cómo sujetar a un animal herido. Se va despacio, mirándoos.",
+                    "flag": "c3_pteranodon"
+                  }
+                },
+                {
+                  "label": "Dejarlo donde está",
+                  "tone": "dureza",
+                  "ok": {
+                    "text": "Seguís adelante. Sus gritos os acompañan un buen rato entre las copas."
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "c3_r05",
+          "name": "Las piedras viajeras",
+          "description": "Un sendero de piedra lleva a unos pilares cubiertos de grabados. Algunos muestran tierras que conocéis.",
+          "kind": "room",
+          "size_hexes": 10,
+          "shape": "cross",
+          "is_zone_entrance": false,
+          "exits": [
+            {
+              "to": "c3_r04",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "c3_r06",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "c3_r07",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "prop",
+              "prop": "standing_stone",
+              "count": 3
+            },
+            {
+              "type": "encounter",
+              "id": "c3_e03",
+              "trigger": "enter",
+              "can_reinforce": [],
+              "enemies": [
+                {
+                  "srd_creature": "Swarm of Venomous Snakes",
+                  "name": "Enjambre de serpientes",
+                  "count": 2,
+                  "row": "front",
+                  "weapon": null,
+                  "drop_weapon": false
+                }
+              ],
+              "gold_drop": 0,
+              "xp_total": 900,
+              "omen": "El suelo entre los pilares parece moverse. Un siseo constante sale de las grietas."
+            },
+            {
+              "type": "dialogue",
+              "id": "c3_d01",
+              "lines": [
+                {
+                  "speaker": "narrator",
+                  "text": "«No levantamos nuestro hogar sobre esta tierra. Fue ella quien nos dejó hacerlo.»"
+                },
+                {
+                  "speaker": "narrator",
+                  "text": "«La piedra guardará la fuerza que no podemos contener. La raíz viajará a Umbría.»"
+                },
+                {
+                  "speaker": "narrator",
+                  "text": "«Los hijos de la montaña custodiarán el frío. Los reyes serpiente guardarán el sueño en su corona.»"
+                },
+                {
+                  "speaker": "narrator",
+                  "text": "«Jamás confundáis un vínculo con una cadena. Quien nos acompaña debe poder marcharse.»"
+                }
+              ]
+            },
+            {
+              "type": "scene",
+              "id": "c3_q02",
+              "title": "Las cuatro anclas",
+              "img": "escena_inscripciones_anclas",
+              "decision": true,
+              "text": "Los grabados muestran a los monjes viajando sobre una tierra rodeada de agua, y cuatro símbolos: piedra, raíz, medallón y corona.",
+              "question": "¿Cómo los interpretáis?",
+              "options": [
+                {
+                  "label": "Leer el rito antiguo",
+                  "attr": "int",
+                  "dc": 13,
+                  "skill": "religion",
+                  "ok": {
+                    "text": "El rito era un vínculo de compañía, no de obediencia. Y se puede rehacer.",
+                    "flag": "c3_inscripciones"
+                  },
+                  "fail": {
+                    "text": "No entendéis todas las plegarias, pero sí lo esencial: el vínculo se puede rehacer sin someterla.",
+                    "flag": "c3_inscripciones"
+                  }
+                },
+                {
+                  "label": "Estudiar los símbolos",
+                  "attr": "int",
+                  "dc": 13,
+                  "skill": "arcana",
+                  "ok": {
+                    "text": "Veis cómo separar las anclas de un ritual de dominio sin destruir a quien las lleva.",
+                    "flag": "c3_inscripciones"
+                  },
+                  "fail": {
+                    "text": "El funcionamiento exacto se os escapa, pero reconocéis cómo deshacer el vínculo.",
+                    "flag": "c3_inscripciones"
+                  }
+                },
+                {
+                  "label": "Comparar los relieves",
+                  "attr": "int",
+                  "dc": 13,
+                  "skill": "history",
+                  "ok": {
+                    "text": "Ordenáis la historia: los monjes repartieron las anclas para dormir a la que los llevaba.",
+                    "flag": "c3_inscripciones"
+                  },
+                  "fail": {
+                    "text": "Algunos relieves no se leen, pero queda clara la advertencia contra dominar su voluntad.",
+                    "flag": "c3_inscripciones"
+                  }
+                },
+                {
+                  "label": "Deja que Durnok lea la piedra",
+                  "ally": "durnok",
+                  "ok": {
+                    "text": "Durnok pasa la mano por los surcos. «Esto no es una cadena. Es un pacto.»",
+                    "flag": "c3_inscripciones"
+                  }
+                },
+                {
+                  "label": "Seguir sin examinarlos",
+                  "ok": {
+                    "text": "Dejáis atrás los pilares sin saber qué cuentan."
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "c3_r06",
+          "name": "La laguna que respira",
+          "description": "El agua sube y baja despacio, ajena a la marea. Una gran silueta se mueve entre las plantas acuáticas.",
+          "kind": "room",
+          "size_hexes": 12,
+          "shape": "irregular",
+          "is_zone_entrance": false,
+          "exits": [
+            {
+              "to": "c3_r05",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "c3_r08",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "prop",
+              "prop": "swamp_water",
+              "count": 2
+            },
+            {
+              "type": "prop",
+              "prop": "big_tree",
+              "count": 1
+            },
+            {
+              "type": "scene",
+              "id": "c3_q03",
+              "title": "El guardián de la laguna",
+              "img": "escena_plesiosaurio_laguna",
+              "decision": true,
+              "text": "Un plesiosaurio alza la cabeza sobre el agua, entre vosotros y el sendero. No parece hambriento: cada temblor lo inquieta más.",
+              "question": "¿Cómo cruzáis la laguna?",
+              "options": [
+                {
+                  "label": "Rodear la orilla",
+                  "attr": "wis",
+                  "dc": 13,
+                  "skill": "survival",
+                  "ok": {
+                    "text": "Encontráis tierra firme entre las raíces y dejáis tranquila a la criatura.",
+                    "flag": "c3_plesio",
+                    "remove": "c3_e04"
+                  },
+                  "fail": {
+                    "text": "La maleza os obliga a dar un rodeo largo, pero pasáis sin molestarla.",
+                    "flag": "c3_plesio",
+                    "remove": "c3_e04",
+                    "damage": "1d4"
+                  }
+                },
+                {
+                  "label": "Calmar a la criatura",
+                  "attr": "wis",
+                  "dc": 14,
+                  "skill": "animal",
+                  "ok": {
+                    "text": "El plesiosaurio se hunde despacio y os deja pasar.",
+                    "flag": "c3_plesio",
+                    "remove": "c3_e04"
+                  },
+                  "fail": {
+                    "text": "Golpea el agua con el cuerpo. Retrocedéis y buscáis otro paso."
+                  }
+                },
+                {
+                  "label": "Trepar por las raíces",
+                  "attr": "dex",
+                  "dc": 14,
+                  "skill": "acrobatics",
+                  "ok": {
+                    "text": "Cruzáis por encima de la orilla sin entrar en su territorio.",
+                    "flag": "c3_plesio",
+                    "remove": "c3_e04"
+                  },
+                  "fail": {
+                    "text": "Resbaláis y caéis al barro. Volvéis a tierra firme.",
+                    "damage": "1d6"
+                  }
+                },
+                {
+                  "label": "Enfrentarse a ella",
+                  "tone": "dureza",
+                  "ok": {
+                    "text": "El plesiosaurio toma vuestro avance por una amenaza y se lanza a defender la laguna.",
+                    "fight": "c3_e04"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "encounter",
+              "id": "c3_e04",
+              "trigger": "scene",
+              "can_reinforce": [],
+              "enemies": [
+                {
+                  "srd_creature": "Plesiosaurus",
+                  "name": "Plesiosaurio",
+                  "count": 1,
+                  "row": "front",
+                  "weapon": null,
+                  "drop_weapon": false
+                }
+              ],
+              "gold_drop": 0,
+              "xp_total": 450
+            }
+          ]
+        },
+        {
+          "id": "c3_r07",
+          "name": "El sendero de las raíces",
+          "description": "Las raíces atraviesan la piedra y forman arcos naturales. Entre ellas se esconden cosas que no hacen ruido.",
+          "kind": "corridor",
+          "size_hexes": 8,
+          "shape": "long",
+          "is_zone_entrance": false,
+          "exits": [
+            {
+              "to": "c3_r05",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "c3_r09",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "prop",
+              "prop": "root_arch",
+              "count": 1
+            },
+            {
+              "type": "encounter",
+              "id": "c3_e05",
+              "trigger": "enter",
+              "can_reinforce": [],
+              "enemies": [
+                {
+                  "srd_creature": "Giant Constrictor Snake",
+                  "name": "Serpiente constrictora gigante",
+                  "count": 1,
+                  "row": "front",
+                  "weapon": null,
+                  "drop_weapon": false
+                }
+              ],
+              "gold_drop": 0,
+              "xp_total": 450,
+              "omen": "Una rama gruesa cuelga demasiado baja. Tiene escamas."
+            },
+            {
+              "type": "chest",
+              "id": "c3_c01",
+              "locked": false,
+              "lock_dc": null,
+              "gold": 30,
+              "item": {
+                "id": "shield_plus1"
+              }
+            }
+          ]
+        },
+        {
+          "id": "c3_r08",
+          "name": "La cascada escondida",
+          "description": "Un hilo de agua cae desde lo alto sobre una poza clara. Detrás, la roca parece hueca.",
+          "kind": "room",
+          "size_hexes": 7,
+          "shape": "round",
+          "is_zone_entrance": false,
+          "exits": [
+            {
+              "to": "c3_r06",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "c3_r09",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "prop",
+              "prop": "water",
+              "count": 1
+            },
+            {
+              "type": "scene",
+              "id": "c3_p02",
+              "title": "La carta náutica",
+              "text": "Morvan dibujó aquí una cascada y una cruz. Debajo escribió: «Lo que los monjes no quisieron llevarse».",
+              "question": "¿Buscáis lo que marcó?",
+              "options": [
+                {
+                  "label": "Estudiar la carta",
+                  "attr": "int",
+                  "dc": 13,
+                  "skill": "investigation",
+                  "ok": {
+                    "text": "La cruz está detrás del agua. Hay una cámara pequeña con un cofre.",
+                    "reveal": "c3_s01"
+                  },
+                  "fail": {
+                    "text": "Las marcas no coinciden con la cascada que veis."
+                  }
+                },
+                {
+                  "label": "Meterse bajo el agua",
+                  "attr": "str",
+                  "dc": 13,
+                  "skill": "athletics",
+                  "ok": {
+                    "text": "Detrás de la cascada hay una cámara pequeña con un cofre.",
+                    "reveal": "c3_s01"
+                  },
+                  "fail": {
+                    "text": "El agua os golpea con fuerza y no veis nada.",
+                    "damage": "1d4"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "secret",
+              "id": "c3_s01",
+              "detect_dc": 15,
+              "reveals": "chest:c3_c02",
+              "description": "Detrás de la cascada hay una cámara de los monjes con un cofre."
+            },
+            {
+              "type": "chest",
+              "id": "c3_c02",
+              "locked": false,
+              "lock_dc": null,
+              "gold": 40,
+              "item": {
+                "id": "bracers_defense"
+              }
+            }
+          ]
+        },
+        {
+          "id": "c3_r09",
+          "name": "La expedición de Morvan",
+          "description": "Tiendas, cuerdas, cajas y herramientas. Unos conductos llevan una luz tenue hacia el monasterio.",
+          "kind": "room",
+          "size_hexes": 12,
+          "shape": "irregular",
+          "is_zone_entrance": false,
+          "exits": [
+            {
+              "to": "c3_r07",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "c3_r08",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "c3_r10",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "prop",
+              "prop": "barrels",
+              "count": 2
+            },
+            {
+              "type": "prop",
+              "prop": "crystal",
+              "count": 1
+            },
+            {
+              "type": "scene",
+              "id": "c3_q04",
+              "title": "Preparativos para el despertar",
+              "img": "escena_expedicion_morvan",
+              "decision": true,
+              "text": "Los hombres de Morvan cargan herramientas hacia el monasterio. Los conductos brillan como el cristal de Hondaroca, y el suelo tiembla cada vez.",
+              "question": "¿Cómo intervenís?",
+              "options": [
+                {
+                  "label": "Sabotear los conductos",
+                  "attr": "int",
+                  "dc": 14,
+                  "skill": "arcana",
+                  "ok": {
+                    "text": "Cortáis el flujo de energía y los conductos se apagan. Nadie os ha visto.",
+                    "flag": "c3_sabotaje",
+                    "remove": "c3_e06"
+                  },
+                  "fail": {
+                    "text": "La energía se desvía por otro conducto y los piratas os descubren.",
+                    "fight": "c3_e06"
+                  }
+                },
+                {
+                  "label": "Romper las herramientas",
+                  "attr": "str",
+                  "dc": 14,
+                  "skill": "athletics",
+                  "ok": {
+                    "text": "Destrozáis el equipo del ritual y os escabullís antes de que vuelvan.",
+                    "flag": "c3_sabotaje",
+                    "remove": "c3_e06"
+                  },
+                  "fail": {
+                    "text": "Las herramientas están bien sujetas. El estruendo atrae a los guardias.",
+                    "fight": "c3_e06"
+                  }
+                },
+                {
+                  "label": "Deja que Brunna desmonte el aparejo",
+                  "ally": "brunna",
+                  "ok": {
+                    "text": "Brunna encuentra el perno clave y el aparejo entero se viene abajo sin ruido.",
+                    "flag": "c3_sabotaje",
+                    "remove": "c3_e06"
+                  }
+                },
+                {
+                  "label": "Deja que Durnok desmonte el aparejo",
+                  "ally": "durnok",
+                  "ok": {
+                    "text": "Durnok afloja las uniones una a una. El aparejo queda inservible.",
+                    "flag": "c3_sabotaje",
+                    "remove": "c3_e06"
+                  }
+                },
+                {
+                  "label": "Asaltar el campamento",
+                  "ok": {
+                    "text": "Los piratas sueltan las herramientas y corren a por sus armas.",
+                    "fight": "c3_e06"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "encounter",
+              "id": "c3_e06",
+              "trigger": "scene",
+              "can_reinforce": [],
+              "enemies": [
+                {
+                  "srd_creature": "Pirate",
+                  "name": "Pirata de Morvan",
+                  "count": 3,
+                  "row": "front",
+                  "weapon": null,
+                  "drop_weapon": false
+                },
+                {
+                  "srd_creature": "Pirate",
+                  "name": "Pirata tirador",
+                  "count": 1,
+                  "row": "back",
+                  "weapon": null,
+                  "drop_weapon": false
+                }
+              ],
+              "gold_drop": 40,
+              "xp_total": 800
+            },
+            {
+              "type": "chest",
+              "id": "c3_c03",
+              "locked": false,
+              "lock_dc": null,
+              "gold": 25,
+              "item": {
+                "id": "alchemists_fire"
+              }
+            }
+          ]
+        },
+        {
+          "id": "c3_r10",
+          "name": "Ruinas del vigía",
+          "description": "Una torre caída de los monjes, cubierta de enredaderas. Dentro el aire es fresco y seco.",
+          "kind": "room",
+          "size_hexes": 6,
+          "shape": "round",
+          "is_zone_entrance": false,
+          "exits": [
+            {
+              "to": "c3_r09",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "c3_r11",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "prop",
+              "prop": "rubble",
+              "count": 1
+            },
+            {
+              "type": "rest_point",
+              "id": "c3_rest2",
+              "rest": "short",
+              "name": "Ruinas del vigía",
+              "description": "Punto seguro; permite volver a Puertosal porque es el último descanso de la zona."
+            }
+          ]
+        },
+        {
+          "id": "c3_r11",
+          "name": "El templete de los vientos",
+          "description": "Un templete redondo se alza sobre una terraza. Morvan os espera bajo las columnas, con las manos a la vista.",
+          "kind": "room",
+          "size_hexes": 8,
+          "shape": "round",
+          "is_zone_entrance": false,
+          "exits": [
+            {
+              "to": "c3_r10",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "c3_r12",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "prop",
+              "prop": "column",
+              "count": 3
+            },
+            {
+              "type": "dialogue",
+              "id": "c3_d02",
+              "lines": [
+                {
+                  "speaker": "morvan",
+                  "text": "Yo tardé veinte años en encontrar las anclas. Vosotros tardasteis mucho menos en reunirlas. Debo agradeceros el trabajo."
+                },
+                {
+                  "speaker": "hero",
+                  "text": "¿Estabas detrás de todo lo que hemos vivido?"
+                },
+                {
+                  "speaker": "morvan",
+                  "text": "No confundas abrir una puerta con obligar a alguien a cruzarla. Cada uno de vuestros enemigos eligió su camino."
+                },
+                {
+                  "speaker": "morvan",
+                  "text": "Vendí a Orvane los documentos del cristal. Le enseñé a Brezna lo que dormía bajo las raíces."
+                },
+                {
+                  "speaker": "morvan",
+                  "text": "Pagué a los kobolds con monedas de Arenaroja. Y Xiximanter me dio la llave de la Corona a cambio de unos secretos."
+                }
+              ]
+            },
+            {
+              "type": "dialogue",
+              "id": "c3_d03",
+              "lines": [
+                {
+                  "speaker": "morvan",
+                  "text": "He visto aldeas arder por las disputas de señores que nunca pisaron un campo de batalla."
+                },
+                {
+                  "speaker": "morvan",
+                  "text": "Imagina un mundo donde ningún rey se atreva a declarar una guerra."
+                },
+                {
+                  "speaker": "hero",
+                  "text": "Porque todos te tendrían miedo."
+                },
+                {
+                  "speaker": "morvan",
+                  "text": "Si ese miedo salva vidas, cargaré con mi nombre. No os pido que os arrodilléis: os ofrezco un sitio a mi lado."
+                }
+              ]
+            },
+            {
+              "type": "scene",
+              "id": "c3_q05",
+              "title": "El ofrecimiento",
+              "img": "escena_morvan_templete",
+              "decision": true,
+              "text": "Morvan ha dejado la maza sobre un banco. Espera vuestra respuesta con la calma de quien ya la conoce.",
+              "question": "¿Qué le respondéis?",
+              "options": [
+                {
+                  "label": "Rechazar su propuesta",
+                  "ok": {
+                    "text": "Morvan inclina la cabeza. «La libertad. Una palabra hermosa que muchos usan para justificar sus crueldades.»"
+                  }
+                },
+                {
+                  "label": "Fingir que aceptáis",
+                  "attr": "cha",
+                  "dc": 15,
+                  "skill": "deception",
+                  "ok": {
+                    "text": "«Celebro que aún sepáis escuchar. Las anclas confluyen bajo el altar. Venid al monasterio.»",
+                    "flag": "c3_fingir"
+                  },
+                  "fail": {
+                    "text": "«Habéis aprendido a mentir, pero no a ocultar lo que despreciáis. No os lo reprocho.»"
+                  }
+                },
+                {
+                  "label": "Cuestionar sus motivos",
+                  "attr": "wis",
+                  "dc": 14,
+                  "skill": "insight",
+                  "ok": {
+                    "text": "Lo veis claro: Morvan teme más perder el control que fracasar.",
+                    "flag": "c3_motivos"
+                  },
+                  "fail": {
+                    "text": "No sabéis distinguir su convicción de su arrogancia. Morvan da por terminada la charla."
+                  }
+                },
+                {
+                  "label": "Deja que Edmund le recuerde su juramento",
+                  "ally": "edmund",
+                  "ok": {
+                    "text": "Edmund: «Juraste acompañar, comprender y proteger.» Morvan calla un largo rato.",
+                    "flag": "c3_juramento"
+                  }
+                },
+                {
+                  "label": "Deja que Ivelle le recuerde su juramento",
+                  "ally": "ivelle",
+                  "ok": {
+                    "text": "Ivelle: «Tu juramento no te daba derecho a decidir por todos.» Morvan aparta la mirada.",
+                    "flag": "c3_juramento"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "dialogue",
+              "id": "c3_d04",
+              "lines": [
+                {
+                  "speaker": "morvan",
+                  "text": "Cuando veáis lo que puedo hacer, entenderéis por qué he llegado hasta aquí. Os espero en el monasterio."
+                },
+                {
+                  "speaker": "narrator",
+                  "text": "Morvan baja por un sendero oculto entre las raíces. El camino al mirador queda libre."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "c3_r12",
+          "name": "El mirador del horizonte",
+          "description": "La selva termina en una plataforma de piedra. Desde aquí se ven el mar y todas las laderas de la isla.",
+          "kind": "room",
+          "size_hexes": 8,
+          "shape": "round",
+          "is_zone_entrance": false,
+          "exits": [
+            {
+              "to": "c3_r11",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "c4_r01",
+              "type": "path",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "prop",
+              "prop": "standing_stone",
+              "count": 1
+            },
+            {
+              "type": "dialogue",
+              "id": "c3_d05",
+              "lines": [
+                {
+                  "speaker": "narrator",
+                  "text": "La isla entera se estremece y el mar se retira de la costa."
+                },
+                {
+                  "speaker": "narrator",
+                  "text": "Más allá de los árboles, una cabeza del tamaño de una fortaleza sale despacio del agua."
+                },
+                {
+                  "speaker": "narrator",
+                  "text": "Un ojo dorado y antiguo se abre sobre las olas."
+                },
+                {
+                  "speaker": "narrator",
+                  "text": "Las montañas son escamas. Las lagunas respiran. Nunca habéis pisado tierra firme."
+                },
+                {
+                  "speaker": "narrator",
+                  "text": "Bajo vuestros pies, Aldamar, la que no se queda, despierta de un sueño de cien años."
+                }
+              ]
+            },
+            {
+              "type": "dialogue",
+              "id": "c3_d06",
+              "lines": [
+                {
+                  "speaker": "hero",
+                  "text": "No estamos sobre una isla."
+                },
+                {
+                  "speaker": "calixta",
+                  "text": "Y yo creyendo que conocía el mar. Nunca imaginé que hubiera algo tan hermoso bajo estas aguas."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "order": 4,
+      "name": "El monasterio del caparazón",
+      "description": "Arquitectura de los monjes metida en la concha: cámaras inundadas, piedra gastada, paredes que laten y la luz de las anclas.",
+      "expected_party_level": 6,
+      "entry_dialogue": [
+        {
+          "speaker": "narrator",
+          "text": "Las cascadas cambian de dirección y el agua empieza a entrar en las galerías. Una luz inquieta sube por las ventanas del monasterio."
+        },
+        {
+          "speaker": "calixta",
+          "text": "Escuchad. No es el agua lo que hace temblar las paredes."
+        },
+        {
+          "speaker": "hero",
+          "text": "Las anclas están aquí. Morvan también. No dejaremos que decida por todos."
+        }
+      ],
+      "pending": [
+        {
+          "id": "c4_j01",
+          "from": "c4_r05",
+          "until": "c4_r11",
+          "text": "Un santuario de los monjes guarda un fuego que la hidra teme."
+        },
+        {
+          "id": "c4_j02",
+          "from": "c4_r07",
+          "until": "c4_r11",
+          "text": "El diario de Morvan: dominar a Aldamar la mataría."
+        }
+      ],
+      "c_gold": true,
+      "rooms": [
+        {
+          "id": "c4_r01",
+          "name": "El umbral sumergido",
+          "description": "Las columnas nacen de la propia concha. Entre sus grietas corre agua con destellos azules.",
+          "kind": "room",
+          "size_hexes": 10,
+          "shape": "irregular",
+          "is_zone_entrance": true,
+          "exits": [
+            {
+              "to": "c3_r12",
+              "type": "path",
+              "key_item_id": null
+            },
+            {
+              "to": "c4_r02",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "prop",
+              "prop": "column",
+              "count": 2
+            },
+            {
+              "type": "prop",
+              "prop": "water",
+              "count": 1
+            },
+            {
+              "type": "encounter",
+              "id": "c4_e01",
+              "trigger": "enter",
+              "can_reinforce": [],
+              "enemies": [
+                {
+                  "srd_creature": "Specter",
+                  "name": "Espectro",
+                  "count": 2,
+                  "row": "front",
+                  "weapon": null,
+                  "drop_weapon": false
+                }
+              ],
+              "gold_drop": 0,
+              "xp_total": 400,
+              "omen": "Dos figuras de luz pálida cruzan el umbral sin tocar el suelo. Al pasar, el agua se congela un instante."
+            }
+          ]
+        },
+        {
+          "id": "c4_r02",
+          "name": "Claustro de los últimos viajeros",
+          "description": "Figuras translúcidas recorren los pasillos repitiendo gestos que hicieron en vida.",
+          "kind": "room",
+          "size_hexes": 10,
+          "shape": "cross",
+          "is_zone_entrance": false,
+          "exits": [
+            {
+              "to": "c4_r01",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "c4_r03",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "c4_r06",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "prop",
+              "prop": "column",
+              "count": 4
+            },
+            {
+              "type": "scene",
+              "id": "c4_q01",
+              "title": "Los últimos monjes",
+              "img": "escena_ultimos_monjes",
+              "text": "Unos espíritus se reúnen alrededor de una mesa de piedra y repiten una discusión de hace siglos. Ni la muerte les ha quitado el cansancio.",
+              "question": "¿Cómo os acercáis?",
+              "options": [
+                {
+                  "label": "Escuchar en silencio",
+                  "ok": {
+                    "text": "Repiten su último testimonio hasta desvanecerse.",
+                    "flag": "c4_monjes"
+                  }
+                },
+                {
+                  "label": "Reconstruir su ceremonia",
+                  "attr": "int",
+                  "dc": 13,
+                  "skill": "religion",
+                  "ok": {
+                    "text": "Los monjes se dividieron: unos querían dormirla y otros, liberarla.",
+                    "flag": "c4_monjes"
+                  },
+                  "fail": {
+                    "text": "Solo distinguís trozos de plegarias y una advertencia contra despertarla a la fuerza.",
+                    "flag": "c4_monjes"
+                  }
+                },
+                {
+                  "label": "Leer sus recuerdos",
+                  "attr": "wis",
+                  "dc": 13,
+                  "skill": "insight",
+                  "ok": {
+                    "text": "La decisión de dormirla nació del miedo, no de las ganas de dominarla.",
+                    "flag": "c4_monjes"
+                  },
+                  "fail": {
+                    "text": "Sus recuerdos se mezclan y no sabéis separar sus intenciones.",
+                    "flag": "c4_monjes"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "dialogue",
+              "id": "c4_d01",
+              "lines": [
+                {
+                  "speaker": "monje",
+                  "text": "Ha hundido otra flota. No distingue su dolor del ruido de los barcos."
+                },
+                {
+                  "speaker": "monje",
+                  "text": "Dormirá. Repartiremos su poder hasta que sepamos cómo ayudarla."
+                },
+                {
+                  "speaker": "monje",
+                  "text": "Que quienes vengan después sepan perdonarnos."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "c4_r03",
+          "name": "Galería inundada",
+          "description": "El agua os llega a las rodillas. Las paredes laten despacio, como algo que respira.",
+          "kind": "corridor",
+          "size_hexes": 7,
+          "shape": "long",
+          "is_zone_entrance": false,
+          "exits": [
+            {
+              "to": "c4_r02",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "c4_r04",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "prop",
+              "prop": "water",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "id": "c4_r04",
+          "name": "El refectorio hundido",
+          "description": "Mesas de piedra con vajilla rota y restos de comidas antiguas. Algo ha estado comiendo aquí hace poco.",
+          "kind": "room",
+          "size_hexes": 10,
+          "shape": "irregular",
+          "is_zone_entrance": false,
+          "exits": [
+            {
+              "to": "c4_r03",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "c4_r05",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "prop",
+              "prop": "lectern",
+              "count": 1
+            },
+            {
+              "type": "prop",
+              "prop": "bone_pile",
+              "count": 1
+            },
+            {
+              "type": "encounter",
+              "id": "c4_e02",
+              "trigger": "enter",
+              "can_reinforce": [],
+              "enemies": [
+                {
+                  "srd_creature": "Ghast",
+                  "name": "Ghast",
+                  "count": 2,
+                  "row": "front",
+                  "weapon": null,
+                  "drop_weapon": false
+                }
+              ],
+              "gold_drop": 20,
+              "xp_total": 900,
+              "omen": "Un hedor dulzón llena la galería. Se oyen huesos que crujen entre dientes."
+            },
+            {
+              "type": "chest",
+              "id": "c4_c01",
+              "locked": false,
+              "lock_dc": null,
+              "gold": 35,
+              "item": {
+                "id": "holy_water"
+              }
+            }
+          ]
+        },
+        {
+          "id": "c4_r05",
+          "name": "El santuario de la llama",
+          "description": "Un brasero apagado bajo relieves de un viaje compartido. Una luz oscura ensucia sus símbolos.",
+          "kind": "room",
+          "size_hexes": 9,
+          "shape": "round",
+          "is_zone_entrance": false,
+          "exits": [
+            {
+              "to": "c4_r04",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "c4_r07",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "prop",
+              "prop": "altar",
+              "count": 1
+            },
+            {
+              "type": "prop",
+              "prop": "flame_pit",
+              "count": 1
+            },
+            {
+              "type": "encounter",
+              "id": "c4_e03",
+              "trigger": "enter",
+              "can_reinforce": [],
+              "enemies": [
+                {
+                  "srd_creature": "Specter",
+                  "name": "Espectro",
+                  "count": 2,
+                  "row": "front",
+                  "weapon": null,
+                  "drop_weapon": false
+                },
+                {
+                  "srd_creature": "Specter",
+                  "name": "Espectro",
+                  "count": 1,
+                  "row": "back",
+                  "weapon": null,
+                  "drop_weapon": false
+                }
+              ],
+              "gold_drop": 0,
+              "xp_total": 600,
+              "omen": "La luz oscura del santuario se mueve sola. Tiene forma de manos."
+            },
+            {
+              "type": "scene",
+              "id": "c4_q02",
+              "title": "La llama que no se apaga",
+              "img": "escena_santuario_llama",
+              "text": "El brasero está rodeado de ofrendas. La energía de las anclas ha apagado su fuego, pero bajo las cenizas aún brilla algo dorado.",
+              "question": "¿Intentáis restaurarlo?",
+              "options": [
+                {
+                  "label": "Purificar el santuario",
+                  "attr": "int",
+                  "dc": 14,
+                  "skill": "religion",
+                  "ok": {
+                    "text": "Las plegarias antiguas vuelven y una llama dorada arde en el brasero.",
+                    "flag": "c4_llama"
+                  },
+                  "fail": {
+                    "text": "La luz vacila y se apaga. Quizá con otra fe, o con agua bendita."
+                  }
+                },
+                {
+                  "label": "Disipar la corrupción",
+                  "attr": "int",
+                  "dc": 14,
+                  "skill": "arcana",
+                  "ok": {
+                    "text": "Separáis la energía de las anclas del brasero y vuelve su fuego.",
+                    "flag": "c4_llama"
+                  },
+                  "fail": {
+                    "text": "El santuario tiembla, pero las brasas no prenden."
+                  }
+                },
+                {
+                  "label": "Restaurar el juramento",
+                  "cls": [
+                    "cleric",
+                    "paladin"
+                  ],
+                  "ok": {
+                    "text": "Vuestro juramento de proteger a los indefensos devuelve el brillo al santuario.",
+                    "flag": "c4_llama"
+                  }
+                },
+                {
+                  "label": "Rociar agua bendita",
+                  "needs": "holy_water",
+                  "ok": {
+                    "text": "El agua bendita sisea sobre las cenizas y la llama dorada vuelve a prender.",
+                    "flag": "c4_llama",
+                    "lose": "holy_water"
+                  }
+                },
+                {
+                  "label": "Dejarlo como está",
+                  "ok": {
+                    "text": "Seguís sin tocar las ofrendas."
+                  }
+                }
+              ],
+              "margin": true
+            },
+            {
+              "type": "dialogue",
+              "id": "c4_d02",
+              "lines": [
+                {
+                  "speaker": "narrator",
+                  "text": "Si la llama arde, recorre vuestras armas sin quemarlas. No da calor: da refugio."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "c4_r06",
+          "name": "La celda del guardián",
+          "description": "Una figura arrodillada entre cadenas de luz repite un juramento que nunca termina.",
+          "kind": "room",
+          "size_hexes": 7,
+          "shape": "irregular",
+          "is_zone_entrance": false,
+          "exits": [
+            {
+              "to": "c4_r02",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "scene",
+              "id": "c4_q03",
+              "title": "El guardián encadenado",
+              "img": "escena_guardian_encadenado",
+              "text": "El espíritu de un monje está atado a una columna. Al veros levanta la cabeza: «Mi juramento era protegerla. No tenerla presa.»",
+              "question": "¿Qué hacéis con él?",
+              "options": [
+                {
+                  "label": "Romper las cadenas de luz",
+                  "attr": "int",
+                  "dc": 14,
+                  "skill": "arcana",
+                  "ok": {
+                    "text": "El vínculo se deshace. El monje se levanta y os señala un nicho oculto en la pared.",
+                    "flag": "c4_guardian",
+                    "reveal": "c4_s01"
+                  },
+                  "fail": {
+                    "text": "Las cadenas resisten."
+                  }
+                },
+                {
+                  "label": "Liberarlo de su juramento",
+                  "attr": "int",
+                  "dc": 13,
+                  "skill": "religion",
+                  "ok": {
+                    "text": "Recordáis las palabras del rito y el espíritu queda libre. Os señala un nicho oculto en la pared.",
+                    "flag": "c4_guardian",
+                    "reveal": "c4_s01"
+                  },
+                  "fail": {
+                    "text": "Os equivocáis en las palabras."
+                  }
+                },
+                {
+                  "label": "Preguntarle su nombre",
+                  "attr": "wis",
+                  "dc": 14,
+                  "skill": "insight",
+                  "ok": {
+                    "text": "Recuerda quién fue antes de ser guardián y eso le basta para soltarse. Os señala un nicho oculto.",
+                    "flag": "c4_guardian",
+                    "reveal": "c4_s01"
+                  },
+                  "fail": {
+                    "text": "No logra recordarlo, pero vuestra compañía le consuela."
+                  }
+                },
+                {
+                  "label": "No intervenir",
+                  "ok": {
+                    "text": "El monje vuelve a arrodillarse y sigue con su juramento."
+                  }
+                }
+              ],
+              "margin": true
+            },
+            {
+              "type": "dialogue",
+              "id": "c4_d03",
+              "lines": [
+                {
+                  "speaker": "monje",
+                  "text": "Prometimos viajar con ella hasta que el mundo terminase. Quizá aún no sea tarde."
+                },
+                {
+                  "speaker": "monje",
+                  "text": "Cuando llegue el momento, escuchadla."
+                }
+              ]
+            },
+            {
+              "type": "secret",
+              "id": "c4_s01",
+              "detect_dc": 16,
+              "reveals": "chest:c4_c03",
+              "description": "Tras la columna del guardián, un nicho guarda las ofrendas de los primeros peregrinos."
+            },
+            {
+              "type": "chest",
+              "id": "c4_c03",
+              "locked": false,
+              "lock_dc": null,
+              "gold": 40,
+              "item": {
+                "id": "potion_healing"
+              }
+            }
+          ]
+        },
+        {
+          "id": "c4_r07",
+          "name": "Archivo de las mareas",
+          "description": "Registros de incontables viajes en nichos de piedra. Sobre una mesa reciente, el diario de Morvan.",
+          "kind": "room",
+          "size_hexes": 11,
+          "shape": "irregular",
+          "is_zone_entrance": false,
+          "exits": [
+            {
+              "to": "c4_r05",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "c4_r08",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "prop",
+              "prop": "lectern",
+              "count": 2
+            },
+            {
+              "type": "prop",
+              "prop": "desk",
+              "count": 1
+            },
+            {
+              "type": "encounter",
+              "id": "c4_e04",
+              "trigger": "enter",
+              "can_reinforce": [],
+              "enemies": [
+                {
+                  "srd_creature": "Sea Hag",
+                  "name": "Saga de los mares",
+                  "count": 2,
+                  "row": "front",
+                  "weapon": null,
+                  "drop_weapon": false
+                }
+              ],
+              "gold_drop": 25,
+              "xp_total": 900,
+              "omen": "Una risa húmeda resuena entre los estantes. Huele a algas podridas."
+            },
+            {
+              "type": "scene",
+              "id": "c4_q04",
+              "title": "El precio de la paz",
+              "text": "Las páginas están llenas de dibujos del caparazón. Una frase aparece subrayada una y otra vez: «La obediencia consumirá a la portadora».",
+              "question": "¿Qué examináis?",
+              "options": [
+                {
+                  "label": "Leer las últimas páginas",
+                  "ok": {
+                    "text": "Morvan sabe que su plan acabará matando a Aldamar. Y no le importa.",
+                    "flag": "c4_diario"
+                  }
+                },
+                {
+                  "label": "Estudiar el ritual",
+                  "attr": "int",
+                  "dc": 14,
+                  "skill": "arcana",
+                  "ok": {
+                    "text": "Entendéis cómo pretende convertir el sufrimiento de Aldamar en obediencia. Y cómo cortarlo.",
+                    "flag": "c4_diario"
+                  },
+                  "fail": {
+                    "text": "No lo descifráis todo, pero sus consecuencias mortales son claras.",
+                    "flag": "c4_diario"
+                  }
+                },
+                {
+                  "label": "Buscar sus tratos",
+                  "attr": "int",
+                  "dc": 13,
+                  "skill": "investigation",
+                  "ok": {
+                    "text": "Encontráis cartas de sus acuerdos con Orvane, Brezna, los kobolds y Xiximanter.",
+                    "flag": "c4_diario",
+                    "gold": 20
+                  },
+                  "fail": {
+                    "text": "Muchos papeles están estropeados, pero quedan pruebas de sus tratos.",
+                    "flag": "c4_diario"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "dialogue",
+              "id": "c4_d04",
+              "lines": [
+                {
+                  "speaker": "narrator",
+                  "text": "«He visto a señores disputarse un puente mientras los pueblos de las dos orillas morían de hambre.»"
+                },
+                {
+                  "speaker": "narrator",
+                  "text": "«Nerea sigue creyendo que la gente puede aprender a vivir junta. Ojalá yo tuviera su fe.»"
+                },
+                {
+                  "speaker": "narrator",
+                  "text": "«Si su muerte compra una generación sin guerras, ¿con qué derecho renunciaría a ese precio?»"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "c4_r08",
+          "name": "Pasaje de los mapas",
+          "description": "Un pasaje estrecho con las paredes cubiertas de cartas grabadas en la piedra.",
+          "kind": "corridor",
+          "size_hexes": 6,
+          "shape": "corridor",
+          "is_zone_entrance": false,
+          "exits": [
+            {
+              "to": "c4_r07",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "c4_r09",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "scene",
+              "id": "c4_p01",
+              "title": "La carta náutica",
+              "text": "Una de las cartas de la pared es igual que la que Morvan dejó junto a vuestro baúl. Le falta una marca.",
+              "question": "¿Buscáis la marca que falta?",
+              "options": [
+                {
+                  "label": "Comparar las dos cartas",
+                  "attr": "int",
+                  "dc": 14,
+                  "skill": "investigation",
+                  "ok": {
+                    "text": "La marca que falta señala un nicho. Dentro, un cofre de los monjes.",
+                    "reveal": "c4_s02"
+                  },
+                  "fail": {
+                    "text": "No dais con la diferencia."
+                  }
+                },
+                {
+                  "label": "Recorrer la pared a tientas",
+                  "attr": "wis",
+                  "dc": 15,
+                  "skill": "perception",
+                  "ok": {
+                    "text": "Una piedra cede bajo vuestros dedos. Detrás hay un cofre.",
+                    "reveal": "c4_s02"
+                  },
+                  "fail": {
+                    "text": "La pared es lisa y fría."
+                  }
+                }
+              ]
+            },
+            {
+              "type": "secret",
+              "id": "c4_s02",
+              "detect_dc": 16,
+              "reveals": "chest:c4_c02",
+              "description": "Un nicho de los monjes guarda un cofre que nadie ha abierto en siglos."
+            },
+            {
+              "type": "chest",
+              "id": "c4_c02",
+              "locked": false,
+              "lock_dc": null,
+              "gold": 50,
+              "item": {
+                "id": "potion_greater_healing_1"
+              }
+            }
+          ]
+        },
+        {
+          "id": "c4_r09",
+          "name": "La cámara de los peregrinos",
+          "description": "Una sala alta sigue seca pese al agua que avanza. Las lámparas antiguas aún dan luz cálida.",
+          "kind": "room",
+          "size_hexes": 8,
+          "shape": "round",
+          "is_zone_entrance": false,
+          "exits": [
+            {
+              "to": "c4_r08",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "c4_r10",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "prop",
+              "prop": "torch",
+              "count": 2
+            },
+            {
+              "type": "rest_point",
+              "id": "c4_rest1",
+              "rest": "long",
+              "name": "La cámara de los peregrinos",
+              "description": "Punto seguro para el descanso largo antes del final; permite volver a Puertosal."
+            }
+          ]
+        },
+        {
+          "id": "c4_r10",
+          "name": "Pasillo de las anclas",
+          "description": "Conductos luminosos recorren las paredes hacia el altar. Cada destello hace vibrar el caparazón.",
+          "kind": "corridor",
+          "size_hexes": 9,
+          "shape": "long",
+          "is_zone_entrance": false,
+          "exits": [
+            {
+              "to": "c4_r09",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "c4_r11",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "prop",
+              "prop": "crystal",
+              "count": 2
+            },
+            {
+              "type": "trap",
+              "id": "c4_t01",
+              "name": "Descarga del ritual",
+              "description": "Uno de los conductos chisporrotea al acercaros…",
+              "detect_dc": 14,
+              "disarm_dc": 14,
+              "save_ability": "CON",
+              "save_dc": 14,
+              "effect": "2d8 de fuerza: una descarga de las anclas recorre el suelo mojado."
+            },
+            {
+              "type": "encounter",
+              "id": "c4_e05",
+              "trigger": "enter",
+              "can_reinforce": [],
+              "enemies": [
+                {
+                  "srd_creature": "Water Elemental",
+                  "name": "Elemental de agua",
+                  "count": 1,
+                  "row": "front",
+                  "weapon": null,
+                  "drop_weapon": false
+                }
+              ],
+              "gold_drop": 0,
+              "xp_total": 1800,
+              "terrain": "slippery",
+              "omen": "El agua del pasillo se levanta sola y toma forma. Las anclas la han despertado."
+            },
+            {
+              "type": "scene",
+              "id": "c4_q05",
+              "title": "El ancla secundaria",
+              "text": "En un conducto late una pieza del ritual. Su luz crece cada vez que Aldamar se estremece.",
+              "question": "¿Intentáis romperla?",
+              "options": [
+                {
+                  "label": "Destrozar la pieza",
+                  "attr": "str",
+                  "dc": 15,
+                  "skill": "athletics",
+                  "ok": {
+                    "text": "El soporte se quiebra y la luz del conducto se apaga.",
+                    "flag": "c4_ancla"
+                  },
+                  "fail": {
+                    "text": "La piedra aguanta y una descarga os sacude.",
+                    "damage": "1d8"
+                  }
+                },
+                {
+                  "label": "Deshacer el vínculo",
+                  "attr": "int",
+                  "dc": 15,
+                  "skill": "arcana",
+                  "ok": {
+                    "text": "Cortáis el flujo entre la pieza y el altar.",
+                    "flag": "c4_ancla"
+                  },
+                  "fail": {
+                    "text": "El flujo se desvía por otro conducto."
+                  }
+                },
+                {
+                  "label": "Deja que Brunna afloje los soportes",
+                  "ally": "brunna",
+                  "ok": {
+                    "text": "Brunna encuentra la unión floja y la pieza cae sin dañar la concha.",
+                    "flag": "c4_ancla"
+                  }
+                },
+                {
+                  "label": "Deja que Durnok afloje los soportes",
+                  "ally": "durnok",
+                  "ok": {
+                    "text": "Durnok desmonta la pieza piedra a piedra.",
+                    "flag": "c4_ancla"
+                  }
+                },
+                {
+                  "label": "Seguir hacia el altar",
+                  "ok": {
+                    "text": "Dejáis la pieza como está y avanzáis hacia la cámara donde espera Morvan."
+                  }
+                }
+              ],
+              "margin": true
+            }
+          ]
+        },
+        {
+          "id": "c4_r11",
+          "name": "El corazón del monasterio",
+          "description": "El altar se alza sobre una plataforma rodeada de agua. Unas cadenas enormes se pierden entre las sombras.",
+          "kind": "room",
+          "size_hexes": 16,
+          "shape": "irregular",
+          "is_zone_entrance": false,
+          "exits": [
+            {
+              "to": "c4_r10",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "prop",
+              "prop": "altar",
+              "count": 1
+            },
+            {
+              "type": "prop",
+              "prop": "water",
+              "count": 2
+            },
+            {
+              "type": "prop",
+              "prop": "column",
+              "count": 2
+            },
+            {
+              "type": "encounter",
+              "id": "c4_e06",
+              "trigger": "enter",
+              "can_reinforce": [],
+              "enemies": [
+                {
+                  "srd_creature": "Hydra",
+                  "name": "La guardiana",
+                  "count": 1,
+                  "row": "front",
+                  "weapon": null,
+                  "drop_weapon": false
+                },
+                {
+                  "srd_creature": "Morvan",
+                  "name": "Morvan",
+                  "count": 1,
+                  "row": "back",
+                  "weapon": null,
+                  "drop_weapon": false
+                }
+              ],
+              "gold_drop": 80,
+              "xp_total": 4350,
+              "omen": "Algo enorme respira bajo el agua del altar. Cinco sombras de cuello largo se alzan al oír vuestros pasos."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "allies": [
+    {
+      "id": "calixta",
+      "name": "Calixta",
+      "class": "Ranger",
+      "species": "Humana",
+      "personality": "Arponera de Puertosal, firme y sin adornos; desconfía de las grandes promesas. Morvan le robó la barca que construyó con su padre.",
+      "starting_items": [
+        "Tridente",
+        "Red",
+        "Arco corto",
+        "Armadura de cuero"
+      ]
+    }
+  ],
+  "npc": {
+    "id": "nerea",
+    "name": "Nerea",
+    "note": "La farera de Puertosal. Fue novicia con Morvan. No lucha: habla con el grupo al llegar, tras cada zona y antes del final."
+  },
+  "villain": {
+    "id": "morvan",
+    "name": "Morvan",
+    "based_on": "Priest",
+    "note": "Sacerdote del SRD 5.2.1 (VD 2) sin cambios. Aparece en la carta del baúl, en el cuaderno de c1, en el barco de c2, en el templete de c3 y en el combate final. No muere en combate: a 0 PG queda rendido."
+  },
+  "boss": {
+    "id": "hidra",
+    "name": "La guardiana",
+    "based_on": "Hydra",
+    "adjustments": "Hidra del SRD 5.2.1 sin cambios en su ficha (CA 15, 184 PG, cinco cabezas, mordisco +8 1d10+5, regeneración salvo fuego). Adaptación del juego: empieza con 5 cabezas despiertas con 4 personajes, 4 con 3 y 3 con 1 o 2 (las demás, encadenadas). A mitad de PG, Morvan empieza el ritual (contador de 3 asaltos, 4 con c3_inscripciones; se corta como la concentración). Si se completa: una cabeza más y ola anunciada cada dos asaltos.",
+    "room_id": "c4_r11",
+    "pre_boss_dialogue": [
+      {
+        "speaker": "narrator",
+        "text": "La hidra sale del agua. Cadenas con símbolos luminosos la atan al altar. En sus rugidos hay algo más que furia: dolor."
+      },
+      {
+        "speaker": "morvan",
+        "text": "Durante siglos protegió este lugar. Hoy protegerá algo mucho más importante."
+      },
+      {
+        "speaker": "hero",
+        "text": "Ni siquiera tu guardiana te sirve por voluntad propia."
+      },
+      {
+        "speaker": "morvan",
+        "text": "Apartaos. No dejaré que cuatro anclas y una conciencia tardía destruyan la obra de mi vida."
+      }
+    ],
+    "victory_reward": "Escama del Horizonte, Esquirla de Hondaroca, los trofeos robados y 150 po."
+  },
+  "items": [
+    {
+      "id": "trident",
+      "name": "Tridente",
+      "srd_item": "Trident",
+      "type": "weapon",
+      "description": "Tridente de pesca de buen hierro. 1d8 perforante, arrojadizo, versátil (1d10).",
+      "value_gp": 5
+    },
+    {
+      "id": "pearl_power",
+      "name": "Perla de poder",
+      "srd_item": "Pearl of Power",
+      "type": "wondrous",
+      "description": "Una vez por día, recupera un espacio de conjuro gastado de nivel 3 o menor.",
+      "value_gp": 500
+    },
+    {
+      "id": "ring_protection",
+      "name": "Anillo de protección",
+      "srd_item": "Ring of Protection",
+      "type": "wondrous",
+      "description": "+1 a la CA y a las tiradas de salvación.",
+      "value_gp": 500
+    },
+    {
+      "id": "shield_plus1",
+      "name": "Escudo +1",
+      "srd_item": "Shield, +1",
+      "type": "armor",
+      "description": "Escudo de los monjes viajeros. +1 a la CA además del escudo.",
+      "value_gp": 400
+    },
+    {
+      "id": "bracers_defense",
+      "name": "Brazales de defensa",
+      "srd_item": "Bracers of Defense",
+      "type": "wondrous",
+      "description": "+2 a la CA si no lleváis armadura ni escudo.",
+      "value_gp": 500
+    },
+    {
+      "id": "nautical_chart",
+      "name": "Carta náutica de Morvan",
+      "type": "gear",
+      "description": "La isla dibujada en cinco lugares de la bahía. Marca un secreto en cada zona.",
+      "value_gp": 0
+    },
+    {
+      "id": "hondaroca_shard",
+      "name": "Esquirla de Hondaroca",
+      "type": "treasure",
+      "description": "Un fragmento del cristal que los monjes escondieron bajo su monasterio. Trofeo: se guarda en el baúl de la posada, recuerdo de donde empezó el viaje.",
+      "value_gp": 150
+    },
+    {
+      "id": "horizon_scale",
+      "name": "Escama del Horizonte",
+      "type": "treasure",
+      "description": "Una escama nacarada caída del caparazón de Aldamar, con los colores del mar al amanecer. Trofeo: se guarda en el baúl de la posada.",
+      "value_gp": 300
+    }
+  ],
+  "shops": {
+    "puertosal": [
+      "alchemists_fire",
+      "holy_water",
+      "net",
+      "potion_greater_healing_1",
+      "trident"
+    ],
+    "nota": "Puertosal vende fuego de alquimista y agua bendita (la hidra, los espectros y los ghasts), redes y tridentes de pesca, y pociones de curación mayor. La cuerda y los antídotos están entre los objetos de todas las tiendas."
+  },
+  "balance_notes": "Se entra con nivel 5 y se llega a nivel 6 hacia la zona 3 (xpScale por ajustar con el bot). Se sale de Puertosal con el héroe y dos veteranos; Calixta se une al empezar la zona 1 (también si el héroe es explorador), así que se lucha con cuatro. Criaturas del SRD 5.2.1: piratas, capitán pirata, merrow, cangrejos gigantes, guerreros sahuagin, pulpos gigantes, pteranodones, lagartos gigantes, enjambres de serpientes venenosas, plesiosaurio, serpiente constrictora gigante, espectros, ghasts, sagas de los mares, elemental de agua e hidra; Morvan usa la ficha del sacerdote. Combates opcionales y avisados: contrabandistas, plesiosaurio, campamentos. Fuego de sobra en la tienda para la hidra.",
+  "narrativa": {
+    "pueblo": {
+      "intro_robo": [
+        {
+          "speaker": "narrator",
+          "text": "Volvéis a la posada con el cansancio de Arenaroja aún en los huesos. El baúl está abierto: alguien ha forzado la cerradura."
+        },
+        {
+          "speaker": "narrator",
+          "text": "El oro y las armas siguen ahí. Solo faltan los trofeos de vuestras aventuras."
+        },
+        {
+          "speaker": "narrator",
+          "text": "En el suelo hay arena mojada, una moneda cubierta de sal y una carta náutica."
+        },
+        {
+          "speaker": "narrator",
+          "text": "En la carta, la misma isla aparece dibujada en cinco lugares distintos de la bahía de Puertosal."
+        }
+      ],
+      "carta_morvan": [
+        {
+          "speaker": "morvan",
+          "text": "No he venido por vuestro oro. Os agradezco haber reunido lo que llevaba tanto tiempo disperso."
+        },
+        {
+          "speaker": "morvan",
+          "text": "Si queréis recuperarlo, seguid la carta hasta Puertosal. Quizá entendáis que algunas cosas nunca fueron vuestras."
+        },
+        {
+          "speaker": "narrator",
+          "text": "Al margen, con letra mucho más antigua: «Hay tierras que no permanecen donde fueron creadas»."
+        }
+      ],
+      "intro_viaje": [
+        {
+          "speaker": "narrator",
+          "text": "El camino a Puertosal baja entre colinas batidas por el viento. El olor a sal anuncia el mar antes de verlo."
+        },
+        {
+          "speaker": "narrator",
+          "text": "Más allá de los tejados se alza una isla verde con un templo en lo alto. Hacía cien años que nadie la veía."
+        }
+      ],
+      "pueblo": "Casas de piedra comidas por el salitre se apiñan bajo enormes acantilados. Los pescadores miran la isla con miedo y respeto.",
+      "posada": "El fuego apenas aleja la humedad del mar. Los pescadores cuentan historias de tierras que desaparecen.",
+      "tienda": "Cuerdas, provisiones, armas y aparejos de pesca. «Frente al mar, siempre conviene llevar algo de más.»",
+      "templo": "Pequeñas lámparas alumbran los nombres de quienes nunca volvieron del mar.",
+      "tras_final": {
+        "A": "Las barcas vuelven al mar. Puertosal celebra otros cien años de calma.",
+        "B": "Los pescadores miran el horizonte vacío y se preguntan qué tierras descubrirá la isla errante.",
+        "C": "El faro sigue encendido, como una promesa para quienes navegan más allá del horizonte."
+      }
+    },
+    "nerea": {
+      "llegada": [
+        {
+          "speaker": "nerea",
+          "text": "Esa isla no aparece en ninguna carta que merezca confianza."
+        },
+        {
+          "speaker": "hero",
+          "text": "Buscamos a quien nos ha robado."
+        },
+        {
+          "speaker": "nerea",
+          "text": "Morvan. Reconozco sus mapas. Fuimos novicios juntos, hace muchos años."
+        },
+        {
+          "speaker": "nerea",
+          "text": "Antes quería comprender el mundo. Ahora parece decidido a corregirlo. Buscadlo en la costa."
+        },
+        {
+          "speaker": "nerea",
+          "text": "Y no confundáis lo que duerme con lo que está muerto."
+        }
+      ],
+      "tras_c1": [
+        {
+          "speaker": "nerea",
+          "text": "¿Un marinero vio moverse la isla? Entonces Morvan ha encontrado lo que buscaba. O eso cree."
+        },
+        {
+          "speaker": "nerea",
+          "text": "Los que quieren mandar sobre el mar olvidan que también pueden ahogarse."
+        }
+      ],
+      "tras_c2": [
+        {
+          "speaker": "nerea",
+          "text": "La bajamar abrirá un paso hacia la isla. Os he marcado la hora en la carta."
+        },
+        {
+          "speaker": "hero",
+          "text": "Morvan está dispuesto a sacrificar a cualquiera."
+        },
+        {
+          "speaker": "nerea",
+          "text": "Hubo un tiempo en que habría dado la vida por un desconocido. Me pregunto cuándo dejó de valer eso para él."
+        }
+      ],
+      "tras_c3": [
+        {
+          "speaker": "hero",
+          "text": "La isla está viva. Le hemos visto la cara."
+        },
+        {
+          "speaker": "nerea",
+          "text": "Aldamar… Recé durante años para no tener que decir ese nombre."
+        },
+        {
+          "speaker": "nerea",
+          "text": "Dormirla salvó muchas vidas. Pero nadie le preguntó si quería dormir."
+        },
+        {
+          "speaker": "nerea",
+          "text": "No tengo una respuesta. Y temo a quienes dicen tenerla."
+        }
+      ],
+      "antes_final": [
+        {
+          "speaker": "nerea",
+          "text": "Morvan y yo hicimos el mismo juramento: acompañar, comprender y proteger."
+        },
+        {
+          "speaker": "nerea",
+          "text": "Ninguna de esas palabras significa obedecer. Ni mandar."
+        },
+        {
+          "speaker": "nerea",
+          "text": "Recordad que Aldamar también tiene derecho a un mañana. Os esperaré en el embarcadero."
+        }
+      ],
+      "nota": "Hablar con Nerea al volver de c1, c2 y c3 da la marca nerea_confianza (abre el Final C, igual que c3_inscripciones)."
+    },
+    "calixta": {
+      "frases": [
+        "Mi padre decía que el mar no guarda rencor. Solo devuelve lo que encuentra.",
+        "Morvan habla de salvar el mundo. Podría haber empezado por no robarle el sustento a medio puerto.",
+        "Hay criaturas que merecen compasión y hombres que no saben qué hacer con ella."
+      ]
+    },
+    "charlas_finales": {
+      "brunna": [
+        {
+          "speaker": "hero",
+          "text": "¿Qué recuerdas de Hondaroca?"
+        },
+        {
+          "speaker": "brunna",
+          "text": "Mala piedra, peores túneles y tú empeñado en seguir bajando."
+        },
+        {
+          "speaker": "brunna",
+          "text": "No sabíamos adónde llevaba aquel camino. Ni falta que hacía: lo importante era que nadie se quedara atrás."
+        },
+        {
+          "speaker": "brunna",
+          "text": "Cuando esto acabe, quiero sentarme junto a un fuego sin mirar de dónde viene el humo."
+        }
+      ],
+      "tiko": [
+        {
+          "speaker": "hero",
+          "text": "¿Te arrepientes de habernos acompañado?"
+        },
+        {
+          "speaker": "tiko",
+          "text": "A veces pienso en aquella cripta. Habría sido más sensato dedicarme a abrir despensas."
+        },
+        {
+          "speaker": "tiko",
+          "text": "Pero después de sobrevivir a todo esto, sería una pena perderme el final."
+        },
+        {
+          "speaker": "tiko",
+          "text": "Además, alguien tendrá que vigilar vuestro baúl cuando volvamos."
+        }
+      ],
+      "edmund": [
+        {
+          "speaker": "hero",
+          "text": "¿Echas de menos la cripta?"
+        },
+        {
+          "speaker": "edmund",
+          "text": "Durante mucho tiempo creí que mi deber era custodiar a los muertos."
+        },
+        {
+          "speaker": "edmund",
+          "text": "Vosotros me enseñasteis que también hay fe en una mano tendida durante el camino."
+        },
+        {
+          "speaker": "edmund",
+          "text": "Ojalá nuestra última tarea sea salvar algo, no solo destruirlo."
+        }
+      ],
+      "liss": [
+        {
+          "speaker": "hero",
+          "text": "¿Sigues pensando en Orvane?"
+        },
+        {
+          "speaker": "liss",
+          "text": "Cada vez que veo brillar un cristal. Cada vez que alguien habla de un sacrificio necesario."
+        },
+        {
+          "speaker": "liss",
+          "text": "Recordar quién fui me ayuda a elegir quién quiero ser."
+        },
+        {
+          "speaker": "liss",
+          "text": "Si Morvan ha cometido mis errores, espero tener valor para plantarle cara."
+        }
+      ],
+      "maren": [
+        {
+          "speaker": "hero",
+          "text": "¿Has pensado en volver a Umbría?"
+        },
+        {
+          "speaker": "maren",
+          "text": "Todos los días. Aún veo las raíces del Corazón Hueco tragándose los senderos."
+        },
+        {
+          "speaker": "maren",
+          "text": "Los bosques saben sanar. Somos nosotros los que insistimos en abrirles heridas."
+        },
+        {
+          "speaker": "maren",
+          "text": "Quiero verlo crecer sin miedo cuando esto termine."
+        }
+      ],
+      "anselmo": [
+        {
+          "speaker": "hero",
+          "text": "Estás inquieto desde que encontramos la carta."
+        },
+        {
+          "speaker": "anselmo",
+          "text": "Brezna también hablaba de fuerzas antiguas que podían servir a una sola voluntad."
+        },
+        {
+          "speaker": "anselmo",
+          "text": "Quien pacta con poderes mayores descubre tarde quién lleva de verdad las cadenas."
+        },
+        {
+          "speaker": "anselmo",
+          "text": "Esta vez me gustaría ver cómo se rompe una."
+        }
+      ],
+      "ivelle": [
+        {
+          "speaker": "hero",
+          "text": "¿Qué te enseñó la lucha contra Brezna?"
+        },
+        {
+          "speaker": "ivelle",
+          "text": "Que proteger un lugar no siempre significa conservar todo lo que hay en él."
+        },
+        {
+          "speaker": "hero",
+          "text": "¿Y si proteger a unos exige dañar a otros?"
+        },
+        {
+          "speaker": "ivelle",
+          "text": "Entonces no se decide a la ligera. La justicia que no ve el dolor ajeno se parece demasiado a la crueldad."
+        }
+      ],
+      "telmo": [
+        {
+          "speaker": "hero",
+          "text": "¿Te sorprende que alguien quisiera nuestros trofeos?"
+        },
+        {
+          "speaker": "telmo",
+          "text": "La Astilla del Corazón tenía propiedades que apenas empezábamos a entender."
+        },
+        {
+          "speaker": "telmo",
+          "text": "Quizá debimos dejarla en Umbría. El conocimiento es más cómodo antes de ver sus consecuencias."
+        },
+        {
+          "speaker": "telmo",
+          "text": "Buena ocasión para recordar que entender algo no nos lo hace nuestro."
+        }
+      ],
+      "vurka": [
+        {
+          "speaker": "hero",
+          "text": "¿Encontraste en Cumbrenieve la justicia que buscabas?"
+        },
+        {
+          "speaker": "vurka",
+          "text": "Vharzûl murió y se acabó el tributo. Pero los muertos de mi clan no volvieron."
+        },
+        {
+          "speaker": "vurka",
+          "text": "No fue suficiente. Aunque evitamos que otros perdieran lo que perdí yo."
+        },
+        {
+          "speaker": "vurka",
+          "text": "Si podemos hacerlo otra vez, no necesito más recompensa."
+        }
+      ],
+      "durnok": [
+        {
+          "speaker": "hero",
+          "text": "¿En qué piensas cuando recuerdas la fortaleza?"
+        },
+        {
+          "speaker": "durnok",
+          "text": "Sus constructores conocían el frío y sabían vivir con él."
+        },
+        {
+          "speaker": "durnok",
+          "text": "Construir para proteger y construir para dominar se parecen mucho."
+        },
+        {
+          "speaker": "durnok",
+          "text": "Pero solo lo primero merece que tu nombre quede en la piedra."
+        }
+      ],
+      "syrael": [
+        {
+          "speaker": "hero",
+          "text": "¿Volverás a escoltar caravanas cuando acabe esto?"
+        },
+        {
+          "speaker": "syrael",
+          "text": "Eso espero. Hace tiempo que no recorro un camino sin pensar en lo que perdí en el anterior."
+        },
+        {
+          "speaker": "syrael",
+          "text": "La muerte de Vharzûl no me devolvió a los míos. Pero aún puedo proteger a quien camina conmigo."
+        },
+        {
+          "speaker": "syrael",
+          "text": "No pienso olvidarlo en nuestra última aventura."
+        }
+      ],
+      "aldric": [
+        {
+          "speaker": "hero",
+          "text": "¿Qué te parece la carta de Morvan?"
+        },
+        {
+          "speaker": "aldric",
+          "text": "En Cumbrenieve seguíamos huellas que la nieve borraba. Aquí desaparecen islas enteras."
+        },
+        {
+          "speaker": "hero",
+          "text": "¿Podrás orientarte?"
+        },
+        {
+          "speaker": "aldric",
+          "text": "Mientras haya algo que mirar, habrá un camino. Y si no lo encuentro, nos pararemos a pensar."
+        }
+      ],
+      "zeyna": [
+        {
+          "speaker": "hero",
+          "text": "¿Qué piensas del robo?"
+        },
+        {
+          "speaker": "zeyna",
+          "text": "Que Morvan tiene mejor gusto que casi todos los saqueadores de tumbas que he conocido."
+        },
+        {
+          "speaker": "zeyna",
+          "text": "Dejó el oro y se llevó la Corona. Xiximanter guardaba secretos más peligrosos que cualquier fortuna."
+        },
+        {
+          "speaker": "zeyna",
+          "text": "Cuando recuperemos lo nuestro, espero que sepamos distinguir un tesoro de una maldición."
+        }
+      ],
+      "hassim": [
+        {
+          "speaker": "hero",
+          "text": "¿Cómo está Rashid?"
+        },
+        {
+          "speaker": "hassim",
+          "text": "Ha vuelto a escoltar caravanas. Todavía se despierta de noche y busca los barrotes con la mano."
+        },
+        {
+          "speaker": "hassim",
+          "text": "Pienso en aquellas jaulas y en lo fácil que es olvidar que cada preso tiene a alguien que lo espera."
+        },
+        {
+          "speaker": "hassim",
+          "text": "Nadie debería ser la herramienta de otro. Recordémoslo cuando llegue nuestra última decisión."
+        }
+      ],
+      "yara": [
+        {
+          "speaker": "hero",
+          "text": "¿Qué harás cuando no queden mazmorras?"
+        },
+        {
+          "speaker": "yara",
+          "text": "Buscar una mesa firme, una buena jarra y una historia que no acabe con Xiximanter saliendo de las sombras."
+        },
+        {
+          "speaker": "hero",
+          "text": "¿Una vida tranquila?"
+        },
+        {
+          "speaker": "yara",
+          "text": "Una temporada tranquila. No prometo milagros. Pero me alegra llegar al final con vosotros."
+        }
+      ],
+      "teodor": [
+        {
+          "speaker": "hero",
+          "text": "¿Has seguido estudiando las inscripciones de la Tumba?"
+        },
+        {
+          "speaker": "teodor",
+          "text": "Los reyes serpiente hablaban del sueño como si pudiera guardarse dentro de un objeto."
+        },
+        {
+          "speaker": "teodor",
+          "text": "Me temo que Morvan sabe lo bastante para ser peligroso y demasiado poco para ver sus límites."
+        },
+        {
+          "speaker": "teodor",
+          "text": "Es un error que nosotros aún estamos a tiempo de evitar."
+        }
+      ]
+    },
+    "despedidas": {
+      "brunna": "Ya puedo sentarme junto al fuego. Y esta vez no voy a mirar de dónde viene el humo.",
+      "tiko": "Mira por dónde: el baúl vuelve a estar lleno y yo no he tenido que abrir ninguna cerradura.",
+      "edmund": "Esta vez no hemos enterrado a nadie. Daré gracias por eso cada mañana.",
+      "liss": "Hemos visto lo que pasa cuando alguien cree tener razón con demasiada fuerza. No lo olvidaré.",
+      "maren": "Volveré a Umbría. Quiero contarle al bosque que hay tierras que caminan.",
+      "anselmo": "He visto romperse una cadena. Quizá algún día rompa la mía.",
+      "ivelle": "Hemos protegido algo sin destruirlo. No sabía que eso también era una victoria.",
+      "telmo": "Escribiré todo esto. Nadie lo creerá, pero quedará escrito.",
+      "vurka": "Mi clan habría estado orgulloso. Y yo también lo estoy de vosotros.",
+      "durnok": "Algún día tallaré esta historia en piedra. Con vuestros nombres, que nadie los olvide.",
+      "syrael": "Hay caminos que no se olvidan. Este es uno de ellos.",
+      "aldric": "Ahora sé que hasta el horizonte se mueve. Me gusta saberlo.",
+      "zeyna": "El mejor trato de mi vida: nada que vender y todo para recordar.",
+      "hassim": "Rashid no se creerá nada de esto. Tendrás que venir a contárselo tú.",
+      "yara": "¡Por la última aventura! Aunque no prometo que sea la última.",
+      "teodor": "Por fin la voz de mis sueños se ha callado. Lo que oigo ahora es el mar.",
+      "calixta": "He recuperado mi barca, aunque después de todo esto parece más pequeña. Si algún día necesitáis cruzar el mar, tenéis sitio en mi cubierta."
+    },
+    "final": {
+      "pre_boss": [
+        {
+          "speaker": "narrator",
+          "text": "La hidra sale del agua. Cadenas con símbolos luminosos la atan al altar. En sus rugidos hay algo más que furia: dolor."
+        },
+        {
+          "speaker": "morvan",
+          "text": "Durante siglos protegió este lugar. Hoy protegerá algo mucho más importante."
+        },
+        {
+          "speaker": "hero",
+          "text": "Ni siquiera tu guardiana te sirve por voluntad propia."
+        },
+        {
+          "speaker": "morvan",
+          "text": "Apartaos. No dejaré que cuatro anclas y una conciencia tardía destruyan la obra de mi vida."
+        }
+      ],
+      "avisos": {
+        "c4_llama": "La Llama de los monjes ilumina vuestras armas. La hidra retrocede al reconocer ese fuego antiguo.",
+        "c2_capitana": "Recordáis el aviso de Rasca Salmuera: aun atada a las anclas, la guardiana teme las llamas.",
+        "c4_ancla": "Uno de los conductos sigue apagado. Morvan mira con rabia la parte del ritual que habéis roto.",
+        "c3_pteranodon": "Un batir de alas resuena arriba. El pteranodon que liberasteis baja por una grieta del techo y distrae a una cabeza."
+      },
+      "ritual_inicio": "La hidra, malherida, choca contra las columnas. Morvan extiende las manos sobre el altar y las anclas se elevan. Aldamar gime.",
+      "ritual_frases": [
+        "¡Escúchame, Aldamar! ¡El mundo necesita tu fuerza!",
+        "¡Piedra, raíz, escarcha y sueño! ¡Responded a una sola voz!",
+        "¡No permitiré otros siglos de sufrimiento por vuestra debilidad!"
+      ],
+      "ritual_cortado": [
+        {
+          "speaker": "narrator",
+          "text": "La luz de las anclas se rompe en pedazos. Morvan pierde el equilibrio."
+        },
+        {
+          "speaker": "morvan",
+          "text": "¡No! ¡No sabéis lo que acabáis de condenar!"
+        },
+        {
+          "speaker": "hero",
+          "text": "Sabemos lo que acabamos de liberar."
+        }
+      ],
+      "ritual_completo": [
+        {
+          "speaker": "narrator",
+          "text": "Las anclas brillan hasta cegar y la concha entera se estremece. Una cadena salta: la hidra está más despierta que nunca."
+        },
+        {
+          "speaker": "morvan",
+          "text": "¡Por fin! ¡El mundo entero escuchará mi voz!"
+        },
+        {
+          "speaker": "calixta",
+          "text": "Escúchala tú primero. ¿No oyes cómo sufre?"
+        }
+      ],
+      "hidra_caida": [
+        {
+          "speaker": "narrator",
+          "text": "La guardiana cae junto al altar. Las cadenas pierden la luz y se sueltan de su cuerpo."
+        },
+        {
+          "speaker": "narrator",
+          "text": "El suelo se agrieta y el agua brota de las paredes. Morvan cae de rodillas, desarmado."
+        },
+        {
+          "speaker": "narrator",
+          "text": "Bajo el monasterio, Aldamar se mueve."
+        }
+      ]
+    },
+    "destino_morvan": {
+      "escena": {
+        "title": "El destino del cartógrafo",
+        "img": "escena_morvan_rendido",
+        "text": "Veinte años de trabajo se deshacen ante sus ojos. Por primera vez, Morvan no encuentra las palabras. «Haced lo que creáis necesario.»",
+        "question": "¿Qué hacéis con Morvan?"
+      },
+      "A": {
+        "label": "Entregarlo a Puertosal",
+        "flag": "morvan_juicio",
+        "text": "Lo lleváis a Puertosal para que responda ante quienes sufrieron sus planes. «Supongo que tendrán mucho que decir.»"
+      },
+      "B": {
+        "label": "Que sirva en el faro",
+        "flag": "morvan_faro",
+        "text": "Reparará barcas, estudiará mareas y mantendrá encendido el faro. Sus mapas ya no señalarán lugares que conquistar.",
+        "nerea": [
+          {
+            "speaker": "nerea",
+            "text": "No te prometo que pueda perdonarte."
+          },
+          {
+            "speaker": "morvan",
+            "text": "No esperaba que lo hicieras."
+          },
+          {
+            "speaker": "nerea",
+            "text": "Entonces empezaremos por arreglar el muelle. Después veremos qué queda de nosotros."
+          }
+        ]
+      },
+      "C": {
+        "label": "Dejarlo con Aldamar",
+        "flag": "morvan_isla",
+        "text": "Lo dejáis en una terraza alta del monasterio, sin cadenas ni anclas. Solo Aldamar sabrá qué sitio le corresponde."
+      }
+    },
+    "finales": {
+      "escena": {
+        "title": "El destino de la isla errante",
+        "img": "escena_altar_anclas",
+        "text": "El altar sigue en pie y las anclas aún conservan algo de su poder. Por una abertura se ven las luces de Puertosal, pequeñas frente al mar.",
+        "nerea": [
+          {
+            "speaker": "nerea",
+            "text": "Los monjes me enseñaron que Aldamar era nuestra compañera. Después me enseñaron a temer su despertar."
+          },
+          {
+            "speaker": "nerea",
+            "text": "Elijáis lo que elijáis, no olvidéis lo que cuesta."
+          }
+        ],
+        "question": "¿Qué destino elegís para Aldamar?"
+      },
+      "A": {
+        "label": "Devolver las anclas al altar",
+        "flag": "final_sueno",
+        "img": "final_a_sueno",
+        "text": [
+          {
+            "speaker": "narrator",
+            "text": "Devolvéis las anclas al altar y repetís las palabras de los monjes. El temblor se calma."
+          },
+          {
+            "speaker": "narrator",
+            "text": "El inmenso ojo de Aldamar se cierra despacio. Puertosal estará a salvo otros cien años."
+          },
+          {
+            "speaker": "narrator",
+            "text": "Al salir, os lleváis los trofeos, ya vacíos de poder."
+          },
+          {
+            "speaker": "nerea",
+            "text": "Los niños dormirán tranquilos esta noche. Me pregunto si los monjes sintieron esta misma tristeza."
+          },
+          {
+            "speaker": "calixta",
+            "text": "Ojalá los que estén aquí dentro de cien años encuentren otra respuesta, si la hay."
+          }
+        ]
+      },
+      "B": {
+        "label": "Romper las anclas",
+        "flag": "final_libertad",
+        "img": "final_b_libertad",
+        "text": [
+          {
+            "speaker": "narrator",
+            "text": "Rompéis las anclas. Su luz se disuelve en las paredes y deja los trofeos vacíos."
+          },
+          {
+            "speaker": "narrator",
+            "text": "Aldamar se alza entre cortinas de agua. Corréis entre los árboles y saltáis a la playa."
+          },
+          {
+            "speaker": "narrator",
+            "text": "Desde la arena veis el monasterio alejarse hacia el horizonte. Por primera vez en siglos, ella elige su rumbo."
+          },
+          {
+            "speaker": "nerea",
+            "text": "Toda mi vida temí verla partir. Ahora no sé si siento alivio o miedo."
+          },
+          {
+            "speaker": "calixta",
+            "text": "Nunca había visto irse una tierra entera por su propio pie."
+          }
+        ]
+      },
+      "C": {
+        "label": "Rehacer el vínculo antiguo",
+        "flag": "final_viaje",
+        "img": "final_c_viaje",
+        "if": "c3_inscripciones | nerea_confianza",
+        "falta": "Os falta entender el rito antiguo: las inscripciones de la selva o la confianza de Nerea.",
+        "text": [
+          {
+            "speaker": "narrator",
+            "text": "Rehacéis el vínculo antiguo y la luz de las anclas se reparte suave por la concha. Aldamar despierta sin furia."
+          },
+          {
+            "speaker": "narrator",
+            "text": "Nerea sube a la isla y tiende la mano abierta. El ojo inmenso se vuelve hacia ella y Aldamar inclina la cabeza."
+          },
+          {
+            "speaker": "nerea",
+            "text": "He pasado la vida indicando a otros el camino de vuelta. Quizá ya toque descubrir adónde lleva el mío."
+          },
+          {
+            "speaker": "calixta",
+            "text": "Nuestra farera ha tardado en saber qué quería. Ojalá encuentre un buen mar."
+          }
+        ]
+      },
+      "frase_final": "Hay tierras que no permanecen donde fueron creadas. Y hay viajeros que nunca vuelven siendo los mismos que partieron."
+    },
+    "cronica": {
+      "titulo": "Los caminos que recorrimos",
+      "capitulos": [
+        {
+          "adv": "hondaroca",
+          "img": "victoria_hondaroca",
+          "resumen": "Todo empezó en Valdescarcha. Maese Orvane quería despertar el poder oculto bajo un monasterio inundado. El cristal se deshizo y, sin saberlo, encontrasteis la primera pieza de una historia mayor.",
+          "marcas": {
+            "z4_compuertas": [
+              "Cerrasteis las compuertas y devolvisteis al agua el secreto de los monjes.",
+              "Bajo las ruinas quedaron los restos de un poder que nadie llegó a entender."
+            ]
+          }
+        },
+        {
+          "adv": "corazon_hueco",
+          "img": "victoria_corazon",
+          "resumen": "En Vegaumbría, los desaparecidos os llevaron a un bosque enfermo. Brezna alimentaba al Corazón Hueco con sus víctimas. Acabasteis con su dominio y os quedasteis una astilla.",
+          "marcas": {
+            "b4_driade": [
+              "Perdonasteis a la dríade, que retuvo uno de los árboles del Corazón.",
+              "Entre las raíces de Umbría quedaron las huellas de quienes sufrieron al Corazón."
+            ],
+            "b4_promesa": [
+              "Vuestras palabras llegaron al Corazón y una de sus raíces dejó de obedecerle.",
+              "El dominio del Corazón terminó y el bosque empezó a escribir su propia historia."
+            ]
+          }
+        },
+        {
+          "adv": "montana",
+          "img": "victoria_montana",
+          "resumen": "Cumbrenieve vivía bajo el frío y el tributo de Vharzûl. En una fortaleza enana acabasteis con el dragón y recuperasteis el Sello del Deshielo.",
+          "marcas": {
+            "m3_valvulas": [
+              "Reparasteis las válvulas de aire templado y devolvisteis algo de calor a la fortaleza.",
+              "La fortaleza guardó el recuerdo de sus constructores y de quienes desafiaron al dragón."
+            ]
+          }
+        },
+        {
+          "adv": "tumba",
+          "img": "victoria_tumba",
+          "resumen": "Las colinas de Arenaroja escondían un imperio desaparecido. Os enfrentasteis a los frascos de Xiximanter y os llevasteis la Corona de los Reyes Serpiente.",
+          "marcas": {
+            "s2_nombre": [
+              "Descubristeis el nombre verdadero de Baltoplat.",
+              "En la tumba conocisteis a Baltoplat, atada a los secretos de los reyes."
+            ],
+            "s4_libres": [
+              "Abristeis las jaulas y los presos volvieron con quienes los esperaban.",
+              "Las jaulas de Xiximanter quedaron como testigo de lo que pasó allí abajo."
+            ],
+            "s4_pozo": [
+              "Sellasteis el pozo de los goblins.",
+              "Los pasillos de abajo guardaron sus ecos durante generaciones."
+            ]
+          }
+        },
+        {
+          "adv": "isla",
+          "img": "victoria_isla",
+          "resumen": "El robo de vuestros trofeos os llevó a Puertosal. Descubristeis que lo que habíais encontrado en vuestro viaje pertenecía a Aldamar, compañera de los primeros monjes viajeros.",
+          "marcas": {
+            "c1_marinero": [
+              "Salvasteis a un marinero, uno de los primeros en ver moverse la isla.",
+              null
+            ],
+            "c1_pirata": [
+              "Curasteis a un enemigo herido y su aviso os protegió en los acantilados.",
+              null
+            ],
+            "c2_presos": [
+              "Liberasteis a la gente de Puertosal que iba a ser entregada a los sahuagin.",
+              null
+            ],
+            "c2_capitana": [
+              "Perdonasteis a Rasca Salmuera y ella os contó el secreto de la guardiana.",
+              null
+            ],
+            "c3_pteranodon": [
+              "Liberasteis a una criatura de las redes de Morvan, y volvió cuando más falta hacía.",
+              null
+            ],
+            "c3_plesio": [
+              "Cruzasteis la laguna sin quitarle la vida a quien la guardaba.",
+              null
+            ],
+            "c4_llama": [
+              "Recuperasteis la Llama de los monjes.",
+              null
+            ],
+            "c4_guardian": [
+              "Liberasteis al espíritu de un monje que había olvidado dónde acababa su deber.",
+              null
+            ]
+          }
+        }
+      ],
+      "epilogo": {
+        "morvan": {
+          "morvan_juicio": "Morvan volvió a Puertosal para responder ante aquellos cuyo destino quiso decidir.",
+          "morvan_faro": "Morvan puso su saber al servicio de quienes había dañado. Una labor muy distinta de la que soñó.",
+          "morvan_isla": "Morvan se quedó junto a Aldamar, sin más poder sobre ella que el que ella quiera darle."
+        },
+        "aldamar": {
+          "final_sueno": "Aldamar volvió a dormir y Puertosal ganó cien años de calma. Una vieja pregunta sigue esperando respuesta.",
+          "final_libertad": "Aldamar recuperó su libertad y desapareció tras el horizonte con un monasterio y siglos de recuerdos.",
+          "final_viaje": "Aldamar empezó un nuevo viaje con Nerea y retomó la historia que los primeros monjes dejaron a medias."
+        },
+        "cierre": [
+          {
+            "speaker": "narrator",
+            "text": "Al caer la tarde os reunís junto al mar. El sol tiñe el agua de oro y se encienden las primeras lámparas de Puertosal."
+          },
+          {
+            "speaker": "narrator",
+            "text": "Recordáis las minas de Hondaroca, los árboles de Umbría, la nieve de Cumbrenieve y la arena de la tumba."
+          },
+          {
+            "speaker": "narrator",
+            "text": "Unos recuerdos hacen sonreír. Otros, callar. Miráis a quienes siguen a vuestro lado y pensáis en quienes ya no están."
+          },
+          {
+            "speaker": "narrator",
+            "text": "Mañana habrá otros caminos. Pero esta historia, vuestra historia, termina aquí."
+          }
+        ],
+        "fin": [
+          "Fin de la aventura",
+          "Cinco aventuras. Un mismo camino. Una historia que solo vosotros podíais contar.",
+          "Gracias por recorrer los caminos de Mazmorreo."
+        ]
+      },
+      "nota": "Una frase por marca: la primera si está, la segunda (neutra) si no; None = no se dice nada. Si una partida antigua no tiene la marca, sale la neutra."
+    },
+    "trofeos": {
+      "recuperados": "La Astilla del Corazón, el Sello del Deshielo y la Corona de los Reyes Serpiente vuelven a vuestras manos.",
+      "nuevos": "Junto a ellos guardáis ahora la Esquirla de Hondaroca y la Escama del Horizonte.",
+      "sin_poder": "Las anclas han perdido su poder, pero los objetos conservan su forma y la memoria de vuestros viajes.",
+      "baul": "Guardáis los últimos recuerdos en el baúl. Cada uno tiene una historia que nadie contará como vosotros."
+    }
+  }
+}
