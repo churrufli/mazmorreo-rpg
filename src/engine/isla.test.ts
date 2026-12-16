@@ -2,7 +2,7 @@
 import { newGame } from './game';
 import { enterZone } from './dungeon';
 import { actionsFor, applyDamage, endTurn, enemyTurn, perform, startCombat } from './combat';
-import { doRest, passable, visibleCells } from './dungeon';
+import { doRest, objectiveHints, passable, visibleCells } from './dungeon';
 import { elemById, elemState } from './elementos';
 import type { Game } from './game';
 import { armorClass, createAlly, longRest, newItem, saveBonus, shortRest } from './rules';
@@ -297,4 +297,13 @@ test('umbral sumergido: el hueco junto a la entrada es una reja que se abre desd
   expect(passable(g, 'c4').has('1,23')).toBe(false);
   g.done.push('c4_g01');
   expect(passable(g, 'c4').has('1,23')).toBe(true);
+});
+
+test('umbral sumergido: al entrar se avisa de la reja y la pista sigue hasta abrirla', () => {
+  const g = newGame(1, 'Prueba', 'fighter', 'human');
+  const evs = enterZone(g, 'c4');
+  expect(JSON.stringify(evs)).toContain('reja de coral');
+  expect(objectiveHints(g).join(' ')).toContain('reja de coral');
+  g.done.push('c4_g01');
+  expect(objectiveHints(g).join(' ')).not.toContain('reja de coral');
 });
