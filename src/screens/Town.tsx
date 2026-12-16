@@ -64,6 +64,8 @@ export function Town() {
   const [selling, setSelling] = useState<string>();
   const [buying, setBuying] = useState<string>();
   const [asking, setAsking] = useState(false);
+  // Isla: veteranos elegidos para salir con el héroe.
+  const [vets, setVets] = useState<string[]>([]);
   const [talk, setTalk] = useState<{ id: string; n: number }>();
   // Al llegar desde otro pueblo: primero el nombre sobre su ilustración y, tras tres segundos, el menú.
   const [arrival, setArrival] = useState<string>();
@@ -185,17 +187,27 @@ export function Town() {
             ) : null}
             {asking ? (
               <View style={st.escort}>
-                <Text style={[st.h, hc]}>¿Quién te acompaña {adv.escortWhere}?</Text>
-                <Text style={st.itemDesc}>Irá contigo hasta que se una a vosotros alguien de {adv.id === 'tumba' ? 'la tumba' : adv.id === 'montana' ? 'la montaña' : 'el bosque'}; entonces volverá al pueblo.</Text>
+                <Text style={[st.h, hc]}>{adv.veterans ? `¿Quiénes te acompañan ${adv.escortWhere}?` : `¿Quién te acompaña ${adv.escortWhere}?`}</Text>
+                <Text style={st.itemDesc}>{adv.veterans
+                  ? `Elige ${adv.veterans === 2 ? 'dos' : adv.veterans} compañeros de vuestras aventuras. ${speaker(adv.sub).name}, de ${town.name}, se unirá a vosotros en la costa.`
+                  : `Irá contigo hasta que se una a vosotros alguien de ${adv.id === 'tumba' ? 'la tumba' : adv.id === 'montana' ? 'la montaña' : 'el bosque'}; entonces volverá al pueblo.`}</Text>
                 {/* Con la cara de cada uno a la izquierda, para reconocerlo de un vistazo (el autor 2026-11-26). */}
-                {escorts.map(c => (
-                  <View key={c.id} style={st.faceRow}>
-                    <Portrait img={c.img} size={44} />
-                    <Btn style={{ flex: 1 }} small label={c.name} sub={`${CLASSES[c.cls].name} · nivel ${c.level} · ${c.hp}/${c.maxHp} PG`} onPress={() => { setAsking(false); setPlace('menu'); leaveTown(c.id); }} />
-                  </View>
-                ))}
-                <Btn label="Ir solo" onPress={() => { setAsking(false); setPlace('menu'); leaveTown(); }} />
-                <Btn small label="Cancelar" onPress={() => setAsking(false)} />
+                {escorts.map(c => {
+                  const on = vets.includes(c.id);
+                  const pick = () => (adv.veterans
+                    ? setVets(on ? vets.filter(x => x !== c.id) : vets.length < adv.veterans ? [...vets, c.id] : vets)
+                    : (setAsking(false), setPlace('menu'), leaveTown(c.id)));
+                  return (
+                    <View key={c.id} style={st.faceRow}>
+                      <Portrait img={c.img} size={44} />
+                      <Btn style={{ flex: 1 }} small primary={on} label={on ? `✓ ${c.name}` : c.name} sub={`${CLASSES[c.cls].name} · nivel ${c.level} · ${c.hp}/${c.maxHp} PG`} onPress={pick} />
+                    </View>
+                  );
+                })}
+                {adv.veterans
+                  ? <Btn label="Partir" disabled={vets.length < Math.min(adv.veterans, escorts.length)} onPress={() => { setAsking(false); setPlace('menu'); leaveTown(vets); setVets([]); }} />
+                  : <Btn label="Ir solo" onPress={() => { setAsking(false); setPlace('menu'); leaveTown(); }} />}
+                <Btn small label="Cancelar" onPress={() => { setAsking(false); setVets([]); }} />
               </View>
             ) : null}
             {/* Escritorio: los lugares en dos columnas para que quepan sin desplazar. */}

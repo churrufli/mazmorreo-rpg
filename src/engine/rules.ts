@@ -54,6 +54,8 @@ export interface Char {
   petrified?: boolean;
   /** Poción de fuerza de gigante bebida en el combate en curso. */
   giantStr?: number;
+  /** Ya ha usado la Perla de poder desde el último descanso largo. */
+  pearl?: boolean;
 }
 
 export const MAX_ITEMS = 12;
@@ -172,13 +174,15 @@ export function armorClass(c: Char): number {
     if (a && def.armor.includes(a.type)) best = Math.max(best, a.base + Math.min(dex, a.dexMax ?? 99));
   }
   const wearsArmor = best !== 10 + dex;
-  const shield = def.armor.includes('shield') && c.items.some(i => ITEMS[i.id]?.kind === 'shield') ? 2 : 0;
+  const shield = def.armor.includes('shield') && c.items.some(i => ITEMS[i.id]?.kind === 'shield') ? (c.items.some(i => i.id === 'shield_plus1') ? 3 : 2) : 0;
+  // Brazales de defensa (SRD): +2 sin armadura ni escudo.
+  const bracers = !wearsArmor && !shield && c.items.some(i => i.id === 'bracers_defense') ? 2 : 0;
   const defense = (c.cls === 'fighter' || c.cls === 'paladin') && wearsArmor ? 1 : 0; // estilo de combate Defensa
   // Defensa sin armadura del bárbaro: 10 + Destreza + Constitución si es mejor que su armadura.
   if (c.cls === 'barbarian') best = Math.max(best, 10 + dex + abilMod(c, 'con'));
   // Invocación Armadura de sombras del brujo: armadura de mago a voluntad, 13 + Destreza.
   if (c.cls === 'warlock') best = Math.max(best, 13 + dex);
-  return best + shield + defense + (c.items.some(i => i.id === 'cloak_protection') ? 1 : 0);
+  return best + shield + defense + bracers + protection(c);
 }
 
 /**
@@ -275,8 +279,10 @@ export const weapons = (c: Char) => {
 };
 
 export function saveBonus(c: Char, a: Ability): number {
-  return abilMod(c, a) + (CLASSES[c.cls].saves.includes(a) ? prof(c.level) : 0) + (c.items.some(i => i.id === 'cloak_protection') ? 1 : 0) + luck(c);
+  return abilMod(c, a) + (CLASSES[c.cls].saves.includes(a) ? prof(c.level) : 0) + protection(c) + luck(c);
 }
+/** Capa y anillo de protección (SRD): +1 a la CA y a las salvaciones cada uno. */
+const protection = (c: Char) => c.items.filter(i => i.id === 'cloak_protection' || i.id === 'ring_protection').length;
 
 export const spellDc = (c: Char) => 8 + prof(c.level) + abilMod(c, CLASSES[c.cls].spell ?? 'int');
 export const spellAttack = (c: Char) => prof(c.level) + abilMod(c, CLASSES[c.cls].spell ?? 'int') + Math.max(0, ...c.items.map(i => ITEMS[i.id].spellBonus ?? 0));
@@ -452,6 +458,7 @@ export function shortRestGain(c: Char): string | undefined {
   if (c.cls === 'fighter') return 'recupera Tomar aliento y Acción súbita';
   if (c.cls === 'cleric') return 'recupera Canalizar divinidad';
   if (c.cls === 'wizard' && !c.arcaneRec && slotsLeft(c) < slotsAt(c.cls, c.level).reduce((a, b) => a + b, 0)) return 'recupera espacios con Recuperación arcana';
+  if (pearlSlot(c) >= 0) return 'recupera un espacio de conjuro con la Perla de poder';
   if (c.species === 'orc') return 'recupera Descarga de adrenalina';
   return undefined;
 }
@@ -488,16 +495,27 @@ export function shortRest(c: Char, rng: Rng, dice = c.hitDice): number {
     for (let lv = 3; lv >= 1; lv--) while (budget >= lv && s[lv - 1] < max[lv - 1]) { s[lv - 1]++; budget -= lv; }
     if (budget < Math.ceil(c.level / 2)) { c.slots = s; c.arcaneRec = true; }
   }
+  // Perla de poder: un espacio gastado (el de mayor nivel), una vez entre descansos largos.
+  const lv = pearlSlot(c);
+  if (lv >= 0) { const s: Slots = [c.slots[0], c.slots[1], c.slots[2] ?? 0]; s[lv]++; c.slots = s; c.pearl = true; }
   // Descarga de adrenalina del orco: vuelve con el descanso corto.
   if (c.species === 'orc') c.racial = maxRacial(c);
   return healed;
+}
+
+/** Espacio (0-2) que recuperaría la Perla de poder: el gastado de mayor nivel; -1 si no hay o ya se usó. */
+function pearlSlot(c: Char): number {
+  if (c.pearl || !c.items.some(i => i.id === 'pearl_power')) return -1;
+  const max = slotsAt(c.cls, c.level);
+  for (let lv = 2; lv >= 0; lv--) if ((c.slots[lv] ?? 0) < max[lv]) return lv;
+  return -1;
 }
 
 export function longRest(c: Char) {
   if (c.dead) return;
   Object.assign(c, {
     hp: c.cursed ? Math.max(c.hp, c.hp + Math.floor((c.maxHp - c.hp) / 2)) : c.maxHp, hitDice: c.level, slots: slotsAt(c.cls, c.level), secondWind: 2, actionSurge: 1, channel: maxChannel(c),
-    racial: maxRacial(c), cunning: false, arcaneRec: false, relentless: false, stable: false, deathS: 0, deathF: 0,
+    racial: maxRacial(c), cunning: false, arcaneRec: false, pearl: false, relentless: false, stable: false, deathS: 0, deathF: 0,
   });
 }
 

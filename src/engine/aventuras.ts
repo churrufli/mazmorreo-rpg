@@ -1,13 +1,14 @@
 // Aventuras del juego y sus pueblos. Las zonas de Hondaroca son z1..z4, las del bosque b1..b4, las de la
-// montaña m1..m4 y las de la tumba s1..s4, así que un id de zona o de contenido basta para saber a qué aventura pertenece.
+// montaña m1..m4, las de la tumba s1..s4 y las de la isla c1..c4, así que un id de zona o de contenido basta para saber a qué aventura pertenece.
 import H from '../data/hondaroca.json';
 import B from '../data/corazon.json';
 import M from '../data/montana.json';
 import T from '../data/tumba.json';
+import I from '../data/isla.json';
 import type { ImgKey } from '../assets';
 
-export type AdvId = 'hondaroca' | 'corazon_hueco' | 'montana' | 'tumba';
-export type TownId = 'valdescarcha' | 'vegahumbria' | 'cumbrenieve' | 'arenaroja';
+export type AdvId = 'hondaroca' | 'corazon_hueco' | 'montana' | 'tumba' | 'isla';
+export type TownId = 'valdescarcha' | 'vegahumbria' | 'cumbrenieve' | 'arenaroja' | 'puertosal';
 export type Design = typeof H;
 /** wallDim: oscurece las paredes (0-1) cuando se confunden con el suelo. */
 /** plano: ilustración del suelo y las paredes de toda la zona (en píxeles del mapa, desde la casilla 0,0), en vez de las texturas por casilla. */
@@ -47,6 +48,11 @@ export interface Adv {
   xpScale?: number;
   /** Dónde acompaña el aliado de la aventura anterior («por la linde»). */
   escortWhere?: string;
+  /**
+   * Veteranos de las aventuras anteriores que salen con el héroe (la isla: dos). No vuelven al pueblo cuando se
+   * une el aliado de la aventura: se lucha con cuatro desde el principio.
+   */
+  veterans?: number;
   /** Descanso del mapa (la imagen de su casilla). */
   restImg: ImgKey;
   /** Ilustración de las trampas de la aventura (aviso al caer y casilla desactivada). */
@@ -59,6 +65,7 @@ const art = (bg: string, wall = bg): Art => ({
 const BD = B as unknown as Design & { traitor: { id: string; name: string } };
 const MD = M as unknown as Design & { sage: { id: string; name: string } };
 const TD = T as unknown as Design & { npc: { id: string; name: string } };
+const ID = I as unknown as Design & { npc: { id: string; name: string } };
 
 export const ADVS: Record<AdvId, Adv> = {
   hondaroca: {
@@ -115,10 +122,29 @@ export const ADVS: Record<AdvId, Adv> = {
     prev: 'montana', level: 5, xpScale: 4, escortWhere: 'por la tumba falsa', restImg: 'campamento_tumba',
     trapImg: 'trampa_tumba',
   },
+  // La quinta y última aventura: cierra el hilo de las cuatro anteriores.
+  isla: {
+    id: 'isla', name: ID.dungeon.name, data: ID, town: 'puertosal', boss: 'Hydra', sub: 'calixta',
+    intro: 'ambiente_isla_intro', victoryImg: 'victoria_isla', defeatImg: 'derrota_generica',
+    victoryText: 'La guardiana cae en el agua del altar y Morvan se rinde. Las anclas dejan de brillar y la isla se queda quieta.\nEntre las ofrendas encontráis 200 monedas de oro y una escama que se ha desprendido del caparazón: la Escama del Horizonte.',
+    defeatText: 'Todo el grupo ha caído en el monasterio. Morvan termina el ritual y la isla se pone en marcha.',
+    reward: { gold: 200, item: 'horizon_scale' },
+    art: {
+      c1: { ...art('costa'), plano: { img: 'plano_c1', w: 1536, h: 1024 } },
+      c2: { ...art('acantilados'), plano: { img: 'plano_c2', w: 1024, h: 1536 } },
+      c3: { ...art('selva'), plano: { img: 'plano_c3', w: 1254, h: 1254 } },
+      c4: { ...art('monasterio_isla'), plano: { img: 'plano_c4', w: 1254, h: 1254 } },
+    },
+    allyImg: { calixta: 'ally_calixta' },
+    speakers: { calixta: 'Calixta', [ID.npc.id]: ID.npc.name, morvan: 'Morvan', rasca: 'Rasca Salmuera', monje: 'Monje', guardiana: ID.boss.name },
+    faces: { calixta: 'ally_calixta', nerea: 'pnj_nerea', morvan: 'morvan', rasca: 'capitana_rasca', guardiana: 'hidra' },
+    prev: 'tumba', level: 6, xpScale: 4, escortWhere: 'a la isla', veterans: 2, restImg: 'campamento_tumba',
+    trapImg: 'trampa_tumba',
+  },
 };
 
 export const ADV_LIST = Object.values(ADVS);
-const PREFIX: Record<string, AdvId> = { b: 'corazon_hueco', m: 'montana', s: 'tumba' };
+const PREFIX: Record<string, AdvId> = { b: 'corazon_hueco', m: 'montana', s: 'tumba', c: 'isla' };
 export const advOf = (zoneOrId: string): AdvId => PREFIX[zoneOrId[0]] ?? 'hondaroca';
 /** ¿Ha terminado esa aventura? (Hondaroca guardaba antes la victoria en g.won) */
 export const wonAdv = (g: { won: boolean; wins?: AdvId[] }, a: AdvId) => !!g.wins?.includes(a) || (a === 'hondaroca' && g.won);
@@ -148,6 +174,11 @@ export const TOWNS: Record<TownId, Town> = {
     name: 'Arenaroja', adv: 'tumba',
     bg: { menu: 'arenaroja', tienda: 'arenaroja_tienda', templo: 'arenaroja_templo', posada: 'arenaroja_posada', puerta: 'arenaroja_puerta' },
     stock: [...COMUNES, ...T.shops.arenaroja],
+  },
+  puertosal: {
+    name: 'Puertosal', adv: 'isla',
+    bg: { menu: 'puertosal', tienda: 'puertosal_tienda', templo: 'puertosal_templo', posada: 'puertosal_posada', puerta: 'puertosal_puerta' },
+    stock: [...COMUNES, ...I.shops.puertosal],
   },
 };
 

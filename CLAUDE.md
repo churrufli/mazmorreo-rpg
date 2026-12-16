@@ -1,6 +1,6 @@
 # Mazmorreo
 
-RPG de fantasía para Android (y versión web) basado en las reglas de quinta edición (2024) del **SRD 5.2.1**. Cuatro aventuras: Hondaroca, El Corazón Hueco, El Invierno del Dragón y La Tumba de los Reyes Serpiente. Pensado para Android con el móvil en vertical; la web es para probarlo y va en GitHub Pages. Ver `README.md`.
+RPG de fantasía para Android (y versión web) basado en las reglas de quinta edición (2024) del **SRD 5.2.1**. Cinco aventuras: Hondaroca, El Corazón Hueco, El Invierno del Dragón, La Tumba de los Reyes Serpiente y El despertar de la isla errante. Pensado para Android con el móvil en vertical; la web es para probarlo y va en GitHub Pages. Ver `README.md`.
 
 ## Tecnología
 
@@ -31,7 +31,7 @@ Ejecuta `/validar` (o lo mismo a mano):
 npx tsc --noEmit
 npm run lint
 npm test -- --ci --runInBand
-node scripts/validar-aventuras.mjs src/data/hondaroca.json src/data/corazon.json src/data/montana.json src/data/tumba.json
+node scripts/validar-aventuras.mjs src/data/hondaroca.json src/data/corazon.json src/data/montana.json src/data/tumba.json src/data/isla.json
 npm run web:build
 ```
 

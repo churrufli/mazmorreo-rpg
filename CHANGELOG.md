@@ -2,6 +2,12 @@
 
 Este documento resume hitos funcionales comprobados en el código y en las PR recientes. **No sustituye las notas de versión de cada APK**, cuyo número depende de la ejecución de GitHub Actions.
 
+## 16 de diciembre de 2026 — Quinta aventura: la isla errante (primera parte)
+
+- `src/data/isla.json` (zonas `c1`–`c4`, prefijo `c`), aventura `isla` y pueblo `puertosal` en `src/engine/aventuras.ts`; planos pintados en `src/data/plano.json`.
+- `Adv.veterans`: en la isla se sale con dos veteranos elegidos en el pueblo, que no se vuelven al unirse Calixta (`leaveFor` en `src/store.ts`, `allyCap` en `src/engine/posada.ts`).
+- Criaturas del SRD 5.2.1 nuevas en `src/data/srd.ts` (pirata, capitán pirata, merrow, cangrejo gigante, guerrero sahuagin, pulpo gigante, pteranodon, lagarto gigante, enjambre de serpientes venenosas, plesiosaurio, saga de los mares, elemental de agua, ghast, hidra) y Morvan (sacerdote). Objetos: tridente (Derribar), anillo de protección, escudo +1, brazales de defensa y perla de poder.
+
 ## 5 de diciembre de 2026 — Dificultad medida con el bot prudente
 
 - `niveles.test.ts` usa por defecto un bot prudente (`TOWN.low` 0,7 y `TOWN.calm`: vuelve al pueblo al 70 % de PG y no abre peleas opcionales de las escenas); `ESTATICO=1` recupera el de antes y `SEMILLA` cambia las semillas. Bárbaro y brujo ya llevan escolta.
