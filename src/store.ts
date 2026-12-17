@@ -8,7 +8,7 @@ import { allyCap, endAdventure, sendToInn } from './engine/posada';
 import { migrateGame } from './engine/copia';
 import { guide } from './engine/guia';
 import { stabilize } from './engine/muerte';
-import { finaleIntro, finaleNerea, finaleOver, giveBack, rob, robLines } from './engine/isla';
+import { finaleIntro, finaleNerea, finaleOver, gameOver, giveBack, rob, robLines } from './engine/isla';
 import { markReturn, react, atEntrance, atTownRest, backToPrevious, previousZone, rereadAt, bossEncounter, devPass, doRest, dropKey, enterZone, Ev, findPath, giveItem, storeTrophies, Hex, hkey, passable, pathToward, step, trap, logEvs, lastTime } from './engine/dungeon';
 import { ADVS, ADV_LIST, AdvId, TOWNS, TownId, advOf, firstZone, wonAdv } from './engine/aventuras';
 import { ITEMS } from './data/srd';
@@ -178,9 +178,12 @@ export const useStore = create<State>((set, get) => {
       break;
     }
     // Isla: elegido el destino de Aldamar, la aventura termina.
-    if (!q.length && finaleOver(g) && !g.wins?.includes('isla')) {
+    // El final se cuenta a pantalla completa en la victoria: lo que quedaba en la cola se deja.
+    if (finaleOver(g) && !g.wins?.includes('isla')) {
       g.wins = [...(g.wins ?? []), 'isla'];
       g.restReady = true;
+      giveBack(g);
+      storage.save(g);
       return { queue: [], screen: 'victory' };
     }
     return { queue: q };
@@ -216,6 +219,8 @@ export const useStore = create<State>((set, get) => {
       const g = storage.load(slot);
       if (!g) return;
       migrateGame(g);
+      // Partida terminada (tras la isla): solo se puede ver el final.
+      if (gameOver(g)) { set({ game: g, combat: undefined, queue: [], walking: [], screen: 'victory', ending: undefined }); return; }
       const recap = lastTime(g);
       set({ game: g, combat: undefined, queue: recap ? [recap] : [], walking: [], screen: 'game' });
     },
@@ -378,7 +383,6 @@ export const useStore = create<State>((set, get) => {
       g.place = 'town';
       g.gold += A.reward.gold; // recompensa del jefe según el diseño
       endAdventure(g, A.id);
-      if (A.id === 'isla') giveBack(g);
       if (A.reward.item) {
         // El cofre del final (Astilla del Corazón) se entrega aquí.
         const all: any[] = A.data.zones.flatMap(z => z.rooms.flatMap(r => r.contents as any[]));

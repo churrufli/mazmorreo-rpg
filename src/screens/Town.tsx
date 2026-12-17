@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, BackHandler, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, BackHandler, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IMG, ImgKey } from '../assets';
 import { C, P, P_CLARO, F } from '../theme';
@@ -21,7 +21,7 @@ import { ADV_LIST, ADVS, MEJORES, TOWNS, TownId, advOf, speaker, wonAdv } from '
 import { bossPrep, pendingNotes, itemOutside, zoneArt, type DialogueLine } from '../engine/dungeon';
 import { entryLevel } from '../engine/desarrollador';
 import { shopStock } from '../engine/botin';
-import { chronicle, nereaDone, nereaLines, nereaNext, robLines, robPending } from '../engine/isla';
+import { chronicle, finaleShown, nereaDone, nereaLines, nereaNext, robLines, robPending } from '../engine/isla';
 import { allyCap, finishTalk, nextTalk, short, talkLines, talksDone } from '../engine/posada';
 import { Dialogue } from '../ui/Overlays';
 import { Galeria } from './Galeria';
@@ -39,6 +39,8 @@ export const sellPrice = (value: number) => Math.floor(value / (value >= 100 ? 4
 
 /** Lo que se ve el nombre del pueblo al llegar desde otro, antes del menú. */
 const ARRIVAL_MS = 3000;
+/** Donaciones voluntarias (el juego es gratis). */
+const KOFI = 'https://ko-fi.com/hernifreak';
 
 export function Town() {
   const { game, edit, leaveTown, travel } = useStore();
@@ -535,20 +537,24 @@ function ItemRow({ img, name, desc, price, onPress, disabled }: { img: ImgKey; n
  * el desenlace aparece letra a letra, como la narración del inicio.
  */
 export function Victory() {
-  const { toTown, game, ending, showEnding } = useStore();
+  const { toTown, game, ending, showEnding, go } = useStore();
   const ins = useSafeAreaInsets();
+  // La isla cierra el juego: primero el final elegido a pantalla completa, después la crónica y al acabar el fin (sin vuelta al pueblo).
+  const last = (ending ?? advOf(game!.zone)) === 'isla' ? finaleShown(game!) : undefined;
+  const [phase, setPhase] = useState<'final' | 'cronica' | 'fin'>(last ? 'final' : 'cronica');
   // Desde el diario se vuelve a ver el final de una aventura ya completada (el autor 2026-11-20).
   const A = ADVS[ending ?? advOf(game!.zone)];
   const team = game!.party.filter(c => !c.dead);
   // La isla cierra con la crónica de las cinco aventuras.
   const text = A.id === 'isla' && game!.flags?.some(f => f.startsWith('final_')) ? `${A.victoryText}\n\n${chronicle(game!)}` : A.victoryText;
-  const full = ending ? text : `${text}\n\nTodo el grupo llega al menos a nivel ${A.level}.`;
+  const full = ending || last ? text : `${text}\n\nTodo el grupo llega al menos a nivel ${A.level}.`;
   const [shown, setShown] = useState(false);
   const [n, setN] = useState(0);
   useEffect(() => {
+    if (phase !== 'cronica') return;
     const t = setTimeout(() => setShown(true), ARRIVAL_MS);
     return () => clearTimeout(t);
-  }, []);
+  }, [phase]);
   useEffect(() => {
     if (!shown) return;
     const t = setInterval(() => setN(x => (x >= full.length ? x : x + 1)), 22);
@@ -557,6 +563,35 @@ export function Victory() {
   const done = n >= full.length;
   const tap = () => (!shown ? setShown(true) : setN(full.length));
   const scroll = useRef<ScrollView>(null);
+  const hero = game!.party.find(c => c.isHero) ?? game!.party[0];
+  if (last && phase === 'final') {
+    return (
+      <Bg src={IMG[last.img as ImgKey]} dim={0.1} wash>
+        <View style={{ flex: 1 }} />
+        <Dialogue lines={last.lines} hero={{ name: hero.name, img: hero.img }} onDone={() => setPhase('cronica')} />
+      </Bg>
+    );
+  }
+  if (last && phase === 'fin') {
+    return (
+      <Bg src={IMG[last.img as ImgKey]} dim={0.35} wash>
+        <View style={{ flex: 1, justifyContent: 'center', padding: 16, paddingTop: ins.top + 16, paddingBottom: ins.bottom + 16 }}>
+          <FadeIn duration={700}>
+            <Text style={st.endTitle}>Fin</Text>
+            <Text style={[st.endKicker, { textAlign: 'center' }]}>Gracias por jugar a Mazmorreo</Text>
+            <Panel style={{ marginTop: 16 }}>
+              <T>Vuestra historia termina aquí. Ya no hay más caminos que recorrer con este grupo.</T>
+              <T>Mazmorreo es y será siempre gratis, sin anuncios ni compras. Si te ha gustado y quieres apoyar el tiempo que lleva hacerlo y seguir mejorándolo, puedes invitar a un café en Ko-fi. Es totalmente voluntario.</T>
+              <Btn primary label="Apoyar en Ko-fi" sub="ko-fi.com/hernifreak" onPress={() => Linking.openURL(KOFI)} style={{ marginTop: 10 }} />
+              {ending
+                ? <Btn label="Volver" onPress={() => showEnding()} />
+                : <Btn label="Menú principal" onPress={() => go('title')} />}
+            </Panel>
+          </FadeIn>
+        </View>
+      </Bg>
+    );
+  }
   return (
     <Bg src={IMG[A.victoryImg]} dim={0} wash>
       <Pressable style={{ flex: 1 }} onPress={tap} disabled={shown && done} accessibilityLabel={shown ? 'Mostrar todo el texto' : 'Continuar'}>
@@ -583,7 +618,9 @@ export function Victory() {
                 <T>{full.slice(0, n)}</T>
               </ScrollView>
               {done
-                ? ending
+                ? last
+                  ? <Btn primary label="Continuar" onPress={() => setPhase('fin')} style={{ marginTop: 10 }} />
+                  : ending
                   ? <Btn label="Volver" onPress={() => showEnding()} style={{ marginTop: 10 }} />
                   : <Btn img={TOWNS[A.town].bg.menu} label={`Volver a ${TOWNS[A.town].name}`} onPress={toTown} style={{ marginTop: 10 }} />
                 : <Text style={st.endHint}>Toca para acelerar</Text>}

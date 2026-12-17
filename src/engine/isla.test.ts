@@ -8,7 +8,7 @@ import type { Game } from './game';
 import { armorClass, createAlly, longRest, newItem, saveBonus, shortRest } from './rules';
 import { devSetup } from './desarrollador';
 import { ADVS, advOf } from './aventuras';
-import { chronicle, finaleOver, giveBack, nereaDone, nereaNext, rob, robPending } from './isla';
+import { chronicle, finaleOver, finaleShown, gameOver, giveBack, nereaDone, nereaNext, rob, robPending } from './isla';
 import { chooseOption, optionShown, sceneById } from './escenas';
 import { sceneOn } from './dungeon';
 
@@ -306,4 +306,15 @@ test('umbral sumergido: al entrar se avisa de la reja y la pista sigue hasta abr
   expect(objectiveHints(g).join(' ')).toContain('reja de coral');
   g.done.push('c4_g01');
   expect(objectiveHints(g).join(' ')).not.toContain('reja de coral');
+});
+
+test('el final elegido se ve con su ilustración y, tras la isla, la partida termina', () => {
+  const g = newGame(1, 'Prueba', 'fighter', 'human');
+  devSetup(g, 'isla');
+  expect(gameOver(g)).toBe(false);
+  g.flags = [...(g.flags ?? []), 'final_viaje'];
+  expect(finaleShown(g)!.img).toBe('final_c_viaje');
+  expect(finaleShown(g)!.lines.some(l => l.speaker === 'nerea')).toBe(true);
+  g.wins = [...(g.wins ?? []), 'isla'];
+  expect(gameOver(g)).toBe(true);
 });

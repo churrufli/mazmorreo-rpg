@@ -85,3 +85,11 @@ export function chronicle(g: Game): string {
   out.push((C.epilogo.cierre as Lines).map(l => l.text).join(' '), N.finales.frase_final, ...C.epilogo.fin);
   return out.join('\n\n');
 }
+
+/** El final elegido: su ilustración y lo que se cuenta, para verlo a pantalla completa. */
+export function finaleShown(g: Game): { img: string; lines: Lines } | undefined {
+  const k = (['A', 'B', 'C'] as const).find(x => g.flags?.includes(N.finales[x].flag));
+  return k ? { img: N.finales[k].img, lines: N.finales[k].text } : undefined;
+}
+/** Fin de la partida: tras la isla ya no se vuelve a ningún sitio. */
+export const gameOver = (g: Game) => wonAdv(g, 'isla');
