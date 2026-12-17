@@ -481,15 +481,20 @@ export function CardModal({ char, monster, info, onClose, party, onGive, onDrop,
   onUse?: (uid: string, to: string) => void;
   town?: string;
 }) {
-  const rot = useRef(new Animated.Value(0)).current;
-  const pop = useRef(new Animated.Value(0)).current;
-  const [back, setBack] = useState(() => !!char && cardView(char.id).back);
-  useEffect(() => { setBack(!!char && cardView(char.id).back); }, [char?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Al abrirla (o al cambiar de personaje) sale ya en el lado y la pestaña guardados, sin giros (el autor 2026-12-16): solo gira al darle la vuelta a mano.
+  const startBack = !!char && cardView(char.id).back;
+  const rot = useRef(new Animated.Value(startBack ? 1 : 0)).current;
+  const pop = useRef(new Animated.Value(startBack ? 1 : 0)).current;
+  const [back, setBack] = useState(startBack);
+  const flipByHand = useRef(false);
+  const turn = (v: boolean | ((b: boolean) => boolean)) => { flipByHand.current = true; setBack(v); };
+  useEffect(() => { const b = !!char && cardView(char.id).back; flipByHand.current = false; rot.setValue(b ? 1 : 0); setBack(b); }, [char?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (char) saveCardView(char.id, { back }); }, [back]); // eslint-disable-line react-hooks/exhaustive-deps
   // Arte a pantalla completa: tocar la carta ampliada la enseña entera (el autor 2026-11-19).
   const [art, setArt] = useState(false);
   const { width, height } = useWindowDimensions();
   useEffect(() => {
+    if (!flipByHand.current) { rot.setValue(back ? 1 : 0); return; }
     Animated.timing(rot, { toValue: back ? 1 : 0, duration: 380, useNativeDriver: true }).start();
   }, [back, rot]);
   useEffect(() => { Animated.spring(pop, { toValue: 1, friction: 7, useNativeDriver: true }).start(); }, [pop]);
@@ -500,7 +505,7 @@ export function CardModal({ char, monster, info, onClose, party, onGive, onDrop,
     onMoveShouldSetPanResponderCapture: (_event, gs) =>
       gs.numberActiveTouches === 1 && Math.abs(gs.dx) > 12 && Math.abs(gs.dx) > Math.abs(gs.dy) * 1.5,
     onPanResponderRelease: (_event, gs) => {
-      if (Math.abs(gs.dx) >= 40 && Math.abs(gs.dx) > Math.abs(gs.dy) * 1.5) setBack(value => !value);
+      if (Math.abs(gs.dx) >= 40 && Math.abs(gs.dx) > Math.abs(gs.dy) * 1.5) turn(value => !value);
     },
   }), []);
   const sts = info.states ?? [];
@@ -519,7 +524,7 @@ export function CardModal({ char, monster, info, onClose, party, onGive, onDrop,
             <Card info={info} width={W} full intent={intent} onPress={() => setArt(true)} interactionHint="Toca para ver el arte a pantalla completa." />
           </Animated.View>
           <Animated.View style={[st.face, st.backFace, { transform: [{ perspective: 1000 }, { rotateY: rear }] }]} pointerEvents={back ? 'auto' : 'none'}>
-            {char ? <Sheet c={char} party={party} onGive={onGive} onDrop={onDrop} onUse={onUse} onFlip={() => setBack(false)} /> : <MonsterSheet id={monster!} info={info} onFlip={() => setBack(false)} />}
+            {char ? <Sheet c={char} party={party} onGive={onGive} onDrop={onDrop} onUse={onUse} onFlip={() => turn(false)} /> : <MonsterSheet id={monster!} info={info} onFlip={() => turn(false)} />}
           </Animated.View>
         </Animated.View>
         {/* Cómo se comporta (enemigos): sale de la misma IA que decide su turno. */}
@@ -545,7 +550,7 @@ export function CardModal({ char, monster, info, onClose, party, onGive, onDrop,
         ) : null}
         {info.dead ? <Text style={[st.deadNote, { width: W }]}>{`${info.name} ha muerto. Solo el templo de ${town} puede devolverle la vida. Para volver al pueblo, usa el último punto de descanso del mapa.`}</Text> : null}
         <View style={{ flexDirection: 'row', marginTop: 4, width: W }}>
-          <Btn small style={st.modalBtn} label={back ? 'Ver carta' : 'Ver ficha'} onPress={() => setBack(!back)} />
+          <Btn small style={st.modalBtn} label={back ? 'Ver carta' : 'Ver ficha'} onPress={() => turn(!back)} />
           <Btn small style={st.modalBtn} label="Cerrar" onPress={onClose} />
         </View>
         {strip ? (
@@ -712,7 +717,7 @@ function Sheet({ c, party, onGive, onDrop, onUse, onFlip }: { c: Char; party?: C
       ))}
     </View>
     <ScrollView ref={scroll} key={`${c.id}:${tab}`} style={st.sheet} contentContainerStyle={{ padding: 10, paddingTop: 8 }}
-      onContentSizeChange={restoreScroll} scrollEventThrottle={100}
+      contentOffset={{ x: 0, y: offsets.current[tab] }} onContentSizeChange={restoreScroll} scrollEventThrottle={100}
       onScroll={e => { offsets.current[tab] = e.nativeEvent.contentOffset.y; saveCardView(c.id, { tab, offsets: offsets.current }); }}>
       <View>
       {tab === 'ficha' ? (<>

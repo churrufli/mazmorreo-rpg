@@ -196,6 +196,11 @@ export const NOVEDADES: { version: string; items: string[] }[] = [
     'La mina de Hondaroca, pintada entera: el mapa de la primera zona es ahora una ilustración con sus salas redibujadas. Si teníais una partida guardada dentro, el grupo vuelve a la entrada de la zona con las salas ya vistas.',
     'Las ruinas, la cripta y el monasterio, pintados enteros: las demás zonas de Hondaroca también tienen su ilustración y sus salas redibujadas, con el mismo arreglo para las partidas guardadas dentro. El Corazón Hueco, la montaña y la tumba, enteros también.',
     'La cornisa y el flanco, zonas libres en todos los combates: tocad la franja vacía para mover allí a un personaje. A la cornisa se trepa con Atletismo CD 12 (no en salas angostas): arriba disparáis con media cobertura y los enemigos cuerpo a cuerpo tienen que trepar, pero no pegáis cuerpo a cuerpo ni protegéis a nadie. Hay flanco izquierdo y derecho, y se va desde cualquier fila: se rodea la línea y se pega cuerpo a cuerpo a la retaguardia enemiga (o de costado a su vanguardia si detrás no queda nadie). Cuerpo a cuerpo solo os alcanza el enemigo del extremo de cada fila, pero os siguen disparando y, solos, os atacan con ventaja. La cornisa pasa a ser una fila por encima de los enemigos. El tutorial del combate explica las dos zonas.',
+    'Bendecir llega a tres aliados: si hay más de tres en pie, se eligen tocando sus cartas (también con el pergamino).',
+    'El dado marcado alto solo se ofrece si convierte el fallo en impacto, y el menú del combate tiene un interruptor para no ofrecerlo.',
+    'La carta ampliada se abre ya en el lado y la pestaña que dejasteis, sin girar.',
+    'El flanco y la cornisa se rotulan como la vanguardia y la retaguardia.',
+    'En la isla, los secretos que guardan un cofre parpadean en el mapa al descubrirlos, como en las demás aventuras.',
   ] },
   { version: 'v0.148', items: [
     'Los finales de Hondaroca y de El Corazón Hueco vuelven a ser largos, y el texto del final se puede desplazar con el botón siempre a la vista.',

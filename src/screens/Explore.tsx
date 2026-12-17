@@ -325,6 +325,15 @@ export function Explore() {
   const pendingPaths = useRef<string[]>([]);
   // También iluminar los accesos abiertos por palanca: se registran en done, no en found.
   const prevOpened = useRef<{ zone: string; ids: string[] } | undefined>(undefined);
+  // Casillas que parpadean al descubrir un secreto: su pasadizo o, si solo guarda un cofre sin pasadizo
+  // (casi todos los de la isla), la casilla del cofre (el autor 2026-12-16: allí no parpadeaba nada).
+  const secretCells = (id: string): string[] => {
+    const m = zp.marks.find(x => x.id === id && x.kind === 'secret');
+    if (m) return m.path?.length ? m.path : [`${m.q},${m.r}`];
+    const to = contentById(id)?.c.reveals;
+    const chest = to?.startsWith('chest:') ? zp.marks.find(x => x.id === to.slice(6)) : undefined;
+    return chest ? [`${chest.q},${chest.r}`] : [];
+  };
   useEffect(() => {
     const before = prevOpened.current;
     prevOpened.current = { zone: g.zone, ids: [...g.done] };
@@ -336,10 +345,9 @@ export function Explore() {
     const before = prevFound.current;
     prevFound.current = { zone: g.zone, ids: [...g.found] };
     if (!before || before.zone !== g.zone) return;
-    const fresh = zp.marks.filter(m => m.kind === 'secret' && g.found.includes(m.id) && !before.ids.includes(m.id));
-    const cells = fresh.flatMap(m => m.path ?? []);
+    const cells = g.found.filter(id => !before.ids.includes(id)).flatMap(secretCells);
     if (cells.length) pendingPaths.current = [...pendingPaths.current, ...cells];
-  }, [g.zone, g.found, zp]);
+  }, [g.zone, g.found, zp]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const before = prevVis.current;
     prevVis.current = { zone: g.zone, set: vis };
@@ -442,8 +450,7 @@ export function Explore() {
   // Secreto recién descubierto: el mapa se desplaza hasta él y lo ilumina; lo siguiente (un combate, por ejemplo) espera a que se vea (el autor 2026-11-13).
   useEffect(() => {
     if (head?.kind !== 'look') return;
-    const m = zp.marks.find(x => x.id === head.id);
-    const cells = m ? (m.path?.length ? m.path : [`${m.q},${m.r}`]) : [];
+    const cells = secretCells(head.id);
     pendingPaths.current = pendingPaths.current.filter(k => !cells.includes(k));
     if (!cells.length) { next(); return; }
     const n = Date.now();

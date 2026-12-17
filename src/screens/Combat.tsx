@@ -9,7 +9,7 @@ import { C, P, F, UI } from '../theme';
 import { WEB_BAR } from '../platform';
 import { foeList } from '../ui/anuncio';
 import { useStore } from '../store';
-import { Action, FlankSide, HEALS, MASTERY_NAME, Unit, actionsFor, flankSideOf, autoTurn, behaviorOf, current, hasUseful, masteryOf, moveInfo, preview, targetsFor } from '../engine/combat';
+import { Action, BLESS_MAX, FlankSide, HIGH_MARK, conscious, HEALS, MASTERY_NAME, Unit, actionsFor, flankSideOf, autoTurn, behaviorOf, current, hasUseful, masteryOf, moveInfo, preview, targetsFor } from '../engine/combat';
 import { Card, CardInfo, CardModal, FIELD_RATIO, resetFx, slotsOf } from '../ui/Card';
 import { Pieza } from '../ui/pieza';
 import { statesOf } from '../ui/estados';
@@ -18,7 +18,7 @@ import { LogModal } from '../ui/LogModal';
 import { Bg, Btn, sentence } from '../ui/kit';
 import { FaceImage } from '../ui/FaceImage';
 import { fxFull, fxOn } from '../ui/movimiento';
-import { getDevOpt, getFlag, markAction, seenAction } from '../storage';
+import { getDevOpt, getFlag, markAction, seenAction, setFlag } from '../storage';
 import { D20, FadeIn, Message, MiniDie, revealMs, rollMs } from '../ui/Overlays';
 import { DadosMarcados } from '../ui/DadosMarcados';
 import { CLASSES, DmgType, ITEMS } from '../data/srd';
@@ -26,7 +26,7 @@ import { setEndOpen } from '../sonido';
 import { Settings } from '../ui/Settings';
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { BTN_IMG, Icon, NineSlice, Panel, Piel } from '../ui/kit';
-import { mdiAutoFix, mdiShieldOutline, mdiShoePrint, mdiBookOpenPageVariantOutline, mdiFlaskRoundBottomOutline, mdiBowArrow, mdiBullseyeArrow, mdiCardsOutline, mdiCogOutline, mdiFire, mdiGestureTap, mdiInformationOutline, mdiShieldSword, mdiSword, mdiCircle, mdiRhombus, mdiSwapVertical, mdiLightningBolt, mdiRun, mdiScriptTextOutline, mdiSwordCross, mdiCreation, mdiChevronDown, mdiChevronUp, mdiChevronRight, mdiDotsVertical, mdiArrowLeftBold, mdiArrowRightBold, mdiStairsUp, mdiTrophyOutline, mdiHeartPlus, mdiBottleTonicPlus, mdiScriptOutline, mdiMagicStaff, mdiBomb, mdiSpiderWeb, mdiShimmer, mdiFullscreen, mdiKeyboardOutline, mdiArrowLeft, mdiStarFourPoints, mdiSkullOutline, mdiAccountArrowLeft } from '@mdi/js';
+import { mdiAutoFix, mdiShieldOutline, mdiShoePrint, mdiBookOpenPageVariantOutline, mdiFlaskRoundBottomOutline, mdiBowArrow, mdiBullseyeArrow, mdiCardsOutline, mdiCogOutline, mdiFire, mdiGestureTap, mdiInformationOutline, mdiShieldSword, mdiSword, mdiCircle, mdiRhombus, mdiSwapVertical, mdiLightningBolt, mdiRun, mdiScriptTextOutline, mdiSwordCross, mdiCreation, mdiChevronDown, mdiChevronUp, mdiChevronRight, mdiDotsVertical, mdiArrowLeftBold, mdiArrowRightBold, mdiStairsUp, mdiTrophyOutline, mdiHeartPlus, mdiBottleTonicPlus, mdiScriptOutline, mdiMagicStaff, mdiBomb, mdiSpiderWeb, mdiShimmer, mdiFullscreen, mdiKeyboardOutline, mdiArrowLeft, mdiStarFourPoints, mdiSkullOutline, mdiAccountArrowLeft, mdiDiceD20Outline } from '@mdi/js';
 import { CombatGroup, groupOf, menuActionsFor, quickAttack } from '../ui/combatMenu';
 import { slotsLeft } from '../engine/rules';
 import { XP_LEVELS } from '../data/srd';
@@ -253,12 +253,14 @@ function ZoneDivider({ icon, text, enemy }: { icon: string; text: string; enemy?
     </View>
   );
 }
-// El flanco ocupado se separa de los enemigos con el mismo separador fino, en vertical.
+// El flanco ocupado se separa de los enemigos con el mismo separador fino, en vertical, y su rótulo arriba
+// con la letra de Vanguardia y Retaguardia (el autor 2026-12-16).
 function FlankDivider({ sd }: { sd: FlankSide }) {
   return (
-    <View pointerEvents="none" style={{ width: FLANK_DIV, alignItems: 'center', paddingVertical: 4 }}>
+    <View pointerEvents="none" testID={`combat-divider-flanco-${sd}`} style={{ width: FLANK_DIV, alignItems: 'center', paddingTop: LABEL_H + 2, paddingBottom: 4 }}>
+      <View style={st.flankLabelBox}><Text style={[st.zoneDividerLabel, st.dividerParty, st.flankLabel]}>Flanco</Text></View>
       <GoldRule end="left" vertical />
-      <Crest icon={sd === 'left' ? mdiArrowLeftBold : mdiArrowRightBold} enemy small />
+      <Crest icon={sd === 'left' ? mdiArrowLeftBold : mdiArrowRightBold} small />
       <GoldRule end="right" vertical />
     </View>
   );
@@ -330,6 +332,8 @@ export function Combat() {
   const [tip, setTip] = useState<Tip>();
   const [catW, setCatW] = useState(0);
   const [targetFeedback, setTargetFeedback] = useState<string>();
+  // Conjuros de varios aliados (Bendecir, el autor 2026-12-16): las cartas que se van eligiendo antes de lanzarlo.
+  const [picks, setPicks] = useState<string[]>();
   // Ajustes encima del combate: mientras están abiertos, el combate se para (el autor 2026-11-05).
   const [opts, setOpts] = useState(false);
   // Enemigos derrotados cuya carta ya se ha roto y desaparecido.
@@ -552,6 +556,7 @@ export function Combat() {
     setTip(undefined);
     // Nunca reutilizar un objetivo ni una acción de otro personaje sin su elección.
     setSel(undefined);
+    setPicks(undefined);
     setAskFlee(false);
     setMoveMode(false);
     setMenuOpen(false);
@@ -579,14 +584,25 @@ export function Combat() {
   const pending = sel && !sel.off && sel.target !== 'none' ? sel : undefined;
   // Si ya no queda nada útil que hacer (solo cambiar de fila o acciones que no sirven), el turno acaba solo.
   // Ataque fallado que se puede repetir con Inspiración heroica: decide el jugador.
-  const rerollAsk = !auto && !cb.result && ready && cb.reroll ? cb.reroll : undefined;
+  // Interruptor del menú (el autor 2026-12-16): sin él, el dado marcado no se ofrece; la Inspiración heroica, sí.
+  const [markAsk, setMarkAsk] = useState(() => getFlag('dado_marcado'));
+  const askable = cb.reroll && (markAsk || !cb.reroll.mark ? cb.reroll : cb.reroll.insp ? { ...cb.reroll, mark: undefined } : undefined);
+  const rerollAsk = !auto && !cb.result && ready && askable ? askable : undefined;
   const idle = ready && !paused && !rerollAsk && !auto && !cb.result && !sel && !tip && !askFlee && !hasUseful(g, cb) && (!rowAct || !!rowAct.off);
   useEffect(() => {
     if (!idle) return;
     const t = setTimeout(endTurn, pace(1100));
     return () => clearTimeout(t);
   }, [idle, cb, endTurn]);
-  const targets = pending ? targetsFor(cb, pending).map(u => u.key) : [];
+  const partyUp = cb.units.filter(u => u.side === 'party' && conscious(u));
+  // Bendecir (también su pergamino) llega a tres aliados: si hay más en pie, se eligen tocando sus cartas.
+  const blessLike = (a: Action) => {
+    const [k, arg] = a.id.split(':');
+    return k === 'bless' || (k === 'scroll' && ITEMS[g.party.flatMap(c => c.items).find(i => i.uid === arg)?.id ?? '']?.spell === 'bless');
+  };
+  const pickMax = (a: Action) => blessLike(a) && partyUp.length > BLESS_MAX ? BLESS_MAX : 0;
+  const multi = pending && picks ? pickMax(pending) : 0;
+  const targets = multi ? partyUp.map(u => u.key) : pending ? targetsFor(cb, pending).map(u => u.key) : [];
   // Curar en verde y el resto de ayudas (bendecir, vigilar, pociones de resistencia) en azul.
   const healing = !!pending && (HEALS.includes(pending.id) || !!pending.heal);
   const shown = (u: Unit) => !u.fled && !(u.side === 'enemy' && u.dead && gone.includes(u.key));
@@ -625,7 +641,13 @@ export function Combat() {
   // Cartas de la mano: caben cinco a lo ancho; si hay más, la mano se desliza de lado.
   const handW = Math.min(84, Math.floor((controlsWidth - 24) / 5) - 4);
 
-  const close = () => { setTip(undefined); setTargetFeedback(undefined); setSel(undefined); setMoveMode(false); };
+  const close = () => { setTip(undefined); setTargetFeedback(undefined); setSel(undefined); setPicks(undefined); setMoveMode(false); };
+  const startPicks = (a: Action) => { if (sel?.id === a.id) return close(); setTip(undefined); setPicks([]); setSel({ ...a, target: 'ally' }); };
+  const togglePick = (key: string) => {
+    const next = picks!.includes(key) ? picks!.filter(k => k !== key) : [...picks!, key];
+    if (next.length < multi) return setPicks(next);
+    go(sel!, next.join(','));
+  };
   const go = (a: Action, t?: string) => {
     if (busy || Date.now() - lastCommit.current < 300) return;
     const live = useStore.getState();
@@ -689,6 +711,12 @@ export function Combat() {
     if (busy) return;
     // Sin objetivo: la explicación sale solo la primera vez; luego se usa al tocar (el autor 2026-11-10).
     // Siempre se puede releer con la pestaña de la derecha o manteniendo pulsado.
+    if (a.target === 'none' && pickMax(a)) {
+      const k = a.id.split(':')[0];
+      if (tip?.a?.id === a.id || seenAction(k)) return startPicks(a);
+      markAction(k);
+      return explain(a);
+    }
     if (a.target === 'none') {
       const k = a.id.split(':')[0];
       if (tip?.a?.id === a.id || seenAction(k)) return go(a);
@@ -719,6 +747,7 @@ export function Combat() {
   const useTip = () => {
     const a = tip?.a;
     if (!a || a.off) return;
+    if (a.target === 'none' && pickMax(a)) return startPicks(a);
     if (a.target === 'none') return go(a);
     const ts = targetsFor(cb, a);
     if (ts.length === 1) return go(a, ts[0].key);
@@ -826,7 +855,7 @@ export function Combat() {
           minTouchSize={46}
           selecting={!!pending}
           // Probabilidad real de la tirada (la misma cuenta que el motor), con ventaja ▲ o desventaja ▼.
-          tag={p ? `${p.pct} %${p.adv > 0 ? ' ▲' : p.adv < 0 ? ' ▼' : ''}` : tag}
+          tag={p ? `${p.pct} %${p.adv > 0 ? ' ▲' : p.adv < 0 ? ' ▼' : ''}` : multi && picks?.includes(u.key) ? '✓' : tag}
           tagColor={p ? (p.adv > 0 ? '#9be0a6' : p.adv < 0 ? '#f0907f' : undefined) : undefined}
           interactionHint={!auto && u.side === 'enemy' ? 'Toca para atacar si hay un arma disponible que le alcance. Mantén pulsado para consultar la ficha sin atacar.' : 'Toca para consultar la ficha.'}
           width={w}
@@ -849,7 +878,8 @@ export function Combat() {
           onPress={() => {
             if (moveMode) return pressZone(zone);
             if (pending) {
-              if (isT) go(pending, u.key);
+              if (isT && multi) togglePick(u.key);
+              else if (isT) go(pending, u.key);
               else setTargetFeedback(pending.target === 'ally' ? 'elige un aliado resaltado' : pending.target === 'enemy-melee' && u.side === 'enemy' ? `${u.name} no está a tu alcance cuerpo a cuerpo` : 'elige un objetivo resaltado');
               return;
             }
@@ -885,7 +915,6 @@ export function Combat() {
     const tag = pc && !pc.dead && by ? (cb.fired ? '¡Activa!' : `⌛ ${by}`) : undefined;
     return (
       <Pressable testID={`combat-flank-${sd}`} disabled={!moveMode} onPress={() => pressZone(z)} style={[st.band, st.side, { width: cardW + 14, paddingTop: 2 }, zoneStyle(z), lit('enemies'), lit('flank'), up(us)]}>
-        <Text style={[st.zoneDividerLabel, st.dividerEnemies, { position: 'relative', left: 0 }]}>Flanco</Text>
         {pc ? renderUnit(pc, cardW, tag) : null}
         {enemiesFirst(us.filter(u => u !== pc)).map(u => renderUnit(u, cardW, undefined, z))}
       </Pressable>
@@ -897,7 +926,7 @@ export function Combat() {
     return (
       <Pressable testID="combat-ledge" disabled={!moveMode} onPress={() => pressZone('ledge')} style={[st.band, { paddingTop: 2 }, zoneStyle('ledge'), lit('enemies'), lit('ledge'), up(ledgeUs)]}>
         <View style={[st.row, { minHeight: cardW * FIELD_RATIO }]}>{ledgeNear.map(u => renderUnit(u, cardW, undefined, 'ledge'))}</View>
-        <ZoneDivider icon={mdiStairsUp} text="Cornisa" enemy />
+        <ZoneDivider icon={mdiStairsUp} text="Cornisa" />
       </Pressable>
     );
   };
@@ -958,7 +987,7 @@ export function Combat() {
   // Último acontecimiento: la línea más reciente que ya se ha visto en el dado.
   const lastLine = cb.log.slice(0, logN).slice(-1)[0];
   const lineColor = (c?: string) => (c === 'dmg' ? '#e8796b' : c === 'heal' ? '#7fcf8f' : c === 'big' ? C.goldHi : c === 'miss' ? C.textDim : C.text);
-  const prompt = moveMode ? `Mover: ${targetFeedback ?? 'toca una zona'}` : sel ? `${sel.label}: ${targetFeedback ?? `toca ${sel.target === 'ally' ? 'un aliado' : 'un objetivo'}`}` : undefined;
+  const prompt = moveMode ? `Mover: ${targetFeedback ?? 'toca una zona'}` : sel && multi ? `${sel.label}: elige ${multi} aliados (${picks!.length}/${multi})` : sel ? `${sel.label}: ${targetFeedback ?? `toca ${sel.target === 'ally' ? 'un aliado' : 'un objetivo'}`}` : undefined;
 
   // Menú del combate: huir (con sus restricciones), registro, ayuda, ajustes y, en modo desarrollador, ganar.
   const menuItem = (labelTxt: string, icon: string, onPress: () => void, off?: boolean) => (
@@ -1199,6 +1228,7 @@ export function Combat() {
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setMenuOpen(false)} accessibilityRole="button" accessibilityLabel="Cerrar el menú" />
           <View testID="combat-menu-panel" style={[st.menuPanel, { top: top + GEAR_H + 4 }, esc.on && { right: Math.max(6, (width - boardWidth) / 2 + 6) }]}>
             <Piel />
+            {g.marked?.some(v => v >= HIGH_MARK) ? menuItem(`Ofrecer dado marcado: ${markAsk ? 'sí' : 'no'}`, mdiDiceD20Outline, () => { setFlag('dado_marcado', !markAsk); setMarkAsk(!markAsk); }, !markAsk) : null}
             {fleeAct ? menuItem('HUIR', mdiRun, tryFlee, !!fleeAct.off) : null}
             {menuItem('Registro del combate', mdiScriptTextOutline, () => setShowLog(true))}
             {menuItem('Cómo funciona el combate', mdiInformationOutline, () => setHelp(true))}
@@ -1601,6 +1631,8 @@ const st = StyleSheet.create({
   zoneDividerLabel: { position: 'absolute', left: 16, fontFamily: F.textBold, fontSize: 8, lineHeight: 10, includeFontPadding: false, letterSpacing: 0.7, textTransform: 'uppercase', textShadowColor: '#100b08', textShadowRadius: 3, paddingHorizontal: 3, backgroundColor: 'rgba(20,14,10,0.7)', borderRadius: 2, overflow: 'hidden' },
   dividerEnemies: { top: 0, color: '#f0bba4' },
   dividerParty: { bottom: 0, color: '#f0dbad' },
+  flankLabelBox: { position: 'absolute', top: 0, left: -40, right: -40, alignItems: 'center' },
+  flankLabel: { position: 'relative', left: 0, bottom: undefined },
   // Sombra suave bajo cada carta: se separan del fondo sin marcos de más.
   // La sombra la pone la pieza (sombra de contacto en el suelo), no la caja.
   cardWrap: { marginHorizontal: 3, borderRadius: 8 },

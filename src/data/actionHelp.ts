@@ -14,7 +14,7 @@ export const ACTION_HELP: Record<string, string> = {
   cure: 'Gasta un espacio de conjuro: un aliado recupera 2d8 + tu característica de lanzamiento (Sabiduría; Carisma para el paladín) PG de inmediato. No requiere tirada ni concentración.',
   healing_word: 'Acción adicional, gasta un espacio: un aliado recupera 2d4 + tu Sabiduría, aunque esté caído.',
   guiding_bolt: 'Gasta un espacio: ataque de conjuro de 4d6 radiante; el siguiente ataque contra el objetivo tiene ventaja. Tirada: d20 + competencia + Sabiduría contra CA. En Mazmorreo se conserva la ventaja hasta ese ataque; el SRD la limita al final de tu siguiente turno.',
-  bless: 'Gasta un espacio: hasta tres aliados suman 1d4 a sus ataques y salvaciones mientras mantengas la concentración. En Mazmorreo termina al acabar el combate; el SRD limita Bendecir a 1 minuto.',
+  bless: 'Gasta un espacio: hasta tres aliados (con más en pie, los eliges tocando sus cartas) suman 1d4 a sus ataques y salvaciones mientras mantengas la concentración. En Mazmorreo termina al acabar el combate; el SRD limita Bendecir a 1 minuto.',
   spark: 'Canalizar divinidad: consume un uso; un aliado recupera 1d8 + Sabiduría PG inmediatamente, sin tirada de ataque. La opción de daño del SRD no está disponible en esta versión.',
   spiritual: 'Acción adicional: al invocarla gasta un espacio de nivel 2 y requiere concentración, hasta 1 minuto (10 asaltos). Ataque de conjuro (d20 + competencia + Sabiduría) contra CA, 1d8 + Sabiduría de fuerza. Cada ataque posterior usa otra acción adicional sin nuevo espacio.',
   fire_bolt: 'Acción, sin espacios: d20 + competencia + Inteligencia contra CA; 1d10 de fuego (2d10 a nivel 5) de inmediato contra cualquier enemigo.',

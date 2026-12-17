@@ -1322,7 +1322,9 @@ function attack(g: Game, cb: Combat, a: Unit, t: Unit, o: AtkOpts): boolean {
     // Inspiración heroica: el jugador decide si repite el dado (SRD 5.2.1); se ofrece al acabar la acción.
     // Dado marcado alto (el autor 2026-12-03): también se ofrece cambiar el d20 por él.
     if (a.side === 'party' && o.rerollAdv === undefined) {
-      const insp = canInspire(g, charOf(g, a)), mark = highMark(g, d20);
+      // Solo si el dado marcado convierte el fallo en impacto (el autor 2026-12-16: preguntar siempre molestaba).
+      const insp = canInspire(g, charOf(g, a)), best = highMark(g, d20);
+      const mark = best !== undefined && (best === 20 || total - d20 + best >= ac) ? best : undefined;
       if (insp || mark) cb.reroll = { a: a.key, t: t.key, o, adv, total, d20, insp: insp || undefined, mark };
     }
     return false;
@@ -1859,6 +1861,8 @@ export interface Action {
   off?: string;
 }
 
+/** Bendecir alcanza a tres aliados como mucho; con más en pie, el jugador los elige. */
+export const BLESS_MAX = 3;
 export const HEALS = ['cure', 'healing_word', 'spark', 'lay', 'mass_heal'];
 const isHeal = (c: Char, a: Action) => HEALS.includes(a.id) || !!a.heal;
 /** Aliados a los que les falta vida (también los caídos que aún no han muerto). */
@@ -1935,7 +1939,7 @@ export function actionsFor(g: Game, cb: Combat): Action[] {
       A.push({ id: 'cure', label: 'Curar heridas', cost: 'action', target: 'ally', detail: '2d8+SAB' });
       A.push({ id: 'healing_word', label: 'Palabra de curación', cost: 'bonus', target: 'ally', detail: '2d4+SAB' });
       A.push({ id: 'guiding_bolt', label: 'Saeta guía', cost: 'action', target: 'enemy', detail: '4d6' });
-      A.push({ id: 'bless', label: 'Bendecir', cost: 'action', target: 'none', detail: '+1d4 al grupo' });
+      A.push({ id: 'bless', label: 'Bendecir', cost: 'action', target: 'none', detail: '+1d4 a 3 aliados' });
     }
     if (c.level >= 2 && c.channel > 0 && cb.units.some(x => x.side === 'enemy' && conscious(x) && x.mon && MONSTERS[x.mon].ai === 'undead' && !isBoss(x) && !x.turned))
       A.push({ id: 'turn_undead', label: 'Expulsar muertos vivientes', cost: 'action', target: 'none', detail: `SAB CD ${spellDc(c)} (${c.channel})` });
@@ -1988,7 +1992,7 @@ export function actionsFor(g: Game, cb: Combat): Action[] {
     if (slots > 0) {
       if (cb.smiteHit?.attacker === u.key && cb.units.some(x => x.key === cb.smiteHit!.target && alive(x)))
         A.push({ id: 'smite', label: 'Castigo divino', cost: 'bonus', target: 'none', detail: '+2d8 radiante al último impacto' });
-      A.push({ id: 'bless', label: 'Bendecir', cost: 'action', target: 'none', detail: '+1d4 al grupo' });
+      A.push({ id: 'bless', label: 'Bendecir', cost: 'action', target: 'none', detail: '+1d4 a 3 aliados' });
       A.push({ id: 'cure', label: 'Curar heridas', cost: 'action', target: 'ally', detail: '2d8+CAR' });
     }
   }
@@ -2079,7 +2083,7 @@ const EFFECT: Record<string, string> = {
 };
 /** Objetivo y resumen de cada conjuro que se lanza con pergamino. */
 const SCROLL: Record<string, { target: Target; detail: string }> = {
-  cure: { target: 'ally', detail: '2d8 + mod.' }, bless: { target: 'none', detail: '+1d4 al grupo' }, guiding_bolt: { target: 'enemy', detail: '4d6' },
+  cure: { target: 'ally', detail: '2d8 + mod.' }, bless: { target: 'none', detail: '+1d4 a 3 aliados' }, guiding_bolt: { target: 'enemy', detail: '4d6' },
   magic_missile: { target: 'enemy', detail: '3×(1d4+1)' }, sleep: { target: 'enemy', detail: 'una fila, SAB' }, burning_hands: { target: 'none', detail: 'fila delantera 3d6' },
 };
 
@@ -2320,8 +2324,14 @@ export function perform(g: Game, cb: Combat, a: Action, targetKey?: string) {
       spendSlot(c);
       endConcentration(cb, u);
       u.concentration = 'bless';
-      cb.units.filter(x => x.side === 'party' && alive(x)).slice(0, 3).forEach(x => (x.bless = true));
-      say(cb, `${u.name} bendice al grupo (+1d4 a ataques y salvaciones).`, 'info');
+      {
+        // Hasta tres aliados: los que eligió el jugador tocando sus cartas (claves separadas por comas) o, si no, los tres primeros.
+        const party = cb.units.filter(x => x.side === 'party' && conscious(x));
+        const picked = (targetKey ?? '').split(',').map(k => party.find(x => x.key === k)).filter((x): x is Unit => !!x);
+        const blessed = (picked.length ? picked : party).slice(0, BLESS_MAX);
+        blessed.forEach(x => (x.bless = true));
+        say(cb, blessed.length < party.length ? `${u.name} bendice a ${blessed.map(x => x.name).join(', ').replace(/, ([^,]*)$/, ' y $1')} (+1d4 a ataques y salvaciones).` : `${u.name} bendice al grupo (+1d4 a ataques y salvaciones).`, 'info');
+      }
       break;
     case 'guiding_bolt':
       spendSlot(c);
