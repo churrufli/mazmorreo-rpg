@@ -2,6 +2,10 @@
 
 Este documento resume hitos funcionales comprobados en el código y en las PR recientes. **No sustituye las notas de versión de cada APK**, cuyo número depende de la ejecución de GitHub Actions.
 
+## 17 de diciembre de 2026 — Fin del juego
+
+- El final elegido de la isla se ve a pantalla completa con su diálogo (`finaleShown`), después la crónica y una pantalla de fin con enlace a Ko-fi. La partida termina: al cargarla solo se ve el final (`gameOver`).
+
 ## 16 de diciembre de 2026 — Quinta aventura: el final
 
 - Robo de los trofeos al viajar a Puertosal tras la Tumba (`rob` en `src/engine/isla.ts`); vuelven con la Esquirla de Hondaroca al terminar (`giveBack`).
