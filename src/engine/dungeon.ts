@@ -556,7 +556,7 @@ function wonHere(g: Game, k: string): string[] {
 function note(g: Game, k: string, first: boolean): string | undefined {
   for (const m of marksAt(g.zone, k)) {
     if (m.kind === 'door' && first) return 'Abrís la puerta y pasáis.';
-    if (m.kind === 'gate' && first) return 'Pasáis bajo la reja de los turnos.';
+    if (m.kind === 'gate' && first) return advOf(g.zone) === 'hondaroca' ? 'Pasáis bajo la reja de los turnos.' : 'Pasáis bajo la reja abierta.';
     if (m.kind === 'lever' && g.done.includes(m.id)) return 'La palanca de la reja, ya bajada.';
     if (m.kind === 'scene' && g.done.includes(m.id) && !sceneFight(g, m.id)) return 'Aquí ya no queda nada por hacer.';
     if (m.kind === 'thicket' && first) return 'Os abrís paso entre la espesura.';
