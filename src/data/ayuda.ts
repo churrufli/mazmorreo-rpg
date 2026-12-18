@@ -201,6 +201,10 @@ export const NOVEDADES: { version: string; items: string[] }[] = [
     'La carta ampliada se abre ya en el lado y la pestaña que dejasteis, sin girar.',
     'El flanco y la cornisa se rotulan como la vanguardia y la retaguardia.',
     'En la isla, los secretos que guardan un cofre parpadean en el mapa al descubrirlos, como en las demás aventuras.',
+    'Mapas de Hondaroca, El Corazón Hueco y El Invierno del Dragón repintados: suelo, pasillos y puertas coinciden con las casillas.',
+    'En los mapas pintados ya no salen casillas de textura (agua, ciénaga, resina, abismo) encima del dibujo. En la web, la pulsación larga ya no abre el menú del navegador.',
+    'Campo de batalla con un divisor dorado entre bandos y separadores finos para cada zona (retaguardia, cornisa, espalda y flanco). Vida y armadura con más contraste y los objetivos válidos con las esquinas iluminadas.',
+    'Las cartas con espacios de conjuro ya no enseñan una franja negra junto a la ilustración, y Poner a salvo, Destrabarse, Mover y Proteger tienen carta propia.',
   ] },
   { version: 'v0.148', items: [
     'Los finales de Hondaroca y de El Corazón Hueco vuelven a ser largos, y el texto del final se puede desplazar con el botón siempre a la vista.',
