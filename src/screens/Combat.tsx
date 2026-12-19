@@ -94,7 +94,7 @@ const ART: Record<string, ImgKey> = {
 const artOf = (a: Action) => { const k = ART[a.id.split(':')[0]]; return k ? IMG[k] : undefined; };
 
 /** Alto de la franja de arriba con el engranaje de Ajustes. */
-const GEAR_H = 40;
+const GEAR_H = 36;
 /** Alto de una fila vacía del grupo: una línea fina que se ilumina al pulsar Mover. */
 // La carta del turno se amplía un 18 % y se dibuja por encima de las demás (2026-12-11).
 const ACTIVE_GROW = 1.18;
@@ -106,16 +106,17 @@ const LABEL_H = 13;
  * Botones de familia (Atacar, Habilidades, Objetos, Esquivar) al estilo de la referencia de ChatGPT (2026-12-09):
  * misma altura, ancho según su nombre, icono y letra con serifa. Si no caben con el icono al lado, el icono va encima.
  */
-const CAT_H = 44;
+const CAT_H = 40;
+const HAND_RATIO = 1.30;
 const catText = (t: string, fs: number) => t.length * fs * 0.46 + 4;
 function catLayout(labels: string[], rowW: number) {
   const free = rowW - (labels.length - 1) * 4;
   for (const fs of TYPE_FIT.categorySizes) {
-    const need = labels.map(t => catText(t, fs) + 21 + 30);
+    const need = labels.map(t => catText(t, fs) + 21 + 12);
     if (need.reduce((a, b) => a + b, 0) <= free) return { side: true, fs, need };
   }
   const fs = TYPE_FIT.categoryStacked;
-  return { side: false, fs, need: labels.map(t => catText(t, fs) + 22) };
+  return { side: false, fs, need: labels.map(t => catText(t, fs) + 14) };
 }
 function CatBtn({ tint, icon, label, fs, side, grow, primary, off, disabled, lit, onPress, onLongPress, onInfo }: {
   tint: string; icon: string; label: string; fs: number; side: boolean; grow: number; primary?: boolean; off?: boolean; disabled?: boolean; lit?: object;
@@ -127,7 +128,7 @@ function CatBtn({ tint, icon, label, fs, side, grow, primary, off, disabled, lit
   const up = label.toLocaleUpperCase('es-ES');
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={up} accessibilityState={{ disabled, selected: primary }} disabled={disabled} onPress={onPress} onLongPress={onLongPress} delayLongPress={350}
-      style={[st.cat, { flexGrow: grow, flexBasis: 0, maxWidth: grow + 50 }, lit]}>
+      hitSlop={{ top: 2, bottom: 2, left: 0, right: 0 }} style={[st.cat, { flexGrow: grow, flexBasis: 0, maxWidth: grow + 50 }, lit]}>
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, (off || disabled) && { opacity: 0.5 }]}>
         <NineSlice src={IMG[img.k]} sw={img.sw} sh={img.sh} cx={img.cx} cy={img.cy ?? 0} dx={stone ? 12 : cap} dy={stone ? 12 : 0} />
         {primary ? <View style={[StyleSheet.absoluteFill, { borderRadius: stone ? 8 : CAT_H / 2, borderWidth: 1.5, borderColor: C.goldHi }]} /> : null}
@@ -145,7 +146,7 @@ function AccionCarta({ w, tint, icon, art, cost, label, sel, off, disabled, badg
   w: number; tint?: string; icon: string; art?: number; cost: Action['cost']; label: string; sel?: boolean; off?: boolean; disabled?: boolean;
   badge?: { text: string; color: string }; onPress: () => void; onLongPress?: () => void;
 }) {
-  const h = Math.round(w * 1.42), id = `ac${label.replace(/[^a-z]/gi, '')}`, c = tint ?? '#7a6a50';
+  const h = Math.round(w * HAND_RATIO), id = `ac${label.replace(/[^a-z]/gi, '')}`, c = tint ?? '#7a6a50';
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label.toLocaleUpperCase('es-ES')} accessibilityState={{ disabled: !!disabled, selected: !!sel }} disabled={disabled} onPress={onPress} onLongPress={onLongPress} delayLongPress={350}
       style={({ pressed }) => [{ width: w, height: h, opacity: off ? 0.45 : 1, transform: [{ translateY: sel ? -6 : pressed ? -2 : 0 }] }, sel && st.handSel]}>
@@ -281,8 +282,9 @@ function BattleTint({ enemy }: { enemy?: boolean }) {
     </Svg>
   );
 }
-/** Alto que añade cada banda de zona además de sus cartas: su rótulo centrado encima, márgenes y borde. */
-const BAND_PAD = LABEL_H + 13;
+/** Las filas normales no tienen rótulo encima: sólo padding (6 + 2), borde (2) y margen (2).
+ * Los separadores se descuentan aparte; no reservar dos veces la altura de sus nombres. */
+const BAND_PAD = 12;
 /** Zonas del campo a las que lleva cada opción de movimiento. */
 type Zone = 'party-front' | 'party-back' | 'flank-left' | 'flank-right' | 'ledge';
 const MOVE_IDS = ['row', 'flank', 'ledge'];
@@ -626,7 +628,9 @@ export function Combat() {
   // Tamaño de las cartas: el campo entero se reparte entre las filas ocupadas; las vacías apenas ocupan una línea.
   const partyEmpty = (['front', 'back'] as const).filter(r => !rowOf('party', r).length).length;
   const counts = [...(['enemy', 'party'] as const).flatMap(sd => (['front', 'back'] as const).map(r => rowOf(sd, r).length)), rearUs.length, ledgeUs.length].filter(n => n > 0);
-  const base = (area || height - top - ins.bottom - 330) - DIVIDER - ZONE_DIV * (1 + (ledgeUs.length ? 1 : 0) + (rearUs.length ? 1 : 0)) - partyEmpty * EMPTY_ROW - counts.length * BAND_PAD;
+  // La ampliación de la carta activa también ocupa alto (18 % y 4 unidades de elevación).
+  const activeExtra = !cb.result && !me.dead ? ACTIVE_GROW - 1 : 0;
+  const base = (area || height - top - ins.bottom - 280) - DIVIDER - ZONE_DIV * (1 + (ledgeUs.length ? 1 : 0) + (rearUs.length ? 1 : 0)) - partyEmpty * EMPTY_ROW - counts.length * BAND_PAD - (activeExtra ? 6 : 0);
   // En la columna de una zona lateral pueden ir más cartas que filas enemigas haya: la pieza y quien esté junto a ella.
   const enemiesFirst = (l: Unit[]) => [...l].sort((a, b) => (a.side === 'enemy' ? 0 : 1) - (b.side === 'enemy' ? 0 : 1));
   const ledgeNear = enemiesFirst(ledgeUs);
@@ -634,13 +638,15 @@ export function Combat() {
   const sideCols = SIDES.filter(sd => flankOf(sd).length).length;
   const flankRows = Math.max(...SIDES.map(sd => flankOf(sd).length));
   // Con un flanco ocupado, el otro lado guarda el mismo hueco: las cartas quedan centradas.
-  const byWidth = (boardWidth - 12 - (sideCols ? 2 : 0) * (8 + FLANK_DIV)) / (Math.max(1.7, ...counts) + (sideCols ? 2 : 0)) - 6;
-  const rowsEq = Math.max(2, counts.length + Math.max(0, flankRows - Math.max(1, enemyRows)));
-  const sizeFor = (free: number) => Math.max(30, Math.min(esc.on ? 190 : 170, byWidth, free / rowsEq / FIELD_RATIO));
-  // Rótulo de cada formación: pequeño y centrado encima de sus cartas (segunda fase, 2026-11-30); ya va en BAND_PAD.
-  const cardW = sizeFor(base);
-  // Cartas de la mano: caben cinco a lo ancho; si hay más, la mano se desliza de lado.
+  const activeInFlank = activeExtra > 0 && flankUs.some(u => u.key === me.key);
+  const byWidth = (boardWidth - 12 - (sideCols ? 2 : 0) * (8 + FLANK_DIV)) / (Math.max(1.7, ...counts) + (sideCols ? 2 : 0) + (activeInFlank ? 2 : 1) * activeExtra) - 7;
+  const rowsEq = Math.max(2, counts.length + Math.max(0, flankRows - Math.max(1, enemyRows))) + activeExtra;
+  // El mínimo táctil se respeta incluso si un combate excepcional necesita desplazar el tablero.
+  const cardW = Math.max(44, Math.min(esc.on ? 190 : 170, byWidth, base / rowsEq / FIELD_RATIO));
+  const sideWidth = cardW + 14 + (activeInFlank ? Math.ceil(cardW * activeExtra) + 2 : 0);
+  // Cinco acciones a lo ancho, con el alto del panel ajustado a las cartas que contiene.
   const handW = Math.min(84, Math.floor((controlsWidth - 24) / 5) - 4);
+  const mobileControlsH = Math.round(handW * HAND_RATIO) + CAT_H + 46 + 22;
 
   const close = () => { setTip(undefined); setTargetFeedback(undefined); setSel(undefined); setPicks(undefined); setMoveMode(false); };
   const startPicks = (a: Action) => { if (sel?.id === a.id) return close(); setTip(undefined); setPicks([]); setSel({ ...a, target: 'ally' }); };
@@ -843,9 +849,11 @@ export function Combat() {
     const isT = targets.includes(u.key);
     const p = isT && pending && u.side === 'enemy' ? preview(g, cb, pending, u) : undefined;
     const slideV = slideOf(u.key);
+    const active = u.key === me.key && activeExtra > 0;
+    const activeMargin = active ? { marginHorizontal: 3 + Math.ceil(w * activeExtra / 2), marginTop: 4 + Math.ceil(w * FIELD_RATIO * activeExtra / 2), marginBottom: Math.ceil(w * FIELD_RATIO * activeExtra / 2) } : null;
     return (
       <Animated.View testID={`combat-unit-${u.key}`} key={u.key} ref={(r: View | null) => { cardRefs.current[u.key] = r; }} collapsable={false}
-        style={[st.cardWrap, { zIndex: lungeKey === u.key ? 5 : u.key === me.key ? 4 : 0, opacity: hideOf(u.key), transform: lungeKey === u.key ? [...lunge.getTranslateTransform(), { rotate: rot }, { scale: punch }] : slideV.getTranslateTransform() }]}>
+        style={[st.cardWrap, activeMargin, { zIndex: lungeKey === u.key ? 5 : u.key === me.key ? 4 : 0, opacity: hideOf(u.key), transform: lungeKey === u.key ? [...lunge.getTranslateTransform(), { rotate: rot }, { scale: punch }] : slideV.getTranslateTransform() }]}>
         {flash?.key === u.key ? <Blink key={flash.n} onActive={u.key === me.key && !cb.result} /> : null}
         <Pieza lift={u.key === me.key && !cb.result && !u.dead ? 4 : 0} grow={u.key === me.key && !cb.result && !u.dead ? ACTIVE_GROW : 1} w={Math.max(w, 44)} h={Math.max(w * FIELD_RATIO, 46)}>
         {/* Volcado 3D leve: la ficha se inclina hacia atrás, con un halo del color de su bando. */}
@@ -915,7 +923,7 @@ export function Combat() {
     const by = cb.goal?.g.by;
     const tag = pc && !pc.dead && by ? (cb.fired ? '¡Activa!' : `⌛ ${by}`) : undefined;
     return (
-      <Pressable testID={`combat-flank-${sd}`} disabled={!moveMode} onPress={() => pressZone(z)} style={[st.band, st.side, { width: cardW + 14, paddingTop: 2 }, zoneStyle(z), lit('enemies'), lit('flank'), up(us)]}>
+      <Pressable testID={`combat-flank-${sd}`} disabled={!moveMode} onPress={() => pressZone(z)} style={[st.band, st.side, { width: sideWidth, paddingTop: 2 }, zoneStyle(z), lit('enemies'), lit('flank'), up(us)]}>
         {pc ? renderUnit(pc, cardW, tag) : null}
         {enemiesFirst(us.filter(u => u !== pc)).map(u => renderUnit(u, cardW, undefined, z))}
       </Pressable>
@@ -1001,11 +1009,11 @@ export function Combat() {
   const field = (
     <>
       {/* Cabecera compacta: asalto, retratos por iniciativa (el activo en dorado) y menú. */}
-      <View style={[st.turns, lit('turns')]}>
+      <View testID="combat-initiative" style={[st.turns, lit('turns')]}>
         <View style={st.roundBox}><NineSlice src={IMG.placa_asalto} sw={240} sh={82} cx={22} cy={22} dx={7} dy={7} /><Text style={st.roundSmall}>Asalto</Text><Text style={st.roundNum}>{cb.round}</Text></View>
         {/* Dados marcados guardados (el autor 2026-12-03): d20 dibujados, altos en oro y bajos en rojo; al tocarlos, el apartado (2026-12-04). */}
         {g.marked?.length ? <View testID="combat-marked" style={{ justifyContent: 'center' }}><DadosMarcados marked={g.marked} size={22} /></View> : null}
-        <ScrollView ref={turnsRef} horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ alignItems: 'center', gap: 7, paddingHorizontal: 7, paddingVertical: 4 }}>
+        <ScrollView ref={turnsRef} horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ alignItems: 'center', gap: 7, paddingHorizontal: 7, paddingVertical: 2 }}>
           {cb.order.map((k, i) => {
             const u = cb.units.find(x => x.key === k);
             if (!u) return null;
@@ -1024,14 +1032,14 @@ export function Combat() {
             <BattleTint enemy />
             {ledgeZone ? renderLedge() : null}
             <View style={[{ flexDirection: 'row', alignItems: 'stretch' }, up([...flankOf('left'), ...flankOf('right'), ...rowOf('enemy', 'back'), ...rowOf('enemy', 'front')])]}>
-              {renderFlank('left') ?? (flankOf('right').length ? <View style={{ width: cardW + 14 }} /> : null)}
+              {renderFlank('left') ?? (flankOf('right').length ? <View style={{ width: sideWidth }} /> : null)}
               {flankOf('left').length ? <FlankDivider sd="left" /> : flankOf('right').length ? <View style={{ width: FLANK_DIV }} /> : null}
               <View style={[{ flex: 1, minWidth: 0, justifyContent: 'center' }, up([...rowOf('enemy', 'back'), ...rowOf('enemy', 'front')])]}>
                 {renderRow('enemy', 'back')}
                 {renderRow('enemy', 'front')}
               </View>
               {flankOf('right').length ? <FlankDivider sd="right" /> : flankOf('left').length ? <View style={{ width: FLANK_DIV }} /> : null}
-              {renderFlank('right') ?? (flankOf('left').length ? <View style={{ width: cardW + 14 }} /> : null)}
+              {renderFlank('right') ?? (flankOf('left').length ? <View style={{ width: sideWidth }} /> : null)}
             </View>
             {/* Las zonas especiales vacías no se ven hasta pulsar Mover (segunda fase: sin pistas fijas). */}
             {SIDES.map(sd => renderGhost(`flank-${sd}`))}
@@ -1050,10 +1058,16 @@ export function Combat() {
     </>
   );
 
-  // Franja del turno, justo encima de los botones: quién juega, lo que le queda, el objetivo y lo último que ha pasado.
+  const helpButton = (
+    <Pressable onPress={() => setHelp(true)} accessibilityRole="button" accessibilityLabel="Cómo funciona el combate" hitSlop={8} style={st.infoHelp}>
+      <Icon path={mdiInformationOutline} size={19} />
+    </Pressable>
+  );
+
+  // Franja compacta: el nombre del turno ya está en la carta y en iniciativa; el objetivo y el registro siguen visibles.
+  // Al elegir una acción o mover, se añade su instrucción y Cancelar sin ocultar ningún control.
   const infoStrip = (
     <View testID="combat-info" style={st.info}>
-      <NineSlice src={IMG.panel_info} sw={900} sh={156} cx={60} cy={45} dx={14} dy={10} />
       {logOpen ? (
         <View style={[st.logPanel, landscape && st.logPanelDown]}>
           <ScrollView ref={logRef} style={{ maxHeight: 190 }} nestedScrollEnabled onContentSizeChange={() => logRef.current?.scrollToEnd({ animated: false })}>
@@ -1065,19 +1079,13 @@ export function Combat() {
           </Pressable>
         </View>
       ) : null}
-      <View style={st.infoRow}>
-        {prompt ? (
-          <Text accessibilityLiveRegion="polite" style={[st.who, { color: C.goldHi }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{prompt}</Text>
-        ) : (
-          <Text accessibilityLiveRegion="polite" style={[st.who, me.side === 'enemy' && { color: '#e8957a' }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{cb.result ? '' : me.name}</Text>
-        )}
-        {prompt ? (
+      {prompt ? (
+        <View style={st.infoRow}>
+          <Text accessibilityLiveRegion="polite" style={st.who} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{prompt}</Text>
           <Pressable accessibilityRole="button" accessibilityLabel="CANCELAR ACCIÓN" onPress={close} hitSlop={8} style={st.cancel}><Text style={st.cancelTxt}>Cancelar</Text></Pressable>
-        ) : <View style={{ flex: 1 }} />}
-        <Pressable onPress={() => setHelp(true)} accessibilityRole="button" accessibilityLabel="Cómo funciona el combate" hitSlop={10} style={{ marginLeft: 6 }}>
-          <Icon path={mdiInformationOutline} size={19} />
-        </Pressable>
-      </View>
+          {helpButton}
+        </View>
+      ) : null}
       {moveMode && !logOpen && moveLive.length ? (
         // Al mover (el autor 2026-12-01): qué cuesta, qué se gana y qué se arriesga en cada zona, antes de tocarla.
         <View testID="combat-move-info" style={st.moveInfo}>
@@ -1090,26 +1098,32 @@ export function Combat() {
       ) : null}
       {cb.goal ? (
         // El objetivo en una línea; tocándolo se lee entero.
-        <Pressable onPress={() => { setSel(undefined); setMoveMode(false); setTip({ title: 'OBJETIVO DEL COMBATE', text: `${cb.goal!.status === 'ok' ? 'Cumplido. ' : cb.goal!.status === 'fail' ? 'Ya no se puede cumplir. ' : ''}${cb.goal!.g.text}` }); }}
-          accessibilityRole="button" accessibilityLabel={`Objetivo: ${cb.goal.g.text}`} style={[st.goal, lit('goal')]}>
-          <Icon path={mdiBullseyeArrow} size={14} color={cb.goal.status === 'ok' ? '#7fcf8f' : cb.goal.status === 'fail' ? C.textDim : C.goldHi} />
-          <Text style={[st.goalTxt, cb.goal.status === 'ok' && { color: '#7fcf8f' }, cb.goal.status === 'fail' && { color: C.textDim, textDecorationLine: 'line-through' }]} numberOfLines={1}>
-            {cb.goal.status === 'ok' ? '✓ ' : ''}{cb.goal.g.text}
-          </Text>
-          <Icon path={mdiInformationOutline} size={14} color={C.textDim} />
-        </Pressable>
+        <View style={st.infoRow}>
+          <Pressable onPress={() => { setSel(undefined); setMoveMode(false); setTip({ title: 'OBJETIVO DEL COMBATE', text: `${cb.goal!.status === 'ok' ? 'Cumplido. ' : cb.goal!.status === 'fail' ? 'Ya no se puede cumplir. ' : ''}${cb.goal!.g.text}` }); }}
+            accessibilityRole="button" accessibilityLabel={`Objetivo: ${cb.goal.g.text}`} style={[st.goal, lit('goal')]}>
+            <Icon path={mdiBullseyeArrow} size={14} color={cb.goal.status === 'ok' ? '#7fcf8f' : cb.goal.status === 'fail' ? C.textDim : C.goldHi} />
+            <Text style={[st.goalTxt, cb.goal.status === 'ok' && { color: '#7fcf8f' }, cb.goal.status === 'fail' && { color: C.textDim, textDecorationLine: 'line-through' }]} numberOfLines={1}>
+              {cb.goal.status === 'ok' ? '✓ ' : ''}{cb.goal.g.text}
+            </Text>
+            <Icon path={mdiInformationOutline} size={13} color={C.textDim} />
+          </Pressable>
+          {!prompt ? helpButton : null}
+        </View>
       ) : null}
-      <Pressable onPress={() => setLogOpen(o => !o)} accessibilityRole="button" accessibilityLabel={logOpen ? 'Plegar el registro' : 'Desplegar el registro'} style={st.lastRow}>
-        <Text style={[st.lastTxt, { color: lineColor(lastLine?.c) }]} numberOfLines={1}>{lastLine?.t ?? ''}</Text>
-        <Icon path={logOpen ? mdiChevronDown : mdiChevronUp} size={18} />
-      </Pressable>
+      <View style={[st.lastRow, (prompt || cb.goal) && st.lastDivider]}>
+        <Pressable onPress={() => setLogOpen(o => !o)} accessibilityRole="button" accessibilityLabel={logOpen ? 'Plegar el registro' : 'Desplegar el registro'} style={st.logSummary}>
+          <Text style={[st.lastTxt, { color: lineColor(lastLine?.c) }]} numberOfLines={1}>{lastLine?.t ?? ''}</Text>
+          <Icon path={logOpen ? mdiChevronDown : mdiChevronUp} size={18} />
+        </Pressable>
+        {!prompt && !cb.goal ? helpButton : null}
+      </View>
     </View>
   );
 
   return (
     <Bg src={IMG[cb.bg]} dim={0.45} full wash>
       <View style={{ flex: 1, flexDirection: landscape ? 'row' : 'column' }}>
-      <View testID="combat-field" ref={rootRef} collapsable={false} style={[{ flex: 1, minHeight: 0, overflow: 'visible', paddingTop: top + 2, paddingHorizontal: 6 }, esc.on && { width: boardWidth, alignSelf: 'center' }]}>
+      <View testID="combat-field" ref={rootRef} collapsable={false} style={[{ flex: 1, minHeight: 0, overflow: 'visible', paddingTop: top, paddingHorizontal: 6 }, esc.on && { width: boardWidth, alignSelf: 'center' }]}>
         {field}
         {esc.on ? infoStrip : null}
         {shot ? <Projectile {...shot} t={fly} /> : null}
@@ -1131,7 +1145,7 @@ export function Combat() {
         ) : null}
       </View>
       {landscape || esc.on ? null : <View style={{ paddingHorizontal: 6 }}>{infoStrip}</View>}
-      <View testID="combat-controls" style={[st.actions, esc.on && { alignSelf: 'center', borderWidth: 1, borderTopLeftRadius: 8, borderTopRightRadius: 8 }, { height: landscape ? height : esc.on ? 252 : 222 + ins.bottom, width: controlsWidth, flexGrow: 0, flexShrink: 0, paddingTop: landscape ? top + 4 : 4, paddingBottom: ins.bottom + 4 }, (tip || rerollAsk) && !cb.result && { overflow: 'visible' }]}>
+      <View testID="combat-controls" style={[st.actions, esc.on && { alignSelf: 'center', borderWidth: 1, borderTopLeftRadius: 8, borderTopRightRadius: 8 }, { height: landscape ? height : esc.on ? 252 : mobileControlsH + ins.bottom, width: controlsWidth, flexGrow: 0, flexShrink: 0, paddingTop: landscape ? top + 4 : 4, paddingBottom: ins.bottom + 4 }, (tip || rerollAsk) && !cb.result && { overflow: 'visible' }]}>
         {/* El panel toma el cuero de la pestaña abierta: Atacar rojo, Habilidades azul, Objetos verde. */}
         <Piel tono={GROUP_TINT[activeGroup]} opacity={GROUP_TINT[activeGroup] ? 0.2 : 0.7} />
         {/* Móvil apaisado: la franja del turno va arriba de la columna de botones y el campo gana alto para las cartas. */}
@@ -1623,7 +1637,7 @@ const st = StyleSheet.create({
   ghost: { position: 'absolute', top: 0, bottom: 0, zIndex: 8, alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 10 },
   ghostOff: { opacity: 0.55 },
   ghostBand: { borderRadius: UI.radius.lg, borderWidth: 1, borderColor: 'rgba(74,162,255,0.75)', backgroundColor: 'rgba(40,90,150,0.18)' },
-  ghostTxt: { ...TYPE.readingEmphasis, color: C.goldHi },
+  ghostTxt: { ...TYPE.titleLabel, color: C.goldHi },
   ghostSub: { ...TYPE.hudTiny, color: C.text, textAlign: 'center' },
   divider: { height: DIVIDER, width: '100%', maxWidth: 820, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12 },
   dividerRule: { flex: 1 },
@@ -1641,7 +1655,7 @@ const st = StyleSheet.create({
   glowEnemy: { shadowColor: '#ff4632' },
   glowParty: { shadowColor: '#4696ff' },
   bandBare: { paddingTop: 6 },
-  cat: { height: CAT_H, minWidth: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
+  cat: { height: CAT_H, minWidth: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 },
   catRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   catCol: { alignItems: 'center', gap: 1 },
   catTxt: { ...TYPE.cardName, color: '#f6e7c8', textShadowColor: '#000', textShadowRadius: 3, textAlign: 'center' },
@@ -1650,13 +1664,16 @@ const st = StyleSheet.create({
   handName: { ...TYPE.cardName, position: 'absolute', left: 6, right: 6, bottom: 9, textAlign: 'center', color: '#efe2c8', textShadowColor: '#000', textShadowRadius: 3 },
   handBadge: { ...TYPE.handBadge, position: 'absolute', left: 0, right: 0, bottom: '30%', textAlign: 'center', textShadowColor: '#000', textShadowRadius: 3 },
   // Franja del turno: quién juega y lo que le queda, el objetivo y lo último que ha pasado.
-  info: { paddingHorizontal: 12, paddingVertical: 7, marginVertical: 3 },
-  infoRow: { flexDirection: 'row', alignItems: 'center', minHeight: 26 },
+  info: { paddingHorizontal: 8, paddingVertical: 2, marginVertical: 2, borderWidth: 1, borderColor: UI.line.soft, borderRadius: 5, backgroundColor: 'rgba(10,8,6,0.86)' },
+  infoRow: { flexDirection: 'row', alignItems: 'center', minHeight: 22 },
+  infoHelp: { width: 23, minHeight: 22, justifyContent: 'center', alignItems: 'center', marginLeft: 4 },
   who: { ...TYPE.smallTitle, flex: 1, color: C.goldHi },
   budgetUsed: { opacity: 0.38 },
   cancel: { minHeight: 28, paddingHorizontal: 10, justifyContent: 'center', borderWidth: 1, borderColor: UI.line.soft, borderRadius: UI.radius.md, backgroundColor: 'rgba(75,55,32,0.6)' },
   cancelTxt: { ...TYPE.hudEmphasis, color: UI.ink.hi },
-  lastRow: { flexDirection: 'row', alignItems: 'center', minHeight: 22, borderTopWidth: StyleSheet.hairlineWidth, borderColor: UI.line.hair },
+  lastRow: { flexDirection: 'row', alignItems: 'center', minHeight: 22 },
+  lastDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: UI.line.hair },
+  logSummary: { flex: 1, flexDirection: 'row', alignItems: 'center', minHeight: 22 },
   lastTxt: { ...TYPE.hudLog, flex: 1 },
   logPanel: { position: 'absolute', left: -1, right: -1, bottom: '100%', marginBottom: 2, backgroundColor: 'rgba(10,8,6,0.96)', borderWidth: 1, borderColor: UI.line.soft, borderRadius: UI.radius.lg, padding: 8, zIndex: 15 },
   logPanelDown: { bottom: undefined, top: '100%', marginBottom: 0, marginTop: 2 },
@@ -1690,12 +1707,12 @@ const st = StyleSheet.create({
   btn: { width: '31.5%' },
   // Botones fijos en una sola fila (el autor 2026-11-20).
   fixedRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 2, marginTop: 3, gap: 6 },
-  hand: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: 4, paddingHorizontal: 4, paddingTop: 8 },
+  hand: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: 4, paddingHorizontal: 4, paddingTop: 6 },
   fixedBtn: { flex: 1, flexBasis: 0, minWidth: 0, marginHorizontal: 0, marginVertical: 0 },
   devText: { ...TYPE.microTitle, color: C.textDim },
   row: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center' },
   emptyRow: { height: EMPTY_ROW, paddingTop: 0, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center' },
-  emptyRowTxt: { ...TYPE.micro, color: UI.ink.low },
+  emptyRowTxt: { ...TYPE.microTitle, color: UI.ink.low },
   confirmBg: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.75)', alignItems: 'center', justifyContent: 'center' },
   // Tutorial: lo que se explica brilla en dorado y el bocadillo flota sobre el campo.
   tutoLit: { borderWidth: 2, borderColor: C.goldHi, borderRadius: 8, shadowColor: C.goldHi, shadowOpacity: 0.9, shadowRadius: 10, shadowOffset: { width: 0, height: 0 }, elevation: 8 },
@@ -1706,7 +1723,7 @@ const st = StyleSheet.create({
   budgetTxtUsed: { color: UI.ink.low, textDecorationLine: 'line-through' },
   actionGrid: { flexGrow: 1, alignContent: 'center', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 5, paddingHorizontal: 2, paddingVertical: 3 },
   gridBtn: { width: '49.4%', flexGrow: 0, flexShrink: 0, minWidth: 0, marginHorizontal: 0, marginVertical: 0 },
-  goal: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 20 },
+  goal: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 22 },
   moveInfo: { gap: 2, paddingVertical: 2 },
   moveInfoTxt: { ...TYPE.hudText, color: C.text },
   moveInfoName: { ...TYPE.inlineEmphasis, color: C.goldHi },

@@ -44,10 +44,16 @@ const { chromium } = require('playwright');
       assert.ok(rects.every(r=>r.height<=46),'Botones compactos, también con nombres largos');
       const controls=await page.getByTestId('combat-controls').boundingBox();
       const field=await page.getByTestId('combat-field').boundingBox();
+      const initiative=await page.getByTestId('combat-initiative').boundingBox();
+      assert.ok(initiative.y<=field.y+2 && initiative.height<=38,'Iniciativa pegada arriba');
+      const serif=await page.getByText('Vanguardia',{exact:true}).evaluate(n=>getComputedStyle(n).fontFamily);
+      assert.match(serif,/MarcellusSC-Regular/,'Las posiciones tienen letra de título');
       if(width<height) {
         // La franja del turno (antes el registro dentro del campo) va ahora entre el campo y los botones.
         const info=await page.getByTestId('combat-info').boundingBox();
         assert.ok(field.height+info.height>=height*.6,'El campo y su franja conservan la mayor parte del alto');
+        assert.ok(info.height<=56,'La franja informativa en reposo es compacta');
+        assert.ok(field.height>=height*.60,'El campo ocupa la mayor parte de la pantalla vertical');
         assert.ok(field.y+field.height<=controls.y+2,'El campo no se solapa con los controles');
       }
       await page.screenshot({path:`/tmp/mazmorreo-compacto-${width}x${height}.png`});
@@ -91,6 +97,30 @@ const { chromium } = require('playwright');
         const hand=await page.getByTestId('combat-action-scroll').getByRole('button').evaluateAll(n=>n.map(x=>{const r=x.getBoundingClientRect();return {y:r.top,h:r.height};}));
         assert.ok(hand.length>2 && hand.every(b=>Math.abs(b.y-hand[0].y)<2 && Math.abs(b.h-hand[0].h)<2),'Habilidades como cartas de mano en una sola fila');
       }
+      if(width===390) {
+        await page.evaluate(async root=>{
+          const {useStore}=await import(`${root}/src/store.ts`);
+          const cb=useStore.getState().combat;
+          const unit=cb.units.find(u=>u.side==='party');
+          useStore.setState({combat:{...cb,pops:{...cb.pops,[unit.key]:{id:999999,n:7,kind:'dmg'}}}});
+        }, `/@fs${process.cwd()}`);
+        const damage=page.getByTestId('combat-damage-number').first();
+        await damage.waitFor();
+        assert.match(await damage.evaluate(n=>getComputedStyle(n).fontFamily),/MarcellusSC-Regular/,'Daño animado en letra de título');
+      }
+      // La otra cabecera se integra con el menú web, sin una banda vacía encima.
+      await page.evaluate(async root=>{
+        const {useStore}=await import(`${root}/src/store.ts`);
+        useStore.setState({combat:undefined,screen:'game',queue:[]});
+      }, `/@fs${process.cwd()}`);
+      const header=await page.getByTestId('explore-header').boundingBox();
+      const main=await page.getByTestId('explore-header-main').boundingBox();
+      const webMenu=await page.getByRole('button',{name:'Menú',exact:true}).boundingBox();
+      const record=await page.getByRole('button',{name:'Registro de la partida',exact:true}).boundingBox();
+      assert.ok(header&&main&&main.y<=header.y+6,'Cabecera de mapa sin banda superior');
+      assert.ok(webMenu&&record&&record.x+record.width<=webMenu.x,'El registro no se solapa con el menú');
+      assert.ok(Math.abs(record.y-webMenu.y)<=5,'Menú y registro en la misma fila');
+      await page.screenshot({path:`/tmp/mazmorreo-explorar-${width}x${height}.png`});
       assert.deepEqual(errors,[]);
       console.log(`PASS compacto ${width}x${height}: categorías, mano de cartas, panel fijo y cuatro aliados visibles`);
       await page.close();

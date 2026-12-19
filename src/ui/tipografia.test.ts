@@ -26,3 +26,10 @@ test.each(['HABILIDADES', 'ESCONDERSE'])('%s conserva el ajuste compacto', label
   expect(layout.lines.length).toBeLessThanOrEqual(2);
   expect(layout.fontSize).toBeGreaterThanOrEqual(10);
 });
+
+test('los rótulos tácticos y los números de daño conservan la familia de títulos', () => {
+  for (const style of [TYPE.divider, TYPE.dividerCompact, TYPE.microTitle, TYPE.damageNumber, TYPE.cardMiss, TYPE.cardNote, TYPE.floatingNumber]) {
+    expect(style.fontFamily).toBe(F.title);
+  }
+  expect(TYPE.hudLog.fontFamily).toBe(F.rules);
+});

@@ -8,6 +8,7 @@ import { useRuedaZoom } from '../ui/rueda';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IMG, ImgKey } from '../assets';
 import { C, TYPE } from '../theme';
+import { WEB_BAR } from '../platform';
 import { useStore } from '../store';
 import { hasPortraitFrame } from '../data/portraitFrames';
 import { SvgFaceImage } from '../ui/FaceImage';
@@ -249,6 +250,8 @@ export function Explore() {
   const { game, queue, walking, walkTo, walkStep, next, rest, trapChoice, approach, edit, zoom, setZoom, goTown, drop, pickUp, sceneChoose, sceneLeave, swapOut, reread, devPass, stabilize, leaveAsk, leave } = useStore();
   const g = game!;
   const ins = useSafeAreaInsets();
+  // El menú web cabe en el extremo de la primera fila; no necesita una fila vacía.
+  const headerTop = Math.max(0, ins.top - WEB_BAR);
   const win = useWindowDimensions();
   // Daño fuera de combate (trampas): número rojo sobre la carta pequeña de quien lo recibe.
   const hpBefore = useRef<Record<string, number>>({});
@@ -705,14 +708,14 @@ export function Explore() {
 
       {/* Cabecera compacta (el autor 2026-12-01): zona y botones en una línea; sala, nivel y progreso debajo;
           el objetivo en su franja, que se despliega entera al tocarla. */}
-      <View style={[st.top, { paddingTop: ins.top + 6 }]}>
+      <View testID="explore-header" style={[st.top, { paddingTop: headerTop + 3 }]}>
         {(() => {
           const p = zoneProgress(g);
           const hints = objectiveHints(g);
           const r = zoneById(g.zone).rooms[rooms.get(hkey(g.pos)) ?? -1];
           return (<>
-            <View style={st.topRow}>
-              <Text style={st.zone} numberOfLines={1}>{zoneById(g.zone).name}</Text>
+            <View testID="explore-header-main" style={[st.topRow, Platform.OS === 'web' && { paddingRight: WEB_BAR - 6 }]}>
+              <Text {...heading(1)} style={st.zone} numberOfLines={1}>{zoneById(g.zone).name}</Text>
               <View style={{ flex: 1 }} />
               <View style={st.chip}>
                 <Image source={IMG.icono_oro} style={{ width: 15, height: 15 }} />
@@ -946,10 +949,10 @@ const st = StyleSheet.create({
   // La caja de información crece con su contenido (con flex: 0 la web la dejaba a la altura del título).
   infoPanel: { flexGrow: 0, flexShrink: 1, flexBasis: 'auto' },
   hitNum: { ...TYPE.floatingNumber, position: 'absolute', top: '28%', alignSelf: 'center', color: C.damage, textShadowColor: '#000', textShadowRadius: 6 },
-  top: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 12, paddingBottom: 8, backgroundColor: 'rgba(8,6,4,0.82)', borderBottomWidth: 1, borderColor: 'rgba(224,181,110,0.12)' },
+  top: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 12, paddingBottom: 5, backgroundColor: 'rgba(8,6,4,0.82)', borderBottomWidth: 1, borderColor: 'rgba(224,181,110,0.12)' },
   topRow: { flexDirection: 'row', alignItems: 'center' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 28, paddingHorizontal: 9, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(224,181,110,0.18)', backgroundColor: 'rgba(9,7,5,0.72)' },
-  goalBar: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6, borderWidth: 1, borderColor: 'rgba(241,201,122,0.3)', backgroundColor: 'rgba(70,52,20,0.45)' },
+  goalBar: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, borderWidth: 1, borderColor: 'rgba(241,201,122,0.3)', backgroundColor: 'rgba(70,52,20,0.45)' },
   member: { flexDirection: 'row', alignItems: 'center', height: 44, paddingHorizontal: 6, borderRadius: 8, borderWidth: 1, borderColor: 'rgba(224,181,110,0.18)', backgroundColor: 'rgba(22,17,12,0.92)' },
   memberName: { ...TYPE.titleLabel, color: C.text, flexShrink: 1 },
   memberHp: { ...TYPE.hudValue, color: C.text },

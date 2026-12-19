@@ -28,7 +28,9 @@ Auditoría sobre master del 19-12-2026 (c9c30025): cinco aventuras, React Native
 | subtitle / hint | 16/22 y 13/18 | Barlow cursiva real |
 | button / buttonSmall | 17/22 y 14/18 | Marcellus SC |
 | HUD texto / registro | 12/15 y 13/17 | Barlow regular o seminegrita |
-| micro / rótulos de campo | 11/14 y excepciones de 8–10 | Barlow |
+| micro | 11/14 | Barlow |
+| rótulos de posiciones (divider / dividerCompact) | 11/13 y 9/11 | Marcellus SC |
+| números animados de daño, curación y estados | dinámicos según carta | Marcellus SC |
 | statValue / statLarge | 18/24 y 20/26 | Barlow seminegrita |
 
 `TYPE_FIT` contiene las excepciones dependientes del ancho, la geometría de cartas, los nombres largos y los botones de combate. Se conservan las fórmulas de ajuste, alturas de las franjas, colores e iconos. Los números de dados dibujados en SVG siguen en unidades de su viewBox (no son texto de lectura). Se conserva el espaciado especial de la confirmación OK y los carteles animados. La sintaxis de uso es `{ ...TYPE.body, color: C.text }`; una sección real puede usar `heading(2)` para el lector de pantalla y el nivel HTML. Para resaltar dentro de una frase, `TYPE.inlineEmphasis` cambia sólo el TTF, hereda el tamaño.
@@ -42,3 +44,6 @@ El menú HTML de la web consume los tokens del tema mediante variables CSS. La p
 - Combate en 320, 360, 390 px y apaisado: nombres de carta, PG/CA, rótulos de vanguardia/retaguardia, acciones de una o dos líneas, registro, iniciativa y resultados.
 - Probar aumento de tamaño de fuente de Android; no desactivar el escalado del sistema. El juego incluye interfaces deliberadamente compactas que deben revisarse visualmente en dispositivo real.
 - Comprobar carga local de los cinco TTF y ausencia de desbordamientos. Un build web no sustituye la comprobación en un APK instalado.
+
+### Revisión del 20-12-2026
+Comparado con `da73a730` (antes del cambio de fuentes `490acaaa` del sábado 19) y con `c9c30025` (antes de la auditoría). Los títulos históricos en Cinzel se siguen asignando a Marcellus SC. Los nombres de posiciones tenían Cormorant Garamond Bold; pasan explícitamente a los tokens ornamentales de Marcellus SC para recuperar su carácter de título. Los números de daño, curación y los avisos sobre las cartas mantienen la familia de títulos (sin negrita simulada), y la información corriente conserva Barlow.

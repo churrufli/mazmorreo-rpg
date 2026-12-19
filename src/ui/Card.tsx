@@ -400,7 +400,7 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
               opacity: popV.interpolate({ inputRange: [0, 0.2, 1, 1.15, 2], outputRange: [0, 1, 1, 1, 0] }),
               transform: [{ scale: popV.interpolate({ inputRange: [0, 1, 1.15, 2], outputRange: [0.3, 1, 1.15, 1.05] }) }, { translateY: popV.interpolate({ inputRange: [0, 1, 1.15, 2], outputRange: [10, 0, 0, -h * 0.08] }) }] }}>
               <View style={[st.pop, { backgroundColor: col.bg, borderColor: col.bd, borderWidth: popShown.kind === 'crit' ? 3 : 2, paddingHorizontal: pfs * 0.45, borderRadius: pfs }]}>
-                <Text style={[st.popTxt, { fontSize: pfs, lineHeight: pfs * TYPE_FIT.cardPopLine }]}>{popShown.kind === 'heal' ? '+' : '−'}{popShown.n}</Text>
+                <Text testID="combat-damage-number" style={[st.popTxt, { fontSize: pfs, lineHeight: pfs * TYPE_FIT.cardPopLine }]}>{popShown.kind === 'heal' ? '+' : '−'}{popShown.n}</Text>
               </View>
             </Animated.View>
           );
@@ -899,7 +899,7 @@ export function Slots({ s, size }: { s: NonNullable<CardInfo['slots']>; size: nu
 const st = StyleSheet.create({
   tip: { position: 'absolute', left: 10, right: 10, top: 70, backgroundColor: '#1b140d', borderWidth: 1, borderColor: C.goldHi, borderRadius: 8, padding: 10 },
   pop: { minWidth: 30, alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.6, shadowRadius: 6, elevation: 6 },
-  popTxt: { ...TYPE.cardNumber, color: '#fff', textShadowColor: '#000', textShadowRadius: 4 },
+  popTxt: { ...TYPE.damageNumber, color: '#fff', textShadowColor: '#000', textShadowRadius: 4 },
   intent: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', zIndex: 4 },
   intentIcon: { backgroundColor: '#7a1414', borderWidth: 2, borderColor: '#e0705f', alignItems: 'center', justifyContent: 'center', zIndex: 2 },
   // Sin elevation ni sombra: en Android, al quitarlas la carta podía quedarse en negro.
