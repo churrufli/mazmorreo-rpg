@@ -49,11 +49,6 @@
               "count": 2
             },
             {
-              "type": "prop",
-              "prop": "rails",
-              "count": 2
-            },
-            {
               "type": "encounter",
               "id": "z1_e01",
               "trigger": "seen",
@@ -441,11 +436,6 @@
               "detect_dc": 14,
               "reveals": "chest:z1_c02",
               "description": "Las marcas del cruce indican dónde escondieron los goblins un cofre en el Campamento de los mineros."
-            },
-            {
-              "type": "prop",
-              "prop": "rails",
-              "count": 3
             },
             {
               "type": "prop",
