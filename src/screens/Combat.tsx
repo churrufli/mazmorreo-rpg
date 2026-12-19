@@ -156,14 +156,15 @@ function AccionCarta({ w, tint, icon, art, cost, label, sel, off, disabled, badg
       {art ? (
         // Carta ilustrada: la escena llena el hueco del marco y se oscurece abajo para leer el nombre.
         <View style={{ position: 'absolute', left: w * 0.06, top: h * 0.04, width: w * 0.88, height: h * 0.92, borderRadius: 4, overflow: 'hidden' }}>
-          <Image source={art} style={StyleSheet.absoluteFill} resizeMode="cover" />
+          <Image source={art} style={{ position: 'absolute', left: 0, top: 0, width: w * 0.88, height: h * 0.92 }} resizeMode="cover" />
           <Svg width={w * 0.88} height={h * 0.92} style={StyleSheet.absoluteFill}>
             <Defs><LinearGradient id={`${id}s`} x1="0" y1="0" x2="0" y2="1"><Stop offset="0.5" stopColor="#000" stopOpacity={0} /><Stop offset="1" stopColor="#000" stopOpacity={0.85} /></LinearGradient></Defs>
             <Rect x={0} y={0} width={w * 0.88} height={h * 0.92} fill={`url(#${id}s)`} />
           </Svg>
         </View>
       ) : null}
-      <Image source={IMG.marco_carta_v3} style={StyleSheet.absoluteFill} resizeMode="stretch" />
+      {/* Ancho y alto explícitos: en Android, Image impone el tamaño del recurso y absoluteFill no lo estira. */}
+      <Image source={IMG.marco_carta_v3} style={{ position: 'absolute', left: 0, top: 0, width: w, height: h }} resizeMode="stretch" />
       {art ? null : <View style={{ position: 'absolute', left: 0, right: 0, top: h * 0.2, alignItems: 'center' }}><Icon path={icon} size={w * 0.5} color="#f0dfbd" rich /></View>}
       <Text numberOfLines={2} style={[st.handName, { fontSize: Math.max(10, w * 0.15), lineHeight: Math.max(10, w * 0.15) * 1.05 }]}>{sentence(label)}</Text>
       {badge ? <Text style={[st.handBadge, { color: badge.color }]}>{badge.text}</Text> : null}

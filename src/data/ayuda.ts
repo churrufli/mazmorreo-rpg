@@ -102,6 +102,9 @@ export const AYUDA_COMBATE: { title: string; text: string }[] = [
 ];
 
 export const NOVEDADES: { version: string; items: string[] }[] = [
+  { version: 'v0.150', items: [
+    'En Android, las cartas de la mano de combate vuelven a verse con su ilustración y su marco, como en la web.',
+  ] },
   { version: 'v0.149', items: [
     'Nueva aventura, la quinta y última: El despertar de la isla errante. Alguien ha robado los trofeos del baúl y la pista lleva a Puertosal, un puerto pesquero bajo los acantilados, frente a una isla que vuelve cada cien años. Cuatro zonas nuevas pintadas (la costa de los naufragios, los acantilados de la marea negra, la selva sobre el gigante y el monasterio del caparazón), criaturas del mar del SRD, la arponera Calixta y la guardiana del monasterio. Se sale de Puertosal con dos compañeros veteranos de las aventuras anteriores y Calixta se une en la costa: se lucha con cuatro desde el principio.',
     'Objetos nuevos en la isla: tridente, anillo de protección, escudo +1, brazales de defensa y perla de poder.',
