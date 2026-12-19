@@ -1,19 +1,17 @@
 .skip-link{position:fixed;z-index:100;top:8px;left:8px;transform:translateY(-160%);padding:12px 16px;background:#f0d7a8;color:#17120c;border-radius:3px;font:600 14px/1.2 var(--reading);text-decoration:none}
 .skip-link:focus{transform:translateY(0)}
 /* Mazmorreo — presentación editorial. Arte original, navegación clara y responsive. */
-@font-face{font-family:Cinzel;src:url('../../android/app/src/main/assets/fonts/Cinzel-Regular.ttf') format('truetype');font-weight:400;font-display:swap}
-@font-face{font-family:Cinzel;src:url('../../android/app/src/main/assets/fonts/Cinzel-Bold.ttf') format('truetype');font-weight:700;font-display:swap}
-@font-face{font-family:Cormorant;src:url('../../android/app/src/main/assets/fonts/CormorantGaramond-Medium.ttf') format('truetype');font-weight:500;font-display:swap}
-@font-face{font-family:Cormorant;src:url('../../android/app/src/main/assets/fonts/CormorantGaramond-Bold.ttf') format('truetype');font-weight:700;font-display:swap}
-@font-face{font-family:Cormorant;src:url('../../android/app/src/main/assets/fonts/CormorantGaramond-Italic.ttf') format('truetype');font-style:italic;font-display:swap}
-@font-face{font-family:Atkinson;src:url('../../android/app/src/main/assets/fonts/AtkinsonHyperlegibleNext-Regular.ttf') format('truetype');font-weight:400;font-display:swap}
-@font-face{font-family:Atkinson;src:url('../../android/app/src/main/assets/fonts/AtkinsonHyperlegibleNext-SemiBold.ttf') format('truetype');font-weight:600;font-display:swap}
+@font-face{font-family:Marcellus;src:url('../../android/app/src/main/assets/fonts/MarcellusSC-Regular.ttf') format('truetype');font-weight:400;font-display:swap}
+@font-face{font-family:Barlow;src:url('../../android/app/src/main/assets/fonts/BarlowSemiCondensed-Regular.ttf') format('truetype');font-weight:400;font-display:swap}
+@font-face{font-family:Barlow;src:url('../../android/app/src/main/assets/fonts/BarlowSemiCondensed-SemiBold.ttf') format('truetype');font-weight:600;font-display:swap}
+@font-face{font-family:Barlow;src:url('../../android/app/src/main/assets/fonts/BarlowSemiCondensed-Bold.ttf') format('truetype');font-weight:700;font-display:swap}
+@font-face{font-family:Barlow;src:url('../../android/app/src/main/assets/fonts/BarlowSemiCondensed-Italic.ttf') format('truetype');font-style:italic;font-display:swap}
 
 :root{
   color-scheme:dark;
   --bg:#0d0c0a;--surface:#171512;--surface-2:#211d17;--line:#393126;
   --gold:#d8b477;--gold-soft:#b99560;--ink:#f1eadf;--muted:#c1b8aa;
-  --display:Cinzel,Georgia,serif;--reading:Atkinson,Arial,sans-serif;--editorial:Cormorant,Georgia,serif;
+  --display:Marcellus,Georgia,serif;--reading:Barlow,Arial,sans-serif;--editorial:Barlow,Arial,sans-serif;
   --page:min(1280px,calc(100% - 64px));
 }
 *{box-sizing:border-box}

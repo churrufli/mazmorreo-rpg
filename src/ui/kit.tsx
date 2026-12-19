@@ -216,7 +216,7 @@ const PIEL: Record<string, ImgKey> = {
 };
 /** Texto de un botón del combate en minúsculas (salvo la primera): «ESPADA LARGA» → «Espada larga». */
 export const sentence = (t: string) => (t === t.toLocaleUpperCase('es-ES') ? t.charAt(0) + t.slice(1).toLocaleLowerCase('es-ES') : t);
-/** La letra sans (antes Inter, hoy Atkinson, algo más estrecha) en minúsculas ocupa unas cuatro quintas partes de lo que ocupa Cinzel en mayúsculas (medido en la web). */
+/** La letra del combate (Barlow Semi Condensed) en minúsculas ocupa menos de cuatro quintas partes de la tabla de avances en mayúsculas. */
 const INTER_K = 0.8;
 /**
  * Imagen de un lugar o un personaje dentro del botón, a la izquierda y fundiéndose hacia la derecha
@@ -262,10 +262,10 @@ export function Btn({ img, tint, label, onPress, onLongPress, disabled, off, sma
   tint?: string; label: string; onPress?: () => void; onLongPress?: () => void; disabled?: boolean; off?: boolean; small?: boolean; sub?: string; style?: ViewStyle; danger?: boolean; primary?: boolean; combatTone?: 'parent' | 'child'; onInfo?: () => void; icon?: string;
 }) {
   const { width: screenWidth, fontScale } = useWindowDimensions();
-  // Combate (segunda fase): letra sans legible (Atkinson Hyperlegible Next) en minúsculas, algo mayor que la de título en mayúsculas.
+  // Combate (segunda fase): letra sans legible (Barlow Semi Condensed) en minúsculas, algo mayor que la de título en mayúsculas.
   const combatFont = screenWidth < 350 ? 12.5 : 13.5;
   const caption = label.toLocaleUpperCase('es-ES');
-  // Fuera del combate, Cinzel tal cual se escribe (sin mayúsculas forzadas: variante B, el autor 2026-12-01).
+  // Fuera del combate, la letra de título tal cual se escribe (sin mayúsculas forzadas: variante B, el autor 2026-12-01).
   const shown = sentence(label);
   const k = combatTone ? INTER_K : 1;
   const dim = disabled || off;

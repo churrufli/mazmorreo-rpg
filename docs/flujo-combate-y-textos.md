@@ -17,7 +17,7 @@ La selección inteligente de una acción única podía ejecutar un ataque al toc
 
 - Se restauran los iconos en las categorías, también en móvil, usando el margen reservado a su izquierda.
 - Márgenes simétricos y texto centrado en todo el botón. Las categorías impares y una única acción hija quedan centradas en su fila. Los botones inferiores tienen anchuras iguales.
-- Las etiquetas de combate se calculan con los avances de la fuente Cinzel Bold incluida en el proyecto y con la escala de fuente del dispositivo. Se distribuyen en una o dos líneas por anchura real, sin puntos suspensivos. Las palabras largas de categorías tienen cortes silábicos; los nombres largos de acciones reciben el ancho mínimo necesario para seguir siendo legibles.
+- Las etiquetas de combate se calculan con una tabla de avances en mayúsculas (más anchos que la letra real, Barlow Semi Condensed) y con la escala de fuente del dispositivo. Se distribuyen en una o dos líneas por anchura real, sin puntos suspensivos. Las palabras largas de categorías tienen cortes silábicos; los nombres largos de acciones reciben el ancho mínimo necesario para seguir siendo legibles.
 - TERMINAR TURNO no lleva pestaña: es un control del turno y así reserva todo su ancho al texto. Las acciones y categorías conservan la pestaña independiente de 44×44 px.
 - Se mantiene el límite del panel y la cuadrícula compacta de dos categorías por fila. No se alteran reglas, estadísticas ni recursos del SRD.
 
