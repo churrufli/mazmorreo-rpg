@@ -31,7 +31,7 @@ export const P_CLARO: Record<string, string> = {
 };
 
 export const F = {
-  /** Títulos: Marcellus SC (solo tiene peso normal; titleBold usa la misma). */
+  /** Títulos: Marcellus SC (sólo tiene peso regular; titleBold es un alias histórico). */
   title: 'MarcellusSC-Regular',
   titleBold: 'MarcellusSC-Regular',
   /** Texto: Barlow Semi Condensed. */
@@ -42,6 +42,123 @@ export const F = {
   rules: 'BarlowSemiCondensed-Regular',
   rulesBold: 'BarlowSemiCondensed-SemiBold',
 };
+
+/** Tipografía de juego: mismos TTF locales y unidades lógicas en Android y web.
+ * Marcellus SC tiene sólo peso regular. El énfasis de Barlow se consigue con el
+ * archivo seminegrita/negrita; no se añade fontWeight ni fontStyle al alias.
+ */
+const face = (fontFamily: string, fontSize: number, lineHeight: number, letterSpacing = 0) =>
+  ({ fontFamily, fontSize, lineHeight, letterSpacing });
+const bodyFace = face(F.text, 16, 22);
+const readFace = face(F.text, 14, 20);
+const captionFace = face(F.text, 13, 18);
+const titleFace = face(F.title, 20, 26);
+const sectionFace = face(F.title, 16, 21);
+
+export const TYPE = {
+  display: face(F.title, 38, 46, 2),
+  heroName: face(F.title, 32, 40, 1),
+  chapter: face(F.title, 28, 35),
+  ending: face(F.title, 34, 42),
+  screenTitle: face(F.title, 22, 28, 0.5),
+  modalTitle: titleFace,
+  sectionTitle: sectionFace,
+  smallTitle: face(F.title, 14, 18),
+  titleLabel: face(F.title, 13, 17),
+  tagline: face(F.title, 14, 19, 1),
+  body: bodyFace,
+  reading: readFace,
+  readingItalic: face(F.italic, 14, 20),
+  narrative: face(F.text, 18, 24),
+  narrativeItalic: face(F.italic, 18, 24),
+  subtitle: face(F.italic, 16, 22),
+  bodyEmphasis: face(F.rulesBold, 16, 22),
+  bodyStrong: face(F.textBold, 16, 22),
+  readingEmphasis: face(F.rulesBold, 14, 20),
+  caption: captionFace,
+  captionEmphasis: face(F.rulesBold, 13, 18),
+  hint: face(F.italic, 13, 18),
+  label: face(F.title, 13, 17, 0.5),
+  micro: face(F.text, 11, 14),
+  microEmphasis: face(F.rulesBold, 11, 14),
+  microItalic: face(F.italic, 11, 14),
+  microTitle: face(F.title, 11, 14, 0.5),
+  eyebrow: face(F.rulesBold, 11, 14, 1),
+  upperLabel: { ...face(F.rulesBold, 11, 14, 1), textTransform: 'uppercase' as const },
+  chapterKicker: { ...face(F.title, 14, 18, 2), textTransform: 'uppercase' as const },
+  button: face(F.title, 17, 22, 0.6),
+  buttonSmall: face(F.title, 14, 18, 0.3),
+  buttonCombat: { fontFamily: F.rulesBold, letterSpacing: 0.15 },
+  buttonSub: face(F.text, 12, 16),
+  // Campo de batalla: los rótulos viven en franjas de altura fija.
+  hudText: face(F.text, 12, 15),
+  hudEmphasis: face(F.rulesBold, 12, 15),
+  hudLog: face(F.text, 13, 17),
+  hudLogEmphasis: face(F.rulesBold, 13, 17),
+  hudValue: face(F.rulesBold, 13, 17),
+  hudTiny: face(F.text, 10, 12),
+  roundLabel: face(F.text, 9, 11),
+  roundValue: face(F.title, 16, 18),
+  divider: { ...face(F.textBold, 10, 12, 0.8), textTransform: 'uppercase' as const },
+  dividerCompact: { ...face(F.textBold, 8, 10, 0.7), textTransform: 'uppercase' as const },
+  handBadge: face(F.rulesBold, 8.5, 11),
+  buttonBadge: face(F.text, 9.5, 12, 0.4),
+  statValue: face(F.rulesBold, 18, 24),
+  statLarge: face(F.rulesBold, 20, 26),
+  statTitle: face(F.title, 20, 26),
+  input: face(F.text, 18, 24),
+  inputName: titleFace,
+  inputHero: face(F.title, 26, 34),
+  inputConfirm: face(F.title, 26, 34, 10),
+  // Carteles animados y texto sobre ilustraciones, no texto de lectura.
+  combatIntro: face(F.title, 46, 56, 3),
+  combatRound: face(F.title, 40, 48, 6),
+  combatResult: face(F.title, 26, 34),
+  floatingNumber: face(F.title, 30, 38),
+  cardName: { fontFamily: F.textBold, letterSpacing: 0 },
+  cardData: { fontFamily: F.rulesBold, letterSpacing: 0 },
+  cardSecondary: { fontFamily: F.text, letterSpacing: 0 },
+  cardNumber: { fontFamily: F.title, letterSpacing: 0 },
+  cardNote: { fontFamily: F.title, letterSpacing: 0.5 },
+  cardMiss: { fontFamily: F.title, letterSpacing: 1 },
+  inlineEmphasis: { fontFamily: F.rulesBold },
+  inlineStrong: { fontFamily: F.textBold },
+  symbol: { fontSize: 26, lineHeight: 32, fontWeight: 'bold' as const },
+} as const;
+
+/** Las medidas dependientes de la carta o del ancho conservan su cálculo:
+ * cambiarlas todas por un tamaño fijo rompería el combate en móviles estrechos.
+ */
+export const TYPE_FIT = {
+  combatBreakpoint: 350,
+  combatButton: 13.5,
+  combatButtonCompact: 12.5,
+  combatTight: 11.5,
+  combatTighter: 10.5,
+  categorySizes: [16, 15, 14],
+  categoryStacked: 13.5,
+  categoryLineSide: 1.2,
+  categoryLineStacked: 1.05,
+  actionCardMin: 10,
+  actionCardLine: 1.05,
+  buttonLine: 1.3,
+  buttonMin: 9,
+  buttonSmallTwoLines: 11.5,
+  buttonTwoLines: 14,
+  cardMin: 9,
+  cardMax: 17,
+  cardStatMin: 8.5,
+  cardStatLine: 1.45,
+  cardNameSingle: 1.5,
+  cardNameDouble: 1.12,
+  cardPopMin: 14,
+  cardPopLine: 1.25,
+  cardMissMin: 12,
+  cardNoteMin: 11,
+  cardStatusMin: 14,
+  slotFontRatio: 0.55,
+  slotLineRatio: 0.7,
+} as const;
 
 /**
  * Sistema visual del combate (segunda fase, 2026-11-30): radios, márgenes, líneas, superficies y estados comunes.
@@ -82,7 +199,7 @@ const shade = (hex: string, k: number) => `#${[1, 3, 5].map(i => Math.round(pars
 
 /**
  * Lenguaje general de la interfaz (variante B, elegida por el autor el 2026-12-01): esquinas cortadas pequeñas,
- * filo fino de 1 px, cuero oscuro discreto y Cinzel sin mayúsculas forzadas. Tres pesos de botón:
+ * filo fino de 1 px, cuero oscuro discreto y Marcellus SC sin mayúsculas forzadas. Tres pesos de botón:
  * principal (oro), secundario (filo dorado apagado) y menor (casi sin filo). El oro intenso, solo para lo principal.
  */
 export const FRAME = {

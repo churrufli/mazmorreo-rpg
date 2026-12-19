@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { Animated, Image, ImageSourcePropType, ImageStyle, Pressable, StyleProp, StyleSheet, Text, TextStyle, View, ViewStyle, useWindowDimensions } from 'react-native';
+import { Animated, Image, ImageSourcePropType, ImageStyle, Platform, Pressable, StyleProp, StyleSheet, Text, TextStyle, View, ViewStyle, useWindowDimensions } from 'react-native';
 import Svg, { ClipPath, Defs, G, Image as SvgImage, LinearGradient, Mask, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { BTN_TONE, C, F, FRAME, FrameTier, HP_STOPS, P, P_CLARO, UI, tintTone } from '../theme';
+import { BTN_TONE, C, FRAME, FrameTier, HP_STOPS, P, P_CLARO, UI, tintTone, TYPE, TYPE_FIT } from '../theme';
 import { IMG, ImgKey } from '../assets';
 import { FACE } from '../data/caras';
 import { MONSTERS } from '../data/srd';
@@ -263,7 +263,7 @@ export function Btn({ img, tint, label, onPress, onLongPress, disabled, off, sma
 }) {
   const { width: screenWidth, fontScale } = useWindowDimensions();
   // Combate (segunda fase): letra sans legible (Barlow Semi Condensed) en minúsculas, algo mayor que la de título en mayúsculas.
-  const combatFont = screenWidth < 350 ? 12.5 : 13.5;
+  const combatFont = screenWidth < TYPE_FIT.combatBreakpoint ? TYPE_FIT.combatButtonCompact : TYPE_FIT.combatButton;
   const caption = label.toLocaleUpperCase('es-ES');
   // Fuera del combate, la letra de título tal cual se escribe (sin mayúsculas forzadas: variante B, el autor 2026-12-01).
   const shown = sentence(label);
@@ -285,10 +285,10 @@ export function Btn({ img, tint, label, onPress, onLongPress, disabled, off, sma
   let labelLayout = box && combatTone ? buttonLabelLayout(caption, box.width - textInset, combatFont * fontScale * k) : undefined;
   // Tres en una fila: antes de partir la palabra se prueba con letra algo menor.
   if (box && tight && labelLayout && labelLayout.lines.length > 1) {
-    const small1 = buttonLabelLayout(caption, box.width - textInset, 11.5 * fontScale * k);
+    const small1 = buttonLabelLayout(caption, box.width - textInset, TYPE_FIT.combatTight * fontScale * k);
     if (small1.lines.length === 1) labelLayout = small1;
     // Cuatro en una fila (categorías y Esquivar, maqueta v4): un paso más pequeño antes de partir.
-    else if (pinta) { const small2 = buttonLabelLayout(caption, box.width - textInset + 10, 10.5 * fontScale * k); if (small2.lines.length === 1) labelLayout = small2; }
+    else if (pinta) { const small2 = buttonLabelLayout(caption, box.width - textInset + 10, TYPE_FIT.combatTighter * fontScale * k); if (small2.lines.length === 1) labelLayout = small2; }
   }
   const c = small ? FRAME.cut.small : FRAME.cut.btn;
   // Las líneas en minúsculas, cortadas por los mismos sitios que las calculadas en mayúsculas.
@@ -302,12 +302,12 @@ export function Btn({ img, tint, label, onPress, onLongPress, disabled, off, sma
   const ink = combatTone ? (dim ? UI.ink.low : UI.ink.hi) : tone.ink;
   // Texto largo: en dos líneas con letra algo menor, sin que el botón crezca. Interlineado 1,3: con menos, Android
   // recortaba por abajo la segunda línea de la fuente de título.
-  const fs = combatTone ? combatFont : small ? 13 : 17;
+  const fs = combatTone ? combatFont : small ? TYPE.buttonSmall.fontSize : TYPE.button.fontSize;
   // Ancho medio de una mayúscula de la fuente de título con su espaciado: con menos, «CALCULAR CÓMO DESPLAZAR LA LOSA» se cortaba con «…».
   const two = !!box && caption.length * fs * (small ? 0.72 : 0.66) > box.width - textInset;
   const room = box ? box.width - textInset : 1;
   const halves = split2(shown);
-  const fs2 = combatTone ? combatFont : Math.max(9, Math.min(small ? 11.5 : 14, room / (Math.max(halves[0].length, halves[1].length) * 0.64)));
+  const fs2 = combatTone ? combatFont : Math.max(TYPE_FIT.buttonMin, Math.min(small ? TYPE_FIT.buttonSmallTwoLines : TYPE_FIT.buttonTwoLines, room / (Math.max(halves[0].length, halves[1].length) * 0.64)));
   // Respuesta al tocar: un brillo cálido que se enciende al instante y se apaga suave al soltar.
   const glow = useRef(new Animated.Value(0)).current;
   const lightTo = (v: number, ms: number) => { if (fxOn()) Animated.timing(glow, { toValue: v, duration: ms, easing: EASE.out, useNativeDriver: true }).start(); };
@@ -346,13 +346,13 @@ export function Btn({ img, tint, label, onPress, onLongPress, disabled, off, sma
           </Animated.View> : null}
           {showIcon ? <View pointerEvents="none" style={{ position: 'absolute', left: 10, top: 0, bottom: 0, justifyContent: 'center', opacity: dim ? 0.6 : 0.92 }}><Icon path={icon!} size={17} color={ink} /></View> : null}
           {corner && combatTone && !tight ? <View pointerEvents="none" style={{ position: 'absolute', right: 12, top: 0, bottom: 0, justifyContent: 'center', opacity: dim ? 0.45 : 0.7 }}><Icon path={corner} size={11} color={ink} /></View> : null}
-          {combatTone && tight && icon && (shownLines?.length ?? 1) === 1 ? <View pointerEvents="none" style={{ position: 'absolute', opacity: 0, flexDirection: 'row' }}><Text onLayout={e => setTw(e.nativeEvent.layout.width)} style={[s.btnText, s.btnTextCombat, { fontSize: labelFs, lineHeight: labelFs * 1.3 }]} numberOfLines={1}>{shown}</Text></View> : null}
+          {combatTone && tight && icon && (shownLines?.length ?? 1) === 1 ? <View pointerEvents="none" style={{ position: 'absolute', opacity: 0, flexDirection: 'row' }}><Text onLayout={e => setTw(e.nativeEvent.layout.width)} style={[s.btnText, s.btnTextCombat, { fontSize: labelFs, lineHeight: labelFs * TYPE_FIT.buttonLine }]} numberOfLines={1}>{shown}</Text></View> : null}
           {inline ? <View pointerEvents="none" style={{ position: 'absolute', left: iconLeft, top: 0, bottom: 0, justifyContent: 'center', opacity: dim ? 0.6 : 0.95 }}><Icon path={icon!} size={19} color="#f1dfb8" rich={!dim} /></View> : null}
-          {combatTone ? <Text testID="combat-button-label" style={[s.btnText, s.btnTextCombat, { ...shade, color: ink, fontSize: labelFs, lineHeight: labelFs * 1.3, textAlign: 'center', width: '100%' }]} numberOfLines={2} ellipsizeMode="clip">{shownLines?.join('\n') ?? shown}</Text> : two
-            ? <Text style={[s.btnText, { ...shade, color: ink, fontSize: fs2, lineHeight: fs2 * 1.3, letterSpacing: 0, textAlign: 'center' }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={combatTone ? 1 : 0.75}>{halves[1] ? `${halves[0]}\n${halves[1]}` : shown}</Text>
-            : <Text style={[s.btnText, small && s.btnTextSmall, { ...shade, color: ink, ...(combatTone ? { fontSize: combatFont, letterSpacing: 0 } : {}) }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={combatTone ? 1 : 0.7}>{shown}</Text>}
+          {combatTone ? <Text testID="combat-button-label" style={[s.btnText, s.btnTextCombat, { ...shade, color: ink, fontSize: labelFs, lineHeight: labelFs * TYPE_FIT.buttonLine, textAlign: 'center', width: '100%' }]} numberOfLines={2} ellipsizeMode="clip">{shownLines?.join('\n') ?? shown}</Text> : two
+            ? <Text style={[s.btnText, { ...shade, color: ink, fontSize: fs2, lineHeight: fs2 * TYPE_FIT.buttonLine, letterSpacing: 0, textAlign: 'center' }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={combatTone ? 1 : 0.75}>{halves[1] ? `${halves[0]}\n${halves[1]}` : shown}</Text>
+            : <Text style={[s.btnText, small && s.btnTextSmall, { ...shade, color: ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={combatTone ? 1 : 0.7}>{shown}</Text>}
           {onInfo ? <Pressable accessibilityRole="button" accessibilityLabel={`Información sobre ${label}`} onPress={e => { e.stopPropagation(); onInfo(); }} style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: tight ? 28 : 36, minHeight: combatTone ? 36 : 40 }} /> : null}
-          {sub ? <Text style={[s.btnSub, { fontFamily: F.rules, fontSize: 12, color: dim ? '#a29c90' : '#e4d6bb' }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{sub}</Text> : null}
+          {sub ? <Text style={[s.btnSub, { color: dim ? '#a29c90' : '#e4d6bb' }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{sub}</Text> : null}
           {badge ? <View pointerEvents="none" style={[s.badge, { borderColor: badge.color }]}><Text style={[s.badgeTxt, { color: badge.color }]} numberOfLines={1}>{badge.text}</Text></View> : null}
         </>
       )}
@@ -401,8 +401,14 @@ export function Panel({ children, style, tono }: { children: React.ReactNode; st
   </View>;
 }
 
+/** Mantiene el encabezado nativo y el nivel HTML real en React Native Web. */
+export function heading(level: 1 | 2 | 3) {
+  const role = { accessibilityRole: 'header' as const };
+  return Platform.OS === 'web' ? { ...role, 'aria-level': level } : role;
+}
+
 export const T = ({ children, style, h }: { children: React.ReactNode; style?: TextStyle | TextStyle[]; h?: 1 | 2 | 3 }) => (
-  <Text style={[h === 1 ? s.h1 : h === 2 ? s.h2 : h === 3 ? s.h3 : s.p, style]}>{children}</Text>
+  <Text {...(h ? heading(h === 3 ? 2 : 1) : {})} style={[h === 1 ? s.h1 : h === 2 ? s.h2 : h === 3 ? s.h3 : s.p, style]}>{children}</Text>
 );
 
 /** Icono MDI. Con `outline`, lleva borde oscuro y sombra (crecen con el icono) para verse sobre fondos de color. */
@@ -484,18 +490,18 @@ const s = StyleSheet.create({
   btnSmall: { paddingVertical: 6, paddingHorizontal: 12, minHeight: 44, marginVertical: 5, marginHorizontal: 3 },
   btnPressed: { transform: [{ translateY: 1 }, { scale: 0.985 }] },
   btnPressedCombat: { transform: [{ translateY: 1 }, { scale: 0.965 }] },
-  btnTextCombat: { fontFamily: F.rulesBold, letterSpacing: 0.15 },
+  btnTextCombat: { ...TYPE.buttonCombat },
   btnOff: { opacity: 0.55 },
-  btnText: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 17, letterSpacing: 0.6 },
-  btnTextSmall: { fontSize: 14, letterSpacing: 0.3 },
+  btnText: { ...TYPE.button, color: C.goldHi },
+  btnTextSmall: { ...TYPE.buttonSmall },
   badge: { position: 'absolute', bottom: -7, alignSelf: 'center', paddingHorizontal: 6, borderWidth: 1, borderRadius: 7, backgroundColor: '#1a1612', zIndex: 2 },
-  badgeTxt: { fontFamily: F.rules, fontSize: 9.5, lineHeight: 12, letterSpacing: 0.4 },
-  btnSub: { fontFamily: F.text, color: '#e6d6b8', fontSize: 13, marginTop: 1, textShadowColor: '#000000d0', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
+  badgeTxt: { ...TYPE.buttonBadge },
+  btnSub: { ...TYPE.buttonSub, color: '#e6d6b8', marginTop: 1, textShadowColor: '#000000d0', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
   panel: { backgroundColor: 'rgba(20,17,13,0.94)', borderColor: C.border, borderWidth: 1, borderRadius: 8, padding: 14, overflow: 'hidden' },
   panelBare: { backgroundColor: 'transparent', borderWidth: 0, borderRadius: 0, overflow: 'visible' },
   panelSkin: { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', opacity: 0.55 },
-  h1: { fontFamily: F.titleBold, color: C.gold, fontSize: 38, textAlign: 'center', letterSpacing: 2 },
-  h2: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 22, marginBottom: 6 },
-  h3: { fontFamily: F.title, color: C.gold, fontSize: 16, marginBottom: 4 },
-  p: { fontFamily: F.text, color: C.text, fontSize: 18, lineHeight: 24 },
+  h1: { ...TYPE.display, color: C.gold, textAlign: 'center' },
+  h2: { ...TYPE.screenTitle, color: C.goldHi, marginBottom: 6 },
+  h3: { ...TYPE.sectionTitle, color: C.gold, marginBottom: 4 },
+  p: { ...TYPE.narrative, color: C.text },
 });

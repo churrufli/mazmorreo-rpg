@@ -5,7 +5,7 @@ import { useEscritorio } from '../ui/escritorio';
 import { useTeclas } from '../ui/teclado';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IMG, ImgKey } from '../assets';
-import { C, P, F, UI } from '../theme';
+import { C, P, UI, TYPE, TYPE_FIT } from '../theme';
 import { WEB_BAR } from '../platform';
 import { foeList } from '../ui/anuncio';
 import { useStore } from '../store';
@@ -15,7 +15,7 @@ import { Pieza } from '../ui/pieza';
 import { statesOf } from '../ui/estados';
 import { ADVS, TOWNS, advOf } from '../engine/aventuras';
 import { LogModal } from '../ui/LogModal';
-import { Bg, Btn, sentence } from '../ui/kit';
+import { Bg, Btn, sentence, heading } from '../ui/kit';
 import { FaceImage } from '../ui/FaceImage';
 import { fxFull, fxOn } from '../ui/movimiento';
 import { getDevOpt, getFlag, markAction, seenAction, setFlag } from '../storage';
@@ -110,11 +110,11 @@ const CAT_H = 44;
 const catText = (t: string, fs: number) => t.length * fs * 0.46 + 4;
 function catLayout(labels: string[], rowW: number) {
   const free = rowW - (labels.length - 1) * 4;
-  for (const fs of [16, 15, 14]) {
+  for (const fs of TYPE_FIT.categorySizes) {
     const need = labels.map(t => catText(t, fs) + 21 + 30);
     if (need.reduce((a, b) => a + b, 0) <= free) return { side: true, fs, need };
   }
-  const fs = 13.5;
+  const fs = TYPE_FIT.categoryStacked;
   return { side: false, fs, need: labels.map(t => catText(t, fs) + 22) };
 }
 function CatBtn({ tint, icon, label, fs, side, grow, primary, off, disabled, lit, onPress, onLongPress, onInfo }: {
@@ -134,7 +134,7 @@ function CatBtn({ tint, icon, label, fs, side, grow, primary, off, disabled, lit
       </View>
       <View pointerEvents="none" style={[side ? st.catRow : st.catCol, (off || disabled) && { opacity: 0.6 }]}>
         <View><Icon path={icon} size={side ? 17 : 14} color="#f6e7c8" rich /></View>
-        <View><Text testID="combat-button-label" numberOfLines={1} style={[st.catTxt, { fontSize: fs, lineHeight: fs * (side ? 1.2 : 1.05) }]}>{label}</Text></View>
+        <View><Text testID="combat-button-label" numberOfLines={1} style={[st.catTxt, { fontSize: fs, lineHeight: fs * (side ? TYPE_FIT.categoryLineSide : TYPE_FIT.categoryLineStacked) }]}>{label}</Text></View>
       </View>
       <Pressable accessibilityRole="button" accessibilityLabel={`Información sobre ${up}`} onPress={e => { e.stopPropagation(); onInfo(); }} style={st.catInfo} />
     </Pressable>
@@ -166,7 +166,7 @@ function AccionCarta({ w, tint, icon, art, cost, label, sel, off, disabled, badg
       {/* Ancho y alto explícitos: en Android, Image impone el tamaño del recurso y absoluteFill no lo estira. */}
       <Image source={IMG.marco_carta_v3} style={{ position: 'absolute', left: 0, top: 0, width: w, height: h }} resizeMode="stretch" />
       {art ? null : <View style={{ position: 'absolute', left: 0, right: 0, top: h * 0.2, alignItems: 'center' }}><Icon path={icon} size={w * 0.5} color="#f0dfbd" rich /></View>}
-      <Text numberOfLines={2} style={[st.handName, { fontSize: Math.max(10, w * 0.15), lineHeight: Math.max(10, w * 0.15) * 1.05 }]}>{sentence(label)}</Text>
+      <Text numberOfLines={2} style={[st.handName, { fontSize: Math.max(TYPE_FIT.actionCardMin, w * 0.15), lineHeight: Math.max(TYPE_FIT.actionCardMin, w * 0.15) * TYPE_FIT.actionCardLine }]}>{sentence(label)}</Text>
       {badge ? <Text style={[st.handBadge, { color: badge.color }]}>{badge.text}</Text> : null}
       <Svg width={22} height={24} style={{ position: 'absolute', left: -5, top: -5 }}>
         <Defs><RadialGradient id={`${id}g`} cx="40%" cy="30%" rx="70%" ry="70%"><Stop offset="0" stopColor="#6fb0ff" /><Stop offset="0.6" stopColor="#1d4f9c" /><Stop offset="1" stopColor="#0d2a58" /></RadialGradient></Defs>
@@ -1265,7 +1265,7 @@ export function Combat() {
       {askSkip && tuto ? (
         <View style={st.confirmBg}>
           <Panel style={{ width: '86%' }}>
-            <Text style={st.initTitle}>¿Omitir el tutorial?</Text>
+            <Text {...heading(1)} style={st.initTitle}>¿Omitir el tutorial?</Text>
             <Text style={[st.stripTxt, { textAlign: 'center', marginBottom: 10 }]}>No volverá a salir en esta partida. Siempre podéis consultar «Cómo funciona el combate» en el botón de información.</Text>
             <Btn label="Seguir con el tutorial" primary onPress={() => setAskSkip(false)} />
             <Btn label="Omitir" danger onPress={() => { setAskSkip(false); tutoMark(TUTO_IDS); }} style={{ marginTop: 6 }} />
@@ -1275,7 +1275,7 @@ export function Combat() {
       {askEnd && !cb.result && !auto ? (
         <View style={st.confirmBg}>
           <Panel style={{ width: '86%' }}>
-            <Text style={st.initTitle}>¿Terminar el turno?</Text>
+            <Text {...heading(1)} style={st.initTitle}>¿Terminar el turno?</Text>
             <Text style={[st.stripTxt, { textAlign: 'center', marginBottom: 10 }]}>{`${me.name} aún no ha usado su acción, su acción adicional ni su movimiento.`}</Text>
             <Btn label="Seguir con el turno" primary onPress={() => setAskEnd(false)} />
             <Btn label="Terminar turno" danger onPress={() => finishTurn(true)} style={{ marginTop: 6 }} />
@@ -1285,7 +1285,7 @@ export function Combat() {
       {askFlee && fleeAct && !cb.result ? (
         <View style={st.confirmBg}>
             <Panel style={{ width: '86%' }}>
-              <Text style={st.initTitle}>¿Huir del combate?</Text>
+              <Text {...heading(1)} style={st.initTitle}>¿Huir del combate?</Text>
               <Text style={[st.stripTxt, { textAlign: 'center', marginBottom: 10 }]}>El grupo retrocede una casilla. Los enemigos se quedan como estaban y seguirán ahí.</Text>
               <Btn label="Seguir luchando" primary onPress={() => setAskFlee(false)} />
               <Btn label="Huir" danger onPress={() => { setAskFlee(false); go(fleeAct); }} style={{ marginTop: 6 }} />
@@ -1364,7 +1364,7 @@ function CombatHelp({ onClose }: { onClose: () => void }) {
     <Modal transparent animationType="fade" onRequestClose={onClose}>
       <View style={[st.helpBg, { paddingTop: ins.top + 16, paddingBottom: ins.bottom + 16 }]}>
         <View style={st.helpPanel}>
-          <Text style={st.helpTitle}>Cómo funciona el combate</Text>
+          <Text {...heading(1)} style={st.helpTitle}>Cómo funciona el combate</Text>
           <ScrollView style={{ flex: 1 }}>
             {/* Esquema de la pantalla con sus zonas numeradas. */}
             <View style={st.scheme}>
@@ -1392,7 +1392,7 @@ function CombatHelp({ onClose }: { onClose: () => void }) {
                 </View>
               </View>
             ))}
-            <Text style={st.helpSub}>Gestos</Text>
+            <Text {...heading(2)} style={st.helpSub}>Gestos</Text>
             {GESTOS_COMBATE.map((h, i) => (
               <View key={h.title} style={st.helpRow}>
                 <Icon path={[mdiGestureTap, mdiGestureTap, mdiCardsOutline][i]} size={26} />
@@ -1402,7 +1402,7 @@ function CombatHelp({ onClose }: { onClose: () => void }) {
                 </View>
               </View>
             ))}
-            <Text style={st.helpSub}>Reglas</Text>
+            <Text {...heading(2)} style={st.helpSub}>Reglas</Text>
             {AYUDA_COMBATE.map(h => (
               <View key={h.title} style={{ marginBottom: 10 }}>
                 <Text style={st.stripTitle}>{h.title}</Text>
@@ -1446,7 +1446,7 @@ function EncounterIntro({ cb, onDone }: { cb: ReturnType<typeof useStore.getStat
       ) : null}
       <FadeIn delay={900} style={{ width: boxW }}>
         <Panel>
-          <Text style={st.initTitle}>Iniciativa</Text>
+          <Text {...heading(1)} style={st.initTitle}>Iniciativa</Text>
           {/* Sorpresa (SRD 5.2.1): quien la sufre tira dos d20 y se queda con el peor; el otro se ve apagado. */}
           {surprised ? <Text style={st.initSurprise}>{surprised === 'enemy' ? '¡Los habéis sorprendido! Tiran con desventaja.' : '¡Os han sorprendido! Tiráis con desventaja.'}</Text> : null}
           {order.map((u, i) => {
@@ -1602,16 +1602,16 @@ function Projectile({ x, y, dx, dy, kind, color, t }: { x: number; y: number; dx
 const st = StyleSheet.create({
   toastBox: { position: 'absolute', left: 12, right: 12, alignItems: 'center', zIndex: 12 },
   toast: { flexDirection: 'row', alignItems: 'center', gap: 7, maxWidth: 360, paddingVertical: 6, paddingHorizontal: 12, borderRadius: UI.radius.pill, borderWidth: 1, backgroundColor: 'rgba(12,9,6,0.92)', shadowColor: '#000', shadowOpacity: 0.6, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 8 },
-  toastTxt: { flexShrink: 1, fontFamily: F.rulesBold, color: UI.ink.hi, fontSize: 12.5, lineHeight: 16 },
+  toastTxt: { ...TYPE.hudLogEmphasis, flexShrink: 1, color: UI.ink.hi },
   turns: { height: GEAR_H, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: UI.line.hair, borderRadius: UI.radius.lg, backgroundColor: UI.surface.glass, paddingHorizontal: 4 },
   roundBox: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, marginRight: 2, height: 30, paddingHorizontal: 9 },
-  roundSmall: { fontFamily: F.rules, color: UI.ink.mid, fontSize: 9, lineHeight: 11 },
-  roundNum: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 16, lineHeight: 18 },
+  roundSmall: { ...TYPE.roundLabel, color: UI.ink.mid },
+  roundNum: { ...TYPE.roundValue, color: C.goldHi },
   turnNow: { shadowColor: UI.sem.active, shadowOpacity: 0.85, shadowRadius: 7, shadowOffset: { width: 0, height: 0 }, elevation: 6 },
   menuBtn: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', marginLeft: 4 },
   menuPanel: { position: 'absolute', right: 6, width: 256, overflow: 'hidden', borderWidth: 1, borderColor: UI.line.soft, borderRadius: UI.radius.lg, backgroundColor: UI.surface.raised, paddingVertical: 4, zIndex: 30, elevation: 12, shadowColor: '#000', shadowOpacity: 0.6, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } },
   menuItem: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingHorizontal: 12 },
-  menuTxt: { fontFamily: F.rulesBold, color: UI.ink.hi, fontSize: 14 },
+  menuTxt: { ...TYPE.readingEmphasis, color: UI.ink.hi },
   // Zonas del campo: sin paneles; un rótulo pequeño centrado entre dos líneas finas, y la zona se ilumina al mover.
   band: { borderRadius: UI.radius.lg, paddingTop: LABEL_H + 7, paddingBottom: 2, marginVertical: 1, borderWidth: 1, borderColor: 'transparent' },
   side: { alignItems: 'center', marginHorizontal: 2, gap: 4 },
@@ -1623,13 +1623,13 @@ const st = StyleSheet.create({
   ghost: { position: 'absolute', top: 0, bottom: 0, zIndex: 8, alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 10 },
   ghostOff: { opacity: 0.55 },
   ghostBand: { borderRadius: UI.radius.lg, borderWidth: 1, borderColor: 'rgba(74,162,255,0.75)', backgroundColor: 'rgba(40,90,150,0.18)' },
-  ghostTxt: { fontFamily: F.textBold, color: C.goldHi, fontSize: 14 },
-  ghostSub: { fontFamily: F.rules, color: C.text, fontSize: 10, textAlign: 'center' },
+  ghostTxt: { ...TYPE.readingEmphasis, color: C.goldHi },
+  ghostSub: { ...TYPE.hudTiny, color: C.text, textAlign: 'center' },
   divider: { height: DIVIDER, width: '100%', maxWidth: 820, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12 },
   dividerRule: { flex: 1 },
-  dividerLabel: { position: 'absolute', left: 16, fontFamily: F.textBold, fontSize: 10, lineHeight: 12, includeFontPadding: false, letterSpacing: 0.8, textTransform: 'uppercase', textShadowColor: '#100b08', textShadowRadius: 4, paddingHorizontal: 4, backgroundColor: 'rgba(20,14,10,0.78)', borderRadius: 2, overflow: 'hidden' },
+  dividerLabel: { ...TYPE.divider, position: 'absolute', left: 16, includeFontPadding: false, textShadowColor: '#100b08', textShadowRadius: 4, paddingHorizontal: 4, backgroundColor: 'rgba(20,14,10,0.78)', borderRadius: 2, overflow: 'hidden' },
   zoneDivider: { height: ZONE_DIV, width: '100%', maxWidth: 820, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12 },
-  zoneDividerLabel: { position: 'absolute', left: 16, fontFamily: F.textBold, fontSize: 8, lineHeight: 10, includeFontPadding: false, letterSpacing: 0.7, textTransform: 'uppercase', textShadowColor: '#100b08', textShadowRadius: 3, paddingHorizontal: 3, backgroundColor: 'rgba(20,14,10,0.7)', borderRadius: 2, overflow: 'hidden' },
+  zoneDividerLabel: { ...TYPE.dividerCompact, position: 'absolute', left: 16, includeFontPadding: false, textShadowColor: '#100b08', textShadowRadius: 3, paddingHorizontal: 3, backgroundColor: 'rgba(20,14,10,0.7)', borderRadius: 2, overflow: 'hidden' },
   dividerEnemies: { top: 0, color: '#f0bba4' },
   dividerParty: { bottom: 0, color: '#f0dbad' },
   flankLabelBox: { position: 'absolute', top: 0, left: -40, right: -40, alignItems: 'center' },
@@ -1644,76 +1644,76 @@ const st = StyleSheet.create({
   cat: { height: CAT_H, minWidth: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
   catRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   catCol: { alignItems: 'center', gap: 1 },
-  catTxt: { fontFamily: F.textBold, color: '#f6e7c8', textShadowColor: '#000', textShadowRadius: 3, textAlign: 'center' },
+  catTxt: { ...TYPE.cardName, color: '#f6e7c8', textShadowColor: '#000', textShadowRadius: 3, textAlign: 'center' },
   catInfo: { position: 'absolute', right: 0, top: 0, width: 18, height: 18 },
   handSel: { shadowColor: '#ffb84a', shadowOpacity: 0.85, shadowRadius: 8, shadowOffset: { width: 0, height: 0 } },
-  handName: { position: 'absolute', left: 6, right: 6, bottom: 9, textAlign: 'center', fontFamily: F.textBold, color: '#efe2c8', textShadowColor: '#000', textShadowRadius: 3 },
-  handBadge: { position: 'absolute', left: 0, right: 0, bottom: '30%', textAlign: 'center', textShadowColor: '#000', textShadowRadius: 3, fontFamily: F.rulesBold, fontSize: 8.5 },
+  handName: { ...TYPE.cardName, position: 'absolute', left: 6, right: 6, bottom: 9, textAlign: 'center', color: '#efe2c8', textShadowColor: '#000', textShadowRadius: 3 },
+  handBadge: { ...TYPE.handBadge, position: 'absolute', left: 0, right: 0, bottom: '30%', textAlign: 'center', textShadowColor: '#000', textShadowRadius: 3 },
   // Franja del turno: quién juega y lo que le queda, el objetivo y lo último que ha pasado.
   info: { paddingHorizontal: 12, paddingVertical: 7, marginVertical: 3 },
   infoRow: { flexDirection: 'row', alignItems: 'center', minHeight: 26 },
-  who: { flex: 1, fontFamily: F.titleBold, color: C.goldHi, fontSize: 14.5 },
+  who: { ...TYPE.smallTitle, flex: 1, color: C.goldHi },
   budgetUsed: { opacity: 0.38 },
   cancel: { minHeight: 28, paddingHorizontal: 10, justifyContent: 'center', borderWidth: 1, borderColor: UI.line.soft, borderRadius: UI.radius.md, backgroundColor: 'rgba(75,55,32,0.6)' },
-  cancelTxt: { fontFamily: F.rulesBold, fontSize: 12, color: UI.ink.hi },
+  cancelTxt: { ...TYPE.hudEmphasis, color: UI.ink.hi },
   lastRow: { flexDirection: 'row', alignItems: 'center', minHeight: 22, borderTopWidth: StyleSheet.hairlineWidth, borderColor: UI.line.hair },
-  lastTxt: { flex: 1, fontFamily: F.rules, fontSize: 12.5 },
+  lastTxt: { ...TYPE.hudLog, flex: 1 },
   logPanel: { position: 'absolute', left: -1, right: -1, bottom: '100%', marginBottom: 2, backgroundColor: 'rgba(10,8,6,0.96)', borderWidth: 1, borderColor: UI.line.soft, borderRadius: UI.radius.lg, padding: 8, zIndex: 15 },
   logPanelDown: { bottom: undefined, top: '100%', marginBottom: 0, marginTop: 2 },
   logFull: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 34, marginTop: 4, borderTopWidth: StyleSheet.hairlineWidth, borderColor: UI.line.soft },
-  logFullTxt: { fontFamily: F.rulesBold, color: UI.ink.hi, fontSize: 12.5 },
+  logFullTxt: { ...TYPE.hudLogEmphasis, color: UI.ink.hi },
   helpBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.8)', paddingHorizontal: 16 },
   helpPanel: { flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center',  backgroundColor: C.panel, borderColor: C.gold, borderWidth: 1, borderRadius: 8, padding: 14 },
-  helpSub: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 17, marginTop: 6, marginBottom: 8, borderBottomWidth: 1, borderColor: C.border, paddingBottom: 2 },
+  helpSub: { ...TYPE.sectionTitle, color: C.goldHi, marginTop: 6, marginBottom: 8, borderBottomWidth: 1, borderColor: C.border, paddingBottom: 2 },
   helpRow: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 10 },
   num: { width: 22, height: 22, borderRadius: 11, backgroundColor: C.goldHi, alignItems: 'center', justifyContent: 'center' },
-  numTxt: { fontFamily: F.titleBold, color: '#1a130b', fontSize: 13 },
+  numTxt: { ...TYPE.titleLabel, color: '#1a130b' },
   scheme: { backgroundColor: '#0008', borderRadius: 8, padding: 8, marginBottom: 12, borderWidth: 1, borderColor: C.border },
   schemeRow: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginVertical: 4 },
   miniCard: { width: 38, height: 54, borderRadius: 4, borderWidth: 2, borderColor: C.border, backgroundColor: '#2a2119', alignItems: 'center', justifyContent: 'center' },
   schemeLine: { flexDirection: 'row', alignItems: 'center', gap: 4, marginHorizontal: 30, marginVertical: 2 },
   schemeRule: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: '#b48b51' },
   schemeLog: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#000a', borderRadius: 4, padding: 4, marginVertical: 2 },
-  schemeTxt: { fontFamily: F.text, color: C.text, fontSize: 13, flex: 1, marginLeft: 4 },
+  schemeTxt: { ...TYPE.caption, color: C.text, flex: 1, marginLeft: 4 },
   schemeBtns: { flexDirection: 'row', gap: 4, marginTop: 6 },
   schemeBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: C.gold, borderRadius: 4, padding: 4 },
-  helpTitle: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 20, textAlign: 'center', marginBottom: 10 },
+  helpTitle: { ...TYPE.modalTitle, color: C.goldHi, textAlign: 'center', marginBottom: 10 },
   introBg: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.78)', alignItems: 'center', justifyContent: 'center' },
-  introTitle: { fontFamily: F.titleBold, color: C.damage, fontSize: 46, letterSpacing: 3, textShadowColor: '#000', textShadowRadius: 12 },
-  introSub: { fontFamily: F.italic, color: C.text, fontSize: 18, textAlign: 'center', marginTop: 4, marginBottom: 16, paddingHorizontal: 20 },
-  initTitle: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 16, textAlign: 'center', marginBottom: 6 },
+  introTitle: { ...TYPE.combatIntro, color: C.damage, textShadowColor: '#000', textShadowRadius: 12 },
+  introSub: { ...TYPE.narrativeItalic, color: C.text, textAlign: 'center', marginTop: 4, marginBottom: 16, paddingHorizontal: 20 },
+  initTitle: { ...TYPE.modalTitle, color: C.goldHi, textAlign: 'center', marginBottom: 6 },
   initRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 3, borderBottomWidth: 1, borderColor: '#ffffff12' },
-  initName: { fontFamily: F.textBold, color: C.text, fontSize: 16, flex: 1, marginLeft: 8 },
-  initVal: { fontFamily: F.text, color: C.textDim, fontSize: 16 },
-  initSurprise: { fontFamily: F.text, color: C.text, fontSize: 14, textAlign: 'center', marginBottom: 6 },
-  initTag: { fontFamily: F.text, color: C.textDim, fontSize: 13 },
+  initName: { ...TYPE.bodyEmphasis, color: C.text, flex: 1, marginLeft: 8 },
+  initVal: { ...TYPE.body, color: C.textDim },
+  initSurprise: { ...TYPE.reading, color: C.text, textAlign: 'center', marginBottom: 6 },
+  initTag: { ...TYPE.caption, color: C.textDim },
   btn: { width: '31.5%' },
   // Botones fijos en una sola fila (el autor 2026-11-20).
   fixedRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 2, marginTop: 3, gap: 6 },
   hand: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: 4, paddingHorizontal: 4, paddingTop: 8 },
   fixedBtn: { flex: 1, flexBasis: 0, minWidth: 0, marginHorizontal: 0, marginVertical: 0 },
-  devText: { fontFamily: F.titleBold, fontSize: 11, color: C.textDim },
+  devText: { ...TYPE.microTitle, color: C.textDim },
   row: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center' },
   emptyRow: { height: EMPTY_ROW, paddingTop: 0, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center' },
-  emptyRowTxt: { fontFamily: F.text, color: UI.ink.low, fontSize: 11.5 },
+  emptyRowTxt: { ...TYPE.micro, color: UI.ink.low },
   confirmBg: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.75)', alignItems: 'center', justifyContent: 'center' },
   // Tutorial: lo que se explica brilla en dorado y el bocadillo flota sobre el campo.
   tutoLit: { borderWidth: 2, borderColor: C.goldHi, borderRadius: 8, shadowColor: C.goldHi, shadowOpacity: 0.9, shadowRadius: 10, shadowOffset: { width: 0, height: 0 }, elevation: 8 },
   tuto: { position: 'absolute', left: 10, right: 10, zIndex: 20, backgroundColor: '#1b140d', overflow: 'hidden', borderWidth: 2, borderColor: C.goldHi, borderRadius: 10, padding: 10 },
   budget: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingHorizontal: 12, height: 50 },
   budgetItem: { alignItems: 'center', gap: 1 },
-  budgetTxt: { fontFamily: F.rules, color: UI.ink.mid, fontSize: 10, lineHeight: 12 },
+  budgetTxt: { ...TYPE.hudTiny, color: UI.ink.mid },
   budgetTxtUsed: { color: UI.ink.low, textDecorationLine: 'line-through' },
   actionGrid: { flexGrow: 1, alignContent: 'center', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 5, paddingHorizontal: 2, paddingVertical: 3 },
   gridBtn: { width: '49.4%', flexGrow: 0, flexShrink: 0, minWidth: 0, marginHorizontal: 0, marginVertical: 0 },
   goal: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 20 },
   moveInfo: { gap: 2, paddingVertical: 2 },
-  moveInfoTxt: { fontFamily: F.text, color: C.text, fontSize: 12, lineHeight: 15 },
-  moveInfoName: { fontFamily: F.textBold, color: C.goldHi },
-  goalTxt: { flex: 1, fontFamily: F.textBold, color: C.goldHi, fontSize: 13, lineHeight: 16 },
+  moveInfoTxt: { ...TYPE.hudText, color: C.text },
+  moveInfoName: { ...TYPE.inlineEmphasis, color: C.goldHi },
+  goalTxt: { ...TYPE.hudLogEmphasis, flex: 1, color: C.goldHi },
   goalIntro: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#000a', borderColor: C.gold, borderWidth: 1, borderRadius: 6, padding: 8 },
-  goalIntroTxt: { flex: 1, fontFamily: F.textBold, color: C.goldHi, fontSize: 15, lineHeight: 19 },
-  logLine: { fontFamily: F.rules, color: C.text, fontSize: 12.5, lineHeight: 17 },
+  goalIntroTxt: { ...TYPE.readingEmphasis, flex: 1, color: C.goldHi },
+  logLine: { ...TYPE.hudLog, color: C.text },
   actions: { backgroundColor: 'rgba(10,9,7,0.94)', overflow: 'hidden', paddingTop: 6, paddingHorizontal: 6, borderTopWidth: 1, borderColor: UI.line.hair },
   btns: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
   actionFamily: { borderWidth: 1, borderColor: '#6e5431', borderRadius: 3, padding: 2, marginBottom: 2 },
@@ -1722,36 +1722,36 @@ const st = StyleSheet.create({
   categoryOrnate: { flex: 1, flexBasis: 0, minWidth: 0, marginHorizontal: 0, marginVertical: 0 },
   scrollerRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 0, borderTopWidth: 1, borderColor: '#5f4a2d', paddingTop: 2 },
   arrowSlot: { width: 20, alignItems: 'center', justifyContent: 'center' },
-  scrollArrow: { color: C.goldHi, fontSize: 26, fontWeight: 'bold' },
+  scrollArrow: { ...TYPE.symbol, color: C.goldHi },
   categoryButton: { flexGrow: 1, flexBasis: '46%', minHeight: 40, paddingHorizontal: 6, flexDirection: 'row', gap: 6, borderWidth: 1, borderColor: C.border, borderRadius: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(75,55,32,0.85)' },
   categorySelected: { borderColor: C.goldHi, backgroundColor: 'rgba(110,80,35,0.45)' },
-  categoryText: { fontFamily: F.textBold, color: C.text, fontSize: 12, textAlign: 'center' },
+  categoryText: { ...TYPE.hudEmphasis, color: C.text, textAlign: 'center' },
   categorySingle: { backgroundColor: 'rgba(50,39,24,0.92)', borderColor: C.gold },
   actionScroller: { maxHeight: 48, flex: 1 },
   actionChoices: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 2 },
-  wait: { fontFamily: F.italic, color: C.textDim, fontSize: 16, textAlign: 'center', paddingVertical: 14 },
+  wait: { ...TYPE.subtitle, color: C.textDim, textAlign: 'center', paddingVertical: 14 },
   strip: { position: 'absolute', left: 6, right: 6, backgroundColor: 'rgba(18,15,12,0.98)', overflow: 'hidden', borderColor: UI.line.soft, borderWidth: 1, borderRadius: UI.radius.lg, padding: 10 },
-  stripTitle: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 18 },
+  stripTitle: { ...TYPE.sectionTitle, color: C.goldHi },
   stripImg: { width: 40, height: 40 },
   blink: { position: 'absolute', left: -3, right: -3, top: -3, bottom: -3, borderRadius: 10, borderWidth: 3, borderColor: C.goldHi, zIndex: 3 },
   blinkActive: { left: -7, right: -7, top: -7, bottom: -7, borderRadius: 12, borderColor: '#ffffff', zIndex: 6 },
-  stripCost: { fontFamily: F.rules, color: C.textDim, fontSize: 12 },
-  stripHead: { fontFamily: F.rulesBold, color: C.goldHi, fontSize: 13.5, marginTop: 2 },
+  stripCost: { ...TYPE.hudText, color: C.textDim },
+  stripHead: { ...TYPE.captionEmphasis, color: C.goldHi, marginTop: 2 },
   odds: { marginTop: 6, marginBottom: 4, paddingVertical: 6, paddingHorizontal: 8, borderWidth: 1, borderColor: C.gold, borderRadius: 6, backgroundColor: 'rgba(201,162,74,0.14)' },
-  oddsTitle: { fontFamily: F.rulesBold, color: C.goldHi, fontSize: 13, marginBottom: 2 },
-  oddsRow: { fontFamily: F.rules, color: C.text, fontSize: 14, lineHeight: 21 },
-  oddsPct: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 19 },
-  oddsWhy: { fontFamily: F.rules, color: C.textDim, fontSize: 12 },
-  stripTxt: { fontFamily: F.rules, color: C.text, fontSize: 13.5, lineHeight: 19, marginTop: 2 },
-  stripAsk: { fontFamily: F.italic, color: C.goldHi, fontSize: 15, marginTop: 4 },
-  stripOff: { fontFamily: F.rulesBold, color: '#e8796b', fontSize: 13.5, marginTop: 4 },
+  oddsTitle: { ...TYPE.captionEmphasis, color: C.goldHi, marginBottom: 2 },
+  oddsRow: { ...TYPE.reading, color: C.text },
+  oddsPct: { ...TYPE.statTitle, color: C.goldHi },
+  oddsWhy: { ...TYPE.hudText, color: C.textDim },
+  stripTxt: { ...TYPE.reading, color: C.text, marginTop: 2 },
+  stripAsk: { ...TYPE.subtitle, color: C.goldHi, marginTop: 4 },
+  stripOff: { ...TYPE.readingEmphasis, color: '#e8796b', marginTop: 4 },
   stripBtns: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 6, marginTop: 6 },
   stripClose: { minHeight: 40, paddingHorizontal: 14, justifyContent: 'center', borderWidth: 1, borderColor: UI.line.soft, borderRadius: UI.radius.md },
-  stripCloseTxt: { fontFamily: F.rulesBold, color: UI.ink.hi, fontSize: 13 },
+  stripCloseTxt: { ...TYPE.captionEmphasis, color: UI.ink.hi },
   bannerWrap: { position: 'absolute', left: 0, right: 0, top: '38%', height: 74, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   bannerBand: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.72)', borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.gold },
-  endTxt: { fontFamily: F.titleBold, color: '#fff', fontSize: 26, textAlign: 'center', textShadowColor: '#000', textShadowRadius: 8 },
-  bannerTxt: { fontFamily: F.titleBold, color: '#fff', fontSize: 40, letterSpacing: 6, textShadowColor: '#000', textShadowRadius: 8 },
+  endTxt: { ...TYPE.combatResult, color: '#fff', textAlign: 'center', textShadowColor: '#000', textShadowRadius: 8 },
+  bannerTxt: { ...TYPE.combatRound, color: '#fff', textShadowColor: '#000', textShadowRadius: 8 },
   shine: { position: 'absolute', top: 4, bottom: 4, width: 26, backgroundColor: 'rgba(255,240,200,0.45)' },
 });
 
@@ -1769,7 +1769,7 @@ function XpBar({ xp, level, cap }: { xp: number; level: number; cap: number }) {
 }
 const xb = StyleSheet.create({
   box: { marginBottom: 10 },
-  txt: { fontFamily: F.rules, color: C.text, fontSize: 12, textAlign: 'center', marginBottom: 4 },
+  txt: { ...TYPE.hudText, color: C.text, textAlign: 'center', marginBottom: 4 },
   bar: { height: 8, borderRadius: 4, backgroundColor: 'rgba(0,0,0,0.45)', overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   fill: { height: '100%', backgroundColor: UI.sem.heal },
 });

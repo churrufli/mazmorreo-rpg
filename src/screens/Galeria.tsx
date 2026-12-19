@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { IMG, ImgKey } from '../assets';
-import { C, F } from '../theme';
-import { Btn, Crop, Panel } from '../ui/kit';
+import { C, TYPE } from '../theme';
+import { Btn, Crop, Panel, heading } from '../ui/kit';
 import { ADV_LIST, AdvId, TOWNS, TownId, advOf } from '../engine/aventuras';
 import { ITEMS, MONSTERS } from '../data/srd';
 import type { Game } from '../engine/game';
@@ -81,7 +81,7 @@ export function Galeria({ g }: { g: Game }) {
       </View>
       {cats.map(cat => (
         <View key={cat.title}>
-          <Text style={st.h}>{cat.title} <Text style={st.count}>{cat.pics.filter(p => p.known).length}/{cat.pics.length}</Text></Text>
+          <Text {...heading(2)} style={st.h}>{cat.title} <Text style={st.count}>{cat.pics.filter(p => p.known).length}/{cat.pics.length}</Text></Text>
           <View style={st.grid}>
             {cat.pics.map((p, i) => (
               <Pressable key={p.img + i} disabled={!p.known} accessibilityLabel={p.known ? p.name : `Sin descubrir${p.hint ? `: ${p.hint}` : ''}`}
@@ -106,7 +106,7 @@ export function Galeria({ g }: { g: Game }) {
               {open.list.map(p => (
                 <Pressable key={p.img} onPress={() => setOpen(undefined)} style={{ width, height, alignItems: 'center', justifyContent: 'center' }}>
                   <Image source={IMG[p.img]} style={{ width, height: height * (p.info ? 0.7 : 0.82) }} resizeMode="contain" />
-                  <Text style={st.fullName}>{p.name}</Text>
+                  <Text {...heading(1)} style={st.fullName}>{p.name}</Text>
                   {p.info ? <Text style={st.fullInfo}>{p.info}</Text> : null}
                 </Pressable>
               ))}
@@ -123,15 +123,15 @@ const st = StyleSheet.create({
   tabs: { flexDirection: 'row', gap: 6, marginBottom: 6 },
   tab: { flex: 1, borderWidth: 1, borderColor: C.gold, borderRadius: 14, paddingVertical: 6, paddingHorizontal: 8, alignItems: 'center' },
   tabOn: { backgroundColor: C.gold },
-  tabTxt: { fontFamily: F.textBold, color: C.goldHi, fontSize: 14 },
-  h: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 17, marginTop: 8, marginBottom: 4 },
-  count: { fontFamily: F.text, color: C.textDim, fontSize: 14 },
+  tabTxt: { ...TYPE.readingEmphasis, color: C.goldHi },
+  h: { ...TYPE.sectionTitle, color: C.goldHi, marginTop: 8, marginBottom: 4 },
+  count: { ...TYPE.reading, color: C.textDim },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
   thumb: { borderWidth: 1, borderColor: C.border, borderRadius: 4, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: '#0008' },
-  q: { fontFamily: F.titleBold, color: C.textDim, fontSize: 30 },
-  hint: { fontFamily: F.italic, color: C.textDim, fontSize: 13, marginTop: 2 },
+  q: { ...TYPE.floatingNumber, color: C.textDim },
+  hint: { ...TYPE.hint, color: C.textDim, marginTop: 2 },
   full: { flex: 1, backgroundColor: 'rgba(0,0,0,0.95)' },
-  fullName: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 20, marginTop: 8, textAlign: 'center' },
-  fullInfo: { color: C.text, fontFamily: F.rules, fontSize: 13, textAlign: 'center', paddingHorizontal: 24, marginTop: 4 },
+  fullName: { ...TYPE.modalTitle, color: C.goldHi, marginTop: 8, textAlign: 'center' },
+  fullInfo: { ...TYPE.caption, color: C.text, textAlign: 'center', paddingHorizontal: 24, marginTop: 4 },
   close: { position: 'absolute', top: 40, right: 12 },
 });

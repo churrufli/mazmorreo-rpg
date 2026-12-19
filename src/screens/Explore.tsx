@@ -7,7 +7,7 @@ import Svg, { Circle, ClipPath, Defs, G, Image as SvgImage, Mask, Path, Pattern,
 import { useRuedaZoom } from '../ui/rueda';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IMG, ImgKey } from '../assets';
-import { C, F } from '../theme';
+import { C, TYPE } from '../theme';
 import { useStore } from '../store';
 import { hasPortraitFrame } from '../data/portraitFrames';
 import { SvgFaceImage } from '../ui/FaceImage';
@@ -21,7 +21,7 @@ import { STUDY_DC, foeCount, sneakDc, studyWho, talked } from '../engine/sorpres
 import { MONSTERS } from '../data/srd';
 import { CardInfo, CardModal, Slots, charInfo } from '../ui/Card';
 import { Dialogue, FadeIn, HOLD_MS, Message, Portrait, Recap } from '../ui/Overlays';
-import { Bar, Btn, Icon, Panel } from '../ui/kit';
+import { Bar, Btn, Icon, Panel, heading } from '../ui/kit';
 import { fxFull, useFxMode } from '../ui/movimiento';
 import { AmbienteAgua, AmbienteAire, AmbienteSuelo, Vineta, useAmbientActive } from '../ui/ambiente';
 import { ElementoMapa } from '../ui/ElementoMapa';
@@ -918,7 +918,7 @@ function MapInfo({ g, onClose }: { g: ReturnType<typeof useStore.getState>['game
     <Modal transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={st.logBg} onPress={onClose}>
         <View style={[st.logPanel, st.infoPanel]}>
-          <Text style={st.logTitle}>{zoneById(g.zone).name}</Text>
+          <Text {...heading(1)} style={st.logTitle}>{zoneById(g.zone).name}</Text>
           {rows.map(([k, v]) => (
             <View key={k} style={st.infoRow}>
               <Text style={st.infoK}>{k}</Text>
@@ -939,42 +939,42 @@ function chestHidden(g: ReturnType<typeof useStore.getState>['game'] & object, i
 const st = StyleSheet.create({
   leaveBg: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: 20, zIndex: 30 },
   leavePanel: { width: '100%', maxWidth: 480, alignSelf: 'center' },
-  leaveTxt: { fontFamily: F.text, color: C.text, fontSize: 18, textAlign: 'center', marginBottom: 6 },
+  leaveTxt: { ...TYPE.narrative, color: C.text, textAlign: 'center', marginBottom: 6 },
   logBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.8)', padding: 16, paddingVertical: 50 },
   logPanel: { flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center',  backgroundColor: C.panel, borderColor: C.gold, borderWidth: 1, borderRadius: 8, padding: 14 },
-  logTitle: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 20, textAlign: 'center', marginBottom: 8 },
+  logTitle: { ...TYPE.modalTitle, color: C.goldHi, textAlign: 'center', marginBottom: 8 },
   // La caja de información crece con su contenido (con flex: 0 la web la dejaba a la altura del título).
   infoPanel: { flexGrow: 0, flexShrink: 1, flexBasis: 'auto' },
-  hitNum: { position: 'absolute', top: '28%', alignSelf: 'center', fontFamily: F.titleBold, fontSize: 30, color: C.damage, textShadowColor: '#000', textShadowRadius: 6 },
+  hitNum: { ...TYPE.floatingNumber, position: 'absolute', top: '28%', alignSelf: 'center', color: C.damage, textShadowColor: '#000', textShadowRadius: 6 },
   top: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 12, paddingBottom: 8, backgroundColor: 'rgba(8,6,4,0.82)', borderBottomWidth: 1, borderColor: 'rgba(224,181,110,0.12)' },
   topRow: { flexDirection: 'row', alignItems: 'center' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 28, paddingHorizontal: 9, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(224,181,110,0.18)', backgroundColor: 'rgba(9,7,5,0.72)' },
   goalBar: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6, borderWidth: 1, borderColor: 'rgba(241,201,122,0.3)', backgroundColor: 'rgba(70,52,20,0.45)' },
   member: { flexDirection: 'row', alignItems: 'center', height: 44, paddingHorizontal: 6, borderRadius: 8, borderWidth: 1, borderColor: 'rgba(224,181,110,0.18)', backgroundColor: 'rgba(22,17,12,0.92)' },
-  memberName: { fontFamily: F.titleBold, color: C.text, fontSize: 13, flexShrink: 1 },
-  memberHp: { fontFamily: F.rulesBold, color: C.text, fontSize: 13 },
-  memberMax: { fontFamily: F.rules, color: '#8d857a', fontSize: 12 },
+  memberName: { ...TYPE.titleLabel, color: C.text, flexShrink: 1 },
+  memberHp: { ...TYPE.hudValue, color: C.text },
+  memberMax: { ...TYPE.hudText, color: '#8d857a' },
   memberAc: { flexDirection: 'row', alignItems: 'center', gap: 2, marginLeft: 6 },
   infoRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 },
-  infoK: { fontFamily: F.text, color: C.textDim, fontSize: 16 },
-  infoV: { fontFamily: F.textBold, color: C.text, fontSize: 16, flexShrink: 1, textAlign: 'right', marginLeft: 12 },
-  zone: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 16, flexShrink: 1 },
+  infoK: { ...TYPE.body, color: C.textDim },
+  infoV: { ...TYPE.bodyEmphasis, color: C.text, flexShrink: 1, textAlign: 'right', marginLeft: 12 },
+  zone: { ...TYPE.sectionTitle, color: C.goldHi, flexShrink: 1 },
   prog: { flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 1 },
-  progTxt: { fontFamily: F.rules, color: C.textDim, fontSize: 12, flexShrink: 1 },
-  goal: { fontFamily: F.rules, color: C.text, fontSize: 13 },
-  goalHint: { fontFamily: F.rules, color: C.textDim, fontSize: 13, marginTop: 4 },
-  room: { fontFamily: F.italic, color: C.text, fontSize: 14 },
+  progTxt: { ...TYPE.hudText, color: C.textDim, flexShrink: 1 },
+  goal: { ...TYPE.caption, color: C.text },
+  goalHint: { ...TYPE.caption, color: C.textDim, marginTop: 4 },
+  room: { ...TYPE.hint, color: C.text },
   logBtn: { marginLeft: 6, width: 32, height: 32, borderRadius: 6, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(224,181,110,0.22)', backgroundColor: 'rgba(9,7,5,0.72)' },
   stack: { position: 'absolute', left: 12, right: 12, alignItems: 'center', gap: 6 },
   travel: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', gap: 8 },
   dying: { flexDirection: 'row', alignItems: 'center', gap: 8, width: '100%', maxWidth: 520, padding: 8, borderRadius: 8, borderWidth: 1, borderColor: '#a4382c', backgroundColor: 'rgba(40,10,8,0.92)' },
-  dyingName: { fontFamily: F.titleBold, color: '#f0a090', fontSize: 14 },
-  dyingTxt: { fontFamily: F.rules, color: C.text, fontSize: 12.5, lineHeight: 17 },
+  dyingName: { ...TYPE.smallTitle, color: '#f0a090' },
+  dyingTxt: { ...TYPE.hudLog, color: C.text },
   token: { position: 'absolute', left: 0, top: 0, width: S * 2, height: S * 2 },
   toastWrap: { alignItems: 'center' },
-  toast: { fontFamily: F.italic, color: C.text, fontSize: 16, backgroundColor: 'rgba(20,17,13,0.92)', borderColor: C.border, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 6, textAlign: 'center' },
-  hint: { textAlign: 'center', fontFamily: F.italic, color: C.goldHi, fontSize: 15, backgroundColor: 'rgba(0,0,0,0.6)', padding: 6, borderRadius: 6 },
-  gold: { fontFamily: F.rulesBold, color: C.text, fontSize: 13 },
+  toast: { ...TYPE.subtitle, color: C.text, backgroundColor: 'rgba(20,17,13,0.92)', borderColor: C.border, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 6, textAlign: 'center' },
+  hint: { ...TYPE.subtitle, textAlign: 'center', color: C.goldHi, backgroundColor: 'rgba(0,0,0,0.6)', padding: 6, borderRadius: 6 },
+  gold: { ...TYPE.hudValue, color: C.text },
   party: { position: 'absolute', bottom: 0, left: 0, right: 0, flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 9, paddingTop: 6, backgroundColor: 'rgba(8,6,4,0.8)' },
 });
 
