@@ -7,6 +7,14 @@ import { fullscreenAvailable, isFullscreen, toggleFullscreen } from './fullscree
 import { useStore } from '../src/store';
 import * as storage from '../src/storage';
 import { WEB_BAR } from '../src/platform';
+import { TYPE } from '../src/theme';
+
+// Los controles HTML de la web también consumen el tema único.
+for (const [role, style] of [['control', TYPE.readingEmphasis], ['reading', TYPE.reading]] as const) {
+  document.documentElement.style.setProperty(`--game-${role}-family`, `'${style.fontFamily}', Arial, sans-serif`);
+  document.documentElement.style.setProperty(`--game-${role}-size`, `${style.fontSize}px`);
+  document.documentElement.style.setProperty(`--game-${role}-line`, `${style.lineHeight}px`);
+}
 
 function saveProgress() {
   const { game, screen, combat } = useStore.getState();

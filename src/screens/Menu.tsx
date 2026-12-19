@@ -5,8 +5,8 @@ import { mdiAlertOutline, mdiDiceMultipleOutline, mdiPencilOutline, mdiShareVari
 import { useEscritorio } from '../ui/escritorio';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IMG } from '../assets';
-import { C, F } from '../theme';
-import { Bg, Btn, Crop, Icon, Panel, T } from '../ui/kit';
+import { C, TYPE } from '../theme';
+import { Bg, Btn, Crop, Icon, Panel, T, heading } from '../ui/kit';
 import { Sex, heroImg, randomName } from '../data/caras';
 import { useStore } from '../store';
 import * as storage from '../storage';
@@ -126,7 +126,7 @@ export function Title() {
       <View style={[st.titleWrap, { paddingTop: ins.top + 40 }]}>
         <Animated.View style={{ alignSelf: 'stretch', alignItems: 'center', opacity: logo, transform: [{ scale }] }}>
           <Image source={IMG.logo} style={{ width: lw, height: (lw * 340) / 1200 }} resizeMode="contain" accessibilityLabel="Mazmorreo" />
-          <Text style={{ fontFamily: F.title, color: C.goldHi, fontSize: 14, letterSpacing: 1, marginTop: 4, backgroundColor: 'rgba(0,0,0,0.55)', paddingHorizontal: 12, paddingVertical: 3, borderRadius: 12, overflow: 'hidden' }}>RPG con las reglas SRD 5.2</Text>
+          <Text style={{ ...TYPE.tagline, color: C.goldHi, marginTop: 4, backgroundColor: 'rgba(0,0,0,0.55)', paddingHorizontal: 12, paddingVertical: 3, borderRadius: 12, overflow: 'hidden' }}>RPG con las reglas SRD 5.2</Text>
         </Animated.View>
       </View>
       <FadeIn delay={1600} style={{ ...st.bottom, paddingBottom: ins.bottom + 30 }}>
@@ -251,14 +251,14 @@ function RestoreCopy({ onClose }: { onClose: () => void }) {
     <Modal transparent animationType="fade" onRequestClose={onClose}>
       <View style={st.delBg}>
         <Panel style={st.delPanel}>
-          <Text style={[st.slotTitle, { textAlign: 'center', fontSize: 18, marginBottom: 6 }]}>Restaurar una copia</Text>
+          <Text {...heading(1)} style={[st.slotTitle, TYPE.modalTitle, { textAlign: 'center', marginBottom: 6 }]}>Restaurar una copia</Text>
           {free ? (
             <>
               <Text style={[st.slotLine, { textAlign: 'center' }]}>
                 {abrirCopia ? `Elige el archivo de la copia o pega su texto. Irá a ${storage.slotName(free)}.` : `Pega el texto de la copia que guardaste. Irá a ${storage.slotName(free)}.`}
               </Text>
               {abrirCopia ? <Btn small label="Elegir archivo" onPress={() => abrirCopia!().then(t => t && restore(t))} /> : null}
-              <TextInput value={txt} onChangeText={t => { setTxt(t); setMsg(undefined); }} multiline autoCorrect={false} placeholder="Pega aquí la copia" placeholderTextColor="#5a4a36" style={[st.delInput, { fontFamily: F.text, fontWeight: 'normal', letterSpacing: 0, fontSize: 13, height: 90, textAlignVertical: 'top' }]} accessibilityLabel="Texto de la copia" />
+              <TextInput value={txt} onChangeText={t => { setTxt(t); setMsg(undefined); }} multiline autoCorrect={false} placeholder="Pega aquí la copia" placeholderTextColor="#5a4a36" style={[st.delInput, TYPE.caption, { height: 90, textAlignVertical: 'top' }]} accessibilityLabel="Texto de la copia" />
               {msg ? <Text style={[st.slotLine, { color: C.damage, textAlign: 'center' }]}>{msg}</Text> : null}
             </>
           ) : <Text style={[st.slotLine, { textAlign: 'center' }]}>Los tres archivos están ocupados. Borra uno antes con la papelera.</Text>}
@@ -279,8 +279,8 @@ function RenameSlot({ slot, onClose }: { slot: number; onClose: () => void }) {
     <Modal transparent animationType="fade" onRequestClose={onClose}>
       <View style={st.delBg}>
         <Panel style={st.delPanel}>
-          <Text style={[st.slotTitle, { textAlign: 'center', fontSize: 18, marginBottom: 6 }]}>Nombre del archivo</Text>
-          <TextInput value={txt} onChangeText={setTxt} autoFocus selectTextOnFocus maxLength={24} placeholder={`Archivo ${slot}`} placeholderTextColor="#5a4a36" style={[st.delInput, { letterSpacing: 0, fontSize: 20 }]} accessibilityLabel="Nombre del archivo de guardado" />
+          <Text {...heading(1)} style={[st.slotTitle, TYPE.modalTitle, { textAlign: 'center', marginBottom: 6 }]}>Nombre del archivo</Text>
+          <TextInput value={txt} onChangeText={setTxt} autoFocus selectTextOnFocus maxLength={24} placeholder={`Archivo ${slot}`} placeholderTextColor="#5a4a36" style={[st.delInput, TYPE.inputName]} accessibilityLabel="Nombre del archivo de guardado" />
           <View style={{ flexDirection: 'row' }}>
             <Btn small label="Cancelar" onPress={onClose} style={{ flex: 1 }} />
             <Btn small primary label="Guardar" onPress={() => { storage.setSlotName(slot, txt); onClose(); }} style={{ flex: 1 }} />
@@ -301,7 +301,7 @@ function DeleteSlot({ slot, onClose }: { slot: number; onClose: (deleted: boolea
         <Panel style={[st.delPanel, { borderColor: C.damage }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 6 }}>
             <Icon path={mdiAlertOutline} size={24} color={C.damage} />
-            <Text style={[st.slotTitle, { marginLeft: 8, fontSize: 18 }]}>Borrar {storage.slotName(slot)}</Text>
+            <Text {...heading(1)} style={[st.slotTitle, TYPE.modalTitle, { marginLeft: 8, flexShrink: 1 }]}>Borrar {storage.slotName(slot)}</Text>
           </View>
           <Text style={[st.slotLine, { textAlign: 'center' }]}>La partida se perderá para siempre. Escribe OK para confirmarlo.</Text>
           <TextInput value={txt} onChangeText={setTxt} autoCapitalize="characters" autoCorrect={false} maxLength={4} placeholder="OK" placeholderTextColor="#5a4a36" style={st.delInput} accessibilityLabel="Escribe OK para borrar" />
@@ -368,7 +368,7 @@ export function Create() {
   const forward = () => (step < 4 ? setStep(step + 1) : create(name.trim(), cls, sp, abil, img, hard));
   const head = (
       <>
-        <Text style={st.createTitle}>Crea a tu héroe</Text>
+        <Text {...heading(1)} style={st.createTitle}>Crea a tu héroe</Text>
         <View style={st.steps}>
           {STEPS.map((t, i) => (
             <Pressable key={t} onPress={() => i < step && setStep(i)} disabled={i >= step} accessibilityRole="button" accessibilityLabel={`Paso ${i + 1}: ${t}`} style={st.stepItem}>
@@ -535,50 +535,50 @@ const st = StyleSheet.create({
   titleWrap: { alignItems: 'center' },
   skip: { position: 'absolute', left: 12 },
   bottom: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: 28 },
-  version: { fontFamily: F.italic, color: C.textDim, textAlign: 'center', marginTop: 10, fontSize: 13 },
+  version: { ...TYPE.hint, color: C.textDim, textAlign: 'center', marginTop: 10 },
   saveInfo: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10, paddingVertical: 7, marginBottom: 6, backgroundColor: 'rgba(9,7,5,0.66)', borderTopWidth: 1, borderBottomWidth: 1, borderColor: 'rgba(224,181,110,0.16)' },
   saveImg: { width: 36, height: 36, borderRadius: 18, overflow: 'hidden', borderWidth: 1, borderColor: '#c9a25a' },
-  saveHero: { fontFamily: F.title, color: '#f1c97a', fontSize: 13 },
-  saveWhere: { fontFamily: F.rules, color: '#c9bca6', fontSize: 12, marginTop: 1 },
-  legal: { fontFamily: F.italic, color: C.textDim, textAlign: 'center', marginTop: 4, fontSize: 11, paddingHorizontal: 16 },
+  saveHero: { ...TYPE.titleLabel, color: '#f1c97a' },
+  saveWhere: { ...TYPE.hudText, color: '#c9bca6', marginTop: 1 },
+  legal: { ...TYPE.microItalic, color: C.textDim, textAlign: 'center', marginTop: 4, paddingHorizontal: 16 },
   trash: { padding: 6, alignSelf: 'flex-start' },
   delPanel: { width: '100%', maxWidth: 560, alignSelf: 'center' },
   delBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.8)', justifyContent: 'center', padding: 20 },
-  delInput: { fontFamily: F.titleBold, fontWeight: 'bold', color: C.goldHi, fontSize: 26, letterSpacing: 10, textAlign: 'center', borderWidth: 1, borderColor: C.border, borderRadius: 6, marginVertical: 12, paddingVertical: 8, backgroundColor: '#0008' },
+  delInput: { ...TYPE.inputConfirm, color: C.goldHi, textAlign: 'center', borderWidth: 1, borderColor: C.border, borderRadius: 6, marginVertical: 12, paddingVertical: 8, backgroundColor: '#0008' },
   slot: { flexDirection: 'row', marginVertical: 6, alignItems: 'center' },
   slotImg: { width: 56, height: 84, borderRadius: 4, marginRight: 12, backgroundColor: '#0008', borderWidth: 1, borderColor: C.border, overflow: 'hidden' },
-  createTitle: { textAlign: 'center', marginBottom: 8, fontFamily: F.titleBold, color: C.goldHi, fontSize: 20, letterSpacing: 2, textShadowColor: '#000', textShadowRadius: 8 },
+  createTitle: { ...TYPE.screenTitle, textAlign: 'center', marginBottom: 8, color: C.goldHi, textShadowColor: '#000', textShadowRadius: 8 },
   nameBox: { position: 'absolute', left: 16, right: 16, bottom: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   nameRow: { flexDirection: 'row', alignItems: 'center', flexShrink: 1, borderBottomWidth: 1, borderColor: C.gold, paddingHorizontal: 6 },
-  nameBig: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 32, letterSpacing: 1, marginRight: 6, textShadowColor: '#000', textShadowRadius: 10, flexShrink: 1 },
-  nameInput: { flex: 1, fontFamily: F.titleBold, color: C.goldHi, fontSize: 26, borderBottomWidth: 1, borderColor: C.goldHi, paddingVertical: 2, textAlign: 'center' },
+  nameBig: { ...TYPE.heroName, color: C.goldHi, marginRight: 6, textShadowColor: '#000', textShadowRadius: 10, flexShrink: 1 },
+  nameInput: { ...TYPE.inputHero, flex: 1, color: C.goldHi, borderBottomWidth: 1, borderColor: C.goldHi, paddingVertical: 2, textAlign: 'center' },
   dice: { marginLeft: 12, borderWidth: 1, borderColor: C.gold, borderRadius: 24, padding: 6, backgroundColor: '#000a' },
-  heroSub: { position: 'absolute', left: 0, right: 0, bottom: 6, textAlign: 'center', fontFamily: F.italic, color: C.text, fontSize: 17 },
-  slotTitle: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 16 },
-  slotLine: { fontFamily: F.text, color: C.text, fontSize: 16 },
-  slotDate: { fontFamily: F.italic, color: C.textDim, fontSize: 14 },
-  hint: { fontFamily: F.italic, color: C.textDim, textAlign: 'center', marginVertical: 6 },
-  label: { fontFamily: F.title, color: C.gold, fontSize: 13, marginTop: 8, marginBottom: 4, textAlign: 'center' },
+  heroSub: { ...TYPE.subtitle, position: 'absolute', left: 0, right: 0, bottom: 6, textAlign: 'center', color: C.text },
+  slotTitle: { ...TYPE.sectionTitle, color: C.goldHi },
+  slotLine: { ...TYPE.body, color: C.text },
+  slotDate: { ...TYPE.hint, color: C.textDim },
+  hint: { ...TYPE.hint, color: C.textDim, textAlign: 'center', marginVertical: 6 },
+  label: { ...TYPE.label, color: C.gold, marginTop: 8, marginBottom: 4, textAlign: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
   chip: { borderWidth: 1, borderColor: C.gold, backgroundColor: 'rgba(13,11,9,0.9)', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 8, margin: 4, minHeight: 44, minWidth: '42%', alignItems: 'center', justifyContent: 'center' },
-  chipRec: { fontFamily: F.title, color: C.goldHi, fontSize: 10, letterSpacing: 1 },
+  chipRec: { ...TYPE.microTitle, color: C.goldHi },
   steps: { flexDirection: 'row', justifyContent: 'center', marginBottom: 8, paddingHorizontal: 12 },
   stepItem: { flex: 1, alignItems: 'center' },
   stepLine: { position: 'absolute', top: 7, right: '50%', width: '100%', height: 1, backgroundColor: C.border },
   rombo: { width: 14, height: 14, transform: [{ rotate: '45deg' }], borderWidth: 1, borderColor: C.border, backgroundColor: C.bg },
   romboDone: { backgroundColor: C.gold, borderColor: C.gold },
   romboNow: { borderColor: C.goldHi, backgroundColor: C.goldHi, width: 16, height: 16 },
-  stepTxt: { fontFamily: F.title, color: C.textDim, fontSize: 11, marginTop: 6 },
-  recTag: { fontFamily: F.title, color: C.goldHi, fontSize: 12, textAlign: 'center', marginBottom: 4, letterSpacing: 1 },
+  stepTxt: { ...TYPE.microTitle, color: C.textDim, marginTop: 6 },
+  recTag: { ...TYPE.label, color: C.goldHi, textAlign: 'center', marginBottom: 4 },
   abRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 4, paddingHorizontal: 6, borderRadius: 6, borderWidth: 1, borderColor: 'transparent', minHeight: 40 },
   abSel: { borderColor: C.goldHi, backgroundColor: '#e0b56e22' },
-  abName: { fontFamily: F.textBold, color: C.text, fontSize: 17, flex: 1 },
+  abName: { ...TYPE.bodyEmphasis, color: C.text, flex: 1 },
   abDice: { flexDirection: 'row', marginRight: 8 },
-  abVal: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 20, width: 34, textAlign: 'right' },
-  abMod: { fontFamily: F.text, color: C.textDim, fontSize: 16, width: 34, textAlign: 'right' },
+  abVal: { ...TYPE.statTitle, color: C.goldHi, width: 34, textAlign: 'right' },
+  abMod: { ...TYPE.body, color: C.textDim, width: 34, textAlign: 'right' },
   chipOn: { backgroundColor: C.gold },
-  chipText: { fontFamily: F.textBold, color: C.goldHi, fontSize: 15 },
-  blurbT: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 15 },
-  blurb: { fontFamily: F.text, color: C.text, fontSize: 16, lineHeight: 21 },
-  blurbSmall: { fontFamily: F.italic, color: C.textDim, fontSize: 14, marginTop: 8 },
+  chipText: { ...TYPE.bodyEmphasis, color: C.goldHi },
+  blurbT: { ...TYPE.sectionTitle, color: C.goldHi },
+  blurb: { ...TYPE.body, color: C.text },
+  blurbSmall: { ...TYPE.hint, color: C.textDim, marginTop: 8 },
 });

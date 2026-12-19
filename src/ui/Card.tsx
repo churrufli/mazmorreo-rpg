@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Image, Modal, PanResponder, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { IMG, ImgKey } from '../assets';
-import { C, F, UI } from '../theme';
+import { C, UI, TYPE, TYPE_FIT } from '../theme';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
-import { Bar, Btn, Crop, Icon } from './kit';
+import { Bar, Btn, Crop, Icon, heading } from './kit';
 import { mdiBagPersonalOutline, mdiCardAccountDetailsOutline, mdiCheck, mdiChevronDown, mdiChevronUp, mdiStarShooting } from '@mdi/js';
 import { PopIn, Portrait } from './Overlays';
 import { FichaObjeto } from './FichaObjeto';
@@ -87,7 +87,7 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
   const h = w * (framed ? FIELD_RATIO : 1.5);
   // En la carta ampliada (full) los textos e iconos pueden llegar al doble de tamaño.
   const grow = full ? 2 : 1;
-  const fs = Math.max(9, Math.min(17 * grow, w * 0.11));
+  const fs = Math.max(TYPE_FIT.cardMin, Math.min(TYPE_FIT.cardMax * grow, w * 0.11));
   // En combate los PG cambian cuando llega el golpe (fxDelay), no antes: primero se ve el dado y luego baja la vida.
   const [hpLate, setHpLate] = useState(info.hp);
   useEffect(() => {
@@ -117,16 +117,16 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
   const twoLines = !full && !!halves && oneFs < nameCap * 0.8 && twoFs > oneFs * 1.15;
   const nameFs = twoLines ? twoFs : oneFs;
   const nameLines = twoLines ? 2 : 1;
-  const stripH = framed ? Math.max(h * 0.15, nameLines === 2 ? nameFs * 2.3 + 2 : nameFs * 1.5) : 0;
+  const stripH = framed ? Math.max(h * 0.15, nameLines === 2 ? nameFs * 2.3 + 2 : nameFs * TYPE_FIT.cardNameSingle) : 0;
   const ax = full ? w * 0.03 : 0, ay = full ? h * 0.013 : framed ? stripH : 0;
   const aw = full ? w * 0.94 : w, ah = full ? h * 0.974 : framed ? h - stripH - FRAMED_PLATE : h;
   // Franja de PG y CA dentro de la ilustración, abajo, sobre un degradado (como el nombre arriba): así los números
   // nunca tocan el borde de la carta. Con filo de bando, en su propia franja oscura.
   const plateH = framed ? FRAMED_PLATE : fs * 1.7, plateTop = framed ? h - FRAMED_PLATE : h * 0.975 - plateH;
   // Cifras (PG y CA): letra sans de interfaz, algo menor que la de título para que quepa «28/28».
-  const numFs = Math.max(8.5, fs * 0.88);
+  const numFs = Math.max(TYPE_FIT.cardStatMin, fs * 0.88);
   const statIconSize = framed ? Math.min(fs * 1.1, w * 0.115) : fs * 1.1;
-  const statTextSize = { fontSize: numFs, lineHeight: numFs * 1.45, height: numFs * 1.45 };
+  const statTextSize = { fontSize: numFs, lineHeight: numFs * TYPE_FIT.cardStatLine, height: numFs * TYPE_FIT.cardStatLine };
   const anim = useRef(new Animated.Value(1)).current;
   const shake = useRef(new Animated.Value(0)).current;
   const turnGlow = useRef(new Animated.Value(0)).current;
@@ -312,7 +312,7 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
           <Rect width={aw} height={nameFs * (1.2 * nameLines + 1.2)} fill="url(#nameG)" />
         </Svg>}
         <View style={[st.nameBand, framed ? { top: 0, height: stripH, left: w * 0.05 + stripMedal + 2, right: w * 0.05 + stripMedal + 2 } : { top: ay + h * 0.004, height: nameFs * (nameLines === 2 ? 2.3 : 1.5), left: ax, width: aw }]}>
-          <Text style={[st.name, { fontSize: nameFs, lineHeight: nameFs * (nameLines === 2 ? 1.12 : 1.5) }]} numberOfLines={nameLines}>{twoLines ? `${halves![0]}\n${halves![1]}` : info.name}</Text>
+          <Text style={[st.name, { fontSize: nameFs, lineHeight: nameFs * (nameLines === 2 ? TYPE_FIT.cardNameDouble : TYPE_FIT.cardNameSingle) }]} numberOfLines={nameLines}>{twoLines ? `${halves![0]}\n${halves![1]}` : info.name}</Text>
         </View>
         {/* Medallón de la clase: arriba a la izquierda, bajo el nombre, para saber de un vistazo quién es quién. */}
         {info.cls && framed ? (
@@ -393,14 +393,14 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
         ) : null}
         {popShown ? (() => {
           const big = popShown.kind === 'crit' ? 1.3 : 1;
-          const pfs = Math.max(14, w * 0.2) * big;
+          const pfs = Math.max(TYPE_FIT.cardPopMin, w * 0.2) * big;
           const col = popShown.kind === 'heal' ? { bg: '#1f5e2b', bd: '#7fcf8f' } : popShown.kind === 'crit' ? { bg: '#7a1414', bd: C.goldHi } : { bg: '#7a1414', bd: '#e0705f' };
           return (
             <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: h * 0.16, alignItems: 'center',
               opacity: popV.interpolate({ inputRange: [0, 0.2, 1, 1.15, 2], outputRange: [0, 1, 1, 1, 0] }),
               transform: [{ scale: popV.interpolate({ inputRange: [0, 1, 1.15, 2], outputRange: [0.3, 1, 1.15, 1.05] }) }, { translateY: popV.interpolate({ inputRange: [0, 1, 1.15, 2], outputRange: [10, 0, 0, -h * 0.08] }) }] }}>
               <View style={[st.pop, { backgroundColor: col.bg, borderColor: col.bd, borderWidth: popShown.kind === 'crit' ? 3 : 2, paddingHorizontal: pfs * 0.45, borderRadius: pfs }]}>
-                <Text style={[st.popTxt, { fontSize: pfs, lineHeight: pfs * 1.25 }]}>{popShown.kind === 'heal' ? '+' : '−'}{popShown.n}</Text>
+                <Text style={[st.popTxt, { fontSize: pfs, lineHeight: pfs * TYPE_FIT.cardPopLine }]}>{popShown.kind === 'heal' ? '+' : '−'}{popShown.n}</Text>
               </View>
             </Animated.View>
           );
@@ -409,18 +409,18 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
           <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: h * 0.2, alignItems: 'center',
             opacity: missV.interpolate({ inputRange: [0, 0.1, 0.7, 1], outputRange: [0, 1, 1, 0] }),
             transform: [{ translateY: missV.interpolate({ inputRange: [0, 1], outputRange: [6, -h * 0.08] }) }] }}>
-            <Text style={[st.missTxt, { fontSize: Math.max(12, w * 0.15) }]}>Fallo</Text>
+            <Text style={[st.missTxt, { fontSize: Math.max(TYPE_FIT.cardMissMin, w * 0.15) }]}>Fallo</Text>
           </Animated.View>
         ) : null}
         {noteShown ? (
           <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 2, right: 2, top: h * 0.4, alignItems: 'center',
             opacity: noteV.interpolate({ inputRange: [0, 0.08, 0.75, 1], outputRange: [0, 1, 1, 0] }),
             transform: [{ translateY: noteV.interpolate({ inputRange: [0, 1], outputRange: [8, -h * 0.06] }) }, { scale: noteV.interpolate({ inputRange: [0, 0.1, 0.2, 1], outputRange: [0.6, 1.15, 1, 1] }) }] }}>
-            <Text style={[st.noteTxt, { fontSize: Math.max(11, w * 0.13) }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{noteShown}</Text>
+            <Text style={[st.noteTxt, { fontSize: Math.max(TYPE_FIT.cardNoteMin, w * 0.13) }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{noteShown}</Text>
           </Animated.View>
         ) : null}
         {tag ? <Text style={[st.tag, { top: Math.max(h * 0.12, ay + nameFs * (nameLines === 2 ? 2.3 : 1.5) + 3), width: w - 12 }, tagColor ? { color: tagColor } : null]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{tag}</Text> : null}
-        {down ? <Text style={[st.downTxt, { fontSize: Math.max(14, w * 0.14) }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{info.dead ? 'MUERTO' : 'CAÍDO'}</Text> : null}
+        {down ? <Text style={[st.downTxt, { fontSize: Math.max(TYPE_FIT.cardStatusMin, w * 0.14) }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{info.dead ? 'MUERTO' : 'CAÍDO'}</Text> : null}
         {intent ? (
           // Intención del enemigo abajo de la ilustración, encima de los estados (si los hay) y de la barra de vida.
           <View pointerEvents="none" style={[st.intent, { top: plateTop - h * 0.012 - (info.states?.length ? orb + h * 0.008 : 0) - w * 0.24, height: w * 0.24 }]}>
@@ -669,7 +669,7 @@ function Sheet({ c, party, onGive, onDrop, onUse, onFlip }: { c: Char; party?: C
     ...(c.species === 'dragonborn' ? [['Ataque de aliento', `${c.racial ?? 0}`] as [string, string]] : []),
     ...(c.species === 'tiefling' && c.level >= 3 ? [['Reprensión infernal', `${c.racial ?? 0}`] as [string, string]] : []),
   ];
-  const section = (t: string) => <Text style={st.section}>{t}</Text>;
+  const section = (t: string) => <Text {...heading(2)} style={st.section}>{t}</Text>;
   const row = ({ id, title, tag, desc }: { id: string; title: string; tag?: string; desc: string }) => (
     <Pressable key={id} accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ expanded: expanded === id }} onPress={() => setExpanded(expanded === id ? undefined : id)} style={st.feat}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -703,7 +703,7 @@ function Sheet({ c, party, onGive, onDrop, onUse, onFlip }: { c: Char; party?: C
     <View style={st.sheetHead}>
       <View style={st.sheetPortrait}><Crop img={c.img} w={58} h={72} zoom={1.9} fy={0.18} /></View>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={st.sheetName} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{c.name}</Text>
+        <Text {...heading(1)} style={st.sheetName} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{c.name}</Text>
         <Text style={st.sheetSub} numberOfLines={1}>{CLASSES[c.cls].name} {SPECIES[c.species].name.toLowerCase()} · nivel {c.level}</Text>
         {chips.length ? <View style={st.chips}>{chips.map(([t, col]) => <Text key={t} style={[st.chip, { color: col, borderColor: col }]}>{t}</Text>)}</View> : null}
       </View>
@@ -744,7 +744,7 @@ function Sheet({ c, party, onGive, onDrop, onUse, onFlip }: { c: Char; party?: C
                 <Text style={st.abilName}>{ABIL_SHORT[a]}</Text>
               </View>
               <Text style={st.abilVal}>{sign(abilMod(c, a))}</Text>
-              <Text style={st.abilSave}>{score(c, a)} · salv. <Text style={pro ? { color: C.goldHi, fontFamily: F.rulesBold } : undefined}>{sign(saveBonus(c, a))}{pro ? ' ●' : ''}</Text></Text>
+              <Text style={st.abilSave}>{score(c, a)} · salv. <Text style={pro ? { ...TYPE.inlineEmphasis, color: C.goldHi } : undefined}>{sign(saveBonus(c, a))}{pro ? ' ●' : ''}</Text></Text>
             </Pressable>
           );
         })}
@@ -846,7 +846,7 @@ function MonsterSheet({ id, info, onFlip }: { id: string; info: CardInfo; onFlip
   const m = MONSTERS[id];
   return (
     <Pressable style={[st.sheet, { padding: 12 }]} onPress={onFlip} accessibilityLabel="Volver a la carta">
-      <Text style={st.sheetName}>{info.name}</Text>
+      <Text {...heading(1)} style={st.sheetName}>{info.name}</Text>
       <Text style={st.sheetSub}>{m.name} · {m.xp} PX</Text>
       <View style={st.row}>
         <Stat icon="icono_puntos_golpe" label="PG" value={`${Math.max(0, info.hp)}/${info.maxHp}`} />
@@ -889,7 +889,7 @@ export function Slots({ s, size }: { s: NonNullable<CardInfo['slots']>; size: nu
       {lv.map(i => (
         <View key={i} style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
           <Image source={IMG[s.have[i] > 0 ? ORB[i] : 'esfera_gastada']} style={{ position: 'absolute', width: size, height: size }} />
-          <Text style={[st.slotNum, { fontSize: size * 0.55, lineHeight: size * 0.7, textShadowRadius: Math.max(2, size * 0.14), textShadowOffset: { width: 0, height: size * 0.04 } }]}>{s.have[i]}</Text>
+          <Text style={[st.slotNum, { fontSize: size * TYPE_FIT.slotFontRatio, lineHeight: size * TYPE_FIT.slotLineRatio, textShadowRadius: Math.max(2, size * 0.14), textShadowOffset: { width: 0, height: size * 0.04 } }]}>{s.have[i]}</Text>
         </View>
       ))}
     </View>
@@ -899,7 +899,7 @@ export function Slots({ s, size }: { s: NonNullable<CardInfo['slots']>; size: nu
 const st = StyleSheet.create({
   tip: { position: 'absolute', left: 10, right: 10, top: 70, backgroundColor: '#1b140d', borderWidth: 1, borderColor: C.goldHi, borderRadius: 8, padding: 10 },
   pop: { minWidth: 30, alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.6, shadowRadius: 6, elevation: 6 },
-  popTxt: { fontFamily: F.titleBold, color: '#fff', textShadowColor: '#000', textShadowRadius: 4 },
+  popTxt: { ...TYPE.cardNumber, color: '#fff', textShadowColor: '#000', textShadowRadius: 4 },
   intent: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', zIndex: 4 },
   intentIcon: { backgroundColor: '#7a1414', borderWidth: 2, borderColor: '#e0705f', alignItems: 'center', justifyContent: 'center', zIndex: 2 },
   // Sin elevation ni sombra: en Android, al quitarlas la carta podía quedarse en negro.
@@ -912,13 +912,13 @@ const st = StyleSheet.create({
   edgeThin: { ...StyleSheet.absoluteFillObject, borderRadius: 8, borderWidth: 1, borderColor: 'rgba(176,176,170,0.7)', borderTopColor: 'rgba(214,214,206,0.85)' },
   medal: { position: 'absolute', backgroundColor: 'rgba(0,0,0,0.45)', borderWidth: 1, borderColor: 'rgba(232,206,150,0.55)', overflow: 'hidden', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.8, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } },
   band: { position: 'absolute', justifyContent: 'center' },
-  name: { fontFamily: F.textBold, color: '#f0d9a8', textAlign: 'center', includeFontPadding: false, textAlignVertical: 'center', textShadowColor: '#000', textShadowRadius: 3 },
+  name: { ...TYPE.cardName, color: '#f0d9a8', textAlign: 'center', includeFontPadding: false, textAlignVertical: 'center', textShadowColor: '#000', textShadowRadius: 3 },
   stats: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   statsPlate: { bottom: 0, borderTopWidth: 1, backgroundColor: '#0e0b08' },
   fieldSlots: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   stat: { flexDirection: 'row', alignItems: 'center' },
-  statTxt: { fontFamily: F.rulesBold, color: UI.ink.hi, marginLeft: 2, includeFontPadding: false, textAlignVertical: 'center', textShadowColor: '#000', textShadowRadius: 2 },
-  statMax: { fontFamily: F.rules, color: UI.ink.mid },
+  statTxt: { ...TYPE.cardData, color: UI.ink.hi, marginLeft: 2, includeFontPadding: false, textAlignVertical: 'center', textShadowColor: '#000', textShadowRadius: 2 },
+  statMax: { ...TYPE.cardSecondary, color: UI.ink.mid },
   fieldHealth: { color: '#fff3df', marginLeft: 1 },
   fieldHealthMax: { color: '#d8c6ae' },
   fieldArmor: { color: '#f6d69a', marginLeft: 1 },
@@ -927,20 +927,20 @@ const st = StyleSheet.create({
   help: { borderColor: '#5fbf72' },
   support: { borderColor: '#6fa8dc' },
   stateRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 4 },
-  stateName: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 15 },
-  stateDesc: { fontFamily: F.rules, color: C.text, fontSize: 12.5, lineHeight: 17 },
-  slotNum: { fontFamily: F.titleBold, color: '#fff4dc', textShadowColor: '#000', textShadowRadius: 3, includeFontPadding: false },
+  stateName: { ...TYPE.sectionTitle, color: C.goldHi },
+  stateDesc: { ...TYPE.hudLog, color: C.text },
+  slotNum: { ...TYPE.cardNumber, color: '#fff4dc', textShadowColor: '#000', textShadowRadius: 3, includeFontPadding: false },
   nameBand: { position: 'absolute', justifyContent: 'center' },
   orbs: { position: 'absolute', flexDirection: 'row', justifyContent: 'center', gap: 2 },
-  tag: { position: 'absolute', alignSelf: 'center', textAlign: 'center', fontFamily: F.rulesBold, color: C.goldHi, fontSize: 11, backgroundColor: 'rgba(0,0,0,0.72)', paddingHorizontal: 6, paddingVertical: 1, borderRadius: 99, overflow: 'hidden' },
-  deadNote: { color: C.textDim, textAlign: 'center', fontFamily: F.text, fontSize: 14, marginTop: 8, paddingHorizontal: 6 },
-  noteTxt: { fontFamily: F.titleBold, color: C.goldHi, letterSpacing: 0.5, textShadowColor: '#000', textShadowRadius: 6 },
-  missTxt: { fontFamily: F.titleBold, color: '#d8d2c4', letterSpacing: 1, textShadowColor: '#000', textShadowRadius: 5 },
-  downTxt: { position: 'absolute', top: '40%', alignSelf: 'center', maxWidth: '90%', textAlign: 'center', fontFamily: F.titleBold, color: C.damage, fontSize: 14 },
+  tag: { ...TYPE.microEmphasis, position: 'absolute', alignSelf: 'center', textAlign: 'center', color: C.goldHi, backgroundColor: 'rgba(0,0,0,0.72)', paddingHorizontal: 6, paddingVertical: 1, borderRadius: 99, overflow: 'hidden' },
+  deadNote: { ...TYPE.reading, color: C.textDim, textAlign: 'center', marginTop: 8, paddingHorizontal: 6 },
+  noteTxt: { ...TYPE.cardNote, color: C.goldHi, textShadowColor: '#000', textShadowRadius: 6 },
+  missTxt: { ...TYPE.cardMiss, color: '#d8d2c4', textShadowColor: '#000', textShadowRadius: 5 },
+  downTxt: { ...TYPE.cardNumber, position: 'absolute', top: '40%', alignSelf: 'center', maxWidth: '90%', textAlign: 'center', color: C.damage },
   modalBtn: { flex: 1, minHeight: 32, paddingVertical: 2, paddingHorizontal: 10, marginVertical: 2 },
   artBg: { ...StyleSheet.absoluteFillObject, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center' },
-  artName: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 18, marginTop: 4 },
-  artHint: { fontFamily: F.italic, color: C.textDim, fontSize: 13 },
+  artName: { ...TYPE.sectionTitle, color: C.goldHi, marginTop: 4 },
+  artHint: { ...TYPE.hint, color: C.textDim },
   modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.85)', alignItems: 'center', justifyContent: 'center' },
   face: { position: 'absolute', width: '100%', height: '100%', backfaceVisibility: 'hidden' },
   backFace: { borderRadius: 10, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(224,181,110,0.45)' },
@@ -948,48 +948,48 @@ const st = StyleSheet.create({
   sheetHead: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, paddingBottom: 8, backgroundColor: '#15110c' },
   sheetPortrait: { width: 58, height: 72, borderRadius: 6, overflow: 'hidden', borderWidth: 1, borderColor: '#c9a25a' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 4 },
-  chip: { fontFamily: F.rules, fontSize: 11, paddingHorizontal: 7, paddingVertical: 1, borderWidth: 1, borderRadius: 99, overflow: 'hidden' },
+  chip: { ...TYPE.micro, paddingHorizontal: 7, paddingVertical: 1, borderWidth: 1, borderRadius: 99, overflow: 'hidden' },
   sheetTabs: { flexDirection: 'row', gap: 3, padding: 3, marginHorizontal: 8, marginBottom: 2, borderRadius: 8, backgroundColor: 'rgba(0,0,0,0.35)', borderWidth: 1, borderColor: 'rgba(224,181,110,0.12)' },
   sheetTab: { flex: 1, flexDirection: 'row', gap: 4, paddingHorizontal: 2, paddingVertical: 7, alignItems: 'center', justifyContent: 'center', borderRadius: 6 },
   sheetTabActive: { backgroundColor: 'rgba(224,181,110,0.14)', borderWidth: 1, borderColor: 'rgba(224,181,110,0.35)' },
-  sheetTabText: { fontFamily: F.rules, fontSize: 13, color: C.textDim, flexShrink: 1 },
-  sheetName: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 19 },
-  sheetSub: { fontFamily: F.italic, color: C.textDim, fontSize: 16 },
-  section: { fontFamily: F.rulesBold, color: '#b8894a', fontSize: 11, letterSpacing: 1, marginTop: 6, marginBottom: 6, textTransform: 'uppercase' },
+  sheetTabText: { ...TYPE.caption, color: C.textDim, flexShrink: 1 },
+  sheetName: { ...TYPE.modalTitle, color: C.goldHi },
+  sheetSub: { ...TYPE.subtitle, color: C.textDim },
+  section: { ...TYPE.upperLabel, color: '#b8894a', marginTop: 6, marginBottom: 6 },
   row: { flexDirection: 'row', gap: 8, marginBottom: 10 },
   abilGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8, marginBottom: 6 },
   abil: { width: '31.5%', alignItems: 'center', paddingVertical: 7, borderRadius: 8, borderWidth: 1, borderColor: 'rgba(224,181,110,0.14)', backgroundColor: 'rgba(255,255,255,0.025)' },
-  abilName: { fontFamily: F.rulesBold, color: '#b8894a', fontSize: 11 },
-  abilVal: { fontFamily: F.rulesBold, color: C.text, fontSize: 21, marginVertical: 1 },
-  abilSave: { fontFamily: F.rules, color: '#8d857a', fontSize: 11 },
+  abilName: { ...TYPE.microEmphasis, color: '#b8894a' },
+  abilVal: { ...TYPE.statLarge, color: C.text, marginVertical: 1 },
+  abilSave: { ...TYPE.micro, color: '#8d857a' },
   statBox: { flex: 1, alignItems: 'center', paddingVertical: 7, borderRadius: 8, borderWidth: 1, borderColor: 'rgba(224,181,110,0.14)', backgroundColor: 'rgba(255,255,255,0.025)' },
-  statVal: { fontFamily: F.rulesBold, color: C.text, fontSize: 18 },
-  statMax2: { fontFamily: F.rules, color: '#8d857a', fontSize: 13 },
-  statLabel: { fontFamily: F.rules, color: '#8d857a', fontSize: 11 },
+  statVal: { ...TYPE.statValue, color: C.text },
+  statMax2: { ...TYPE.caption, color: '#8d857a' },
+  statLabel: { ...TYPE.micro, color: '#8d857a' },
   kv: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 7, borderBottomWidth: 1, borderColor: 'rgba(224,181,110,0.1)' },
-  kvKey: { fontFamily: F.rules, color: '#c9bca6', fontSize: 13 },
-  kvVal: { fontFamily: F.rulesBold, color: C.text, fontSize: 13 },
+  kvKey: { ...TYPE.caption, color: '#c9bca6' },
+  kvVal: { ...TYPE.captionEmphasis, color: C.text },
   res: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 8, borderBottomWidth: 1, borderColor: 'rgba(224,181,110,0.1)' },
-  resName: { fontFamily: F.rules, color: '#c9bca6', fontSize: 13 },
+  resName: { ...TYPE.caption, color: '#c9bca6' },
   pips: { flexDirection: 'row', flexWrap: 'wrap', gap: 3, justifyContent: 'flex-end', maxWidth: '55%' },
   pip: { width: 12, height: 12, borderRadius: 3, borderWidth: 1, borderColor: '#8a6a2c', transform: [{ rotate: '45deg' }], margin: 2 },
   pipOn: { backgroundColor: C.goldHi, borderColor: C.goldHi },
   feat: { paddingVertical: 9, borderBottomWidth: 1, borderColor: 'rgba(224,181,110,0.1)' },
-  featName: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 14, flex: 1 },
-  featTag: { fontFamily: F.rules, color: '#8d857a', fontSize: 11, marginHorizontal: 6 },
-  small: { fontFamily: F.rules, color: C.text, fontSize: 14, lineHeight: 20 },
+  featName: { ...TYPE.smallTitle, color: C.goldHi, flex: 1 },
+  featTag: { ...TYPE.micro, color: '#8d857a', marginHorizontal: 6 },
+  small: { ...TYPE.reading, color: C.text },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-start', gap: 6 },
   slot: { width: 58, height: 58, borderWidth: 1, borderColor: 'rgba(224,181,110,0.16)', borderRadius: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.35)' },
   slotSel: { borderColor: C.goldHi, borderWidth: 1.5, backgroundColor: 'rgba(224,181,110,0.12)' },
   slotOn: { borderColor: 'rgba(224,181,110,0.5)' },
-  stackN: { position: 'absolute', right: 3, bottom: 1, fontFamily: F.rulesBold, fontSize: 12, color: C.goldHi, textShadowColor: '#000', textShadowRadius: 3 },
+  stackN: { ...TYPE.hudEmphasis, position: 'absolute', right: 3, bottom: 1, color: C.goldHi, textShadowColor: '#000', textShadowRadius: 3 },
   onMark: { position: 'absolute', right: 3, top: 3, width: 14, height: 14, borderRadius: 7, backgroundColor: C.goldHi, alignItems: 'center', justifyContent: 'center' },
   equipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 },
   equip: { flexBasis: '48%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 6, padding: 6, borderRadius: 6, borderWidth: 1, borderColor: 'rgba(224,181,110,0.3)', backgroundColor: 'rgba(224,181,110,0.06)' },
-  equipSlot: { fontFamily: F.rules, color: '#8d857a', fontSize: 10.5 },
-  equipName: { fontFamily: F.rulesBold, color: C.text, fontSize: 12.5 },
+  equipSlot: { ...TYPE.micro, color: '#8d857a' },
+  equipName: { ...TYPE.hudLogEmphasis, color: C.text },
   itemBox: { marginTop: 10, padding: 10, borderWidth: 1, borderColor: 'rgba(224,181,110,0.3)', borderRadius: 8, backgroundColor: 'rgba(0,0,0,0.3)' },
-  itemName: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 14, marginBottom: 2 },
+  itemName: { ...TYPE.smallTitle, color: C.goldHi, marginBottom: 2 },
   featureCard: { borderWidth: 1, borderColor: C.border, borderRadius: 7, backgroundColor: '#211f1a', padding: 8, marginBottom: 5 },
-  featureTitle: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 15 },
+  featureTitle: { ...TYPE.sectionTitle, color: C.goldHi },
 });

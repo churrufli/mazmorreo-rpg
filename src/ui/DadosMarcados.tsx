@@ -2,9 +2,10 @@
 // Una cajita en la cabecera (mapa, pueblo y combate) y, al tocarla, el apartado con los dados en grande.
 import React, { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { C, F } from '../theme';
+import { C, TYPE } from '../theme';
 import { HIGH_MARK, LOW_MARK, MAX_MARKED } from '../engine/combat';
 import { DieShape } from './Overlays';
+import { heading } from './kit';
 
 const LOW_COLOR = '#e0705a';
 const EMPTY_COLOR = '#5a4a38';
@@ -39,7 +40,7 @@ function PanelDados({ marked, onClose }: { marked: number[]; onClose: () => void
     <Modal transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={st.bg} onPress={onClose}>
         <View style={st.panel}>
-          <Text style={st.title}>Dados marcados</Text>
+          <Text {...heading(1)} style={st.title}>Dados marcados</Text>
           <Text style={st.count}>{marked.length} de {MAX_MARKED} · del grupo</Text>
           <View style={st.tray}>
             {slots(marked).map((v, i) => (
@@ -62,15 +63,15 @@ function PanelDados({ marked, onClose }: { marked: number[]; onClose: () => void
 
 const st = StyleSheet.create({
   chip: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 28, paddingHorizontal: 6, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(224,181,110,0.18)', backgroundColor: 'rgba(9,7,5,0.72)' },
-  chipLabel: { fontFamily: F.rules, color: C.textDim, fontSize: 10 },
+  chipLabel: { ...TYPE.hudTiny, color: C.textDim },
   bg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.8)', padding: 16, justifyContent: 'center' },
   panel: { width: '100%', maxWidth: 420, alignSelf: 'center', backgroundColor: C.panel, borderColor: C.gold, borderWidth: 1, borderRadius: 8, padding: 16 },
-  title: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 20, textAlign: 'center' },
-  count: { fontFamily: F.rules, color: C.textDim, fontSize: 13, textAlign: 'center', marginBottom: 12 },
+  title: { ...TYPE.modalTitle, color: C.goldHi, textAlign: 'center' },
+  count: { ...TYPE.caption, color: C.textDim, textAlign: 'center', marginBottom: 12 },
   tray: { flexDirection: 'row', justifyContent: 'center', gap: 12, backgroundColor: C.panelHi, borderColor: C.border, borderWidth: 1, borderRadius: 8, paddingVertical: 14, paddingHorizontal: 8 },
   slot: { flex: 1, maxWidth: 150, alignItems: 'center' },
-  kind: { fontFamily: F.rulesBold, color: C.text, fontSize: 14, marginTop: 6 },
-  what: { fontFamily: F.rules, color: C.textDim, fontSize: 12, textAlign: 'center', marginTop: 2 },
-  hint: { fontFamily: F.rules, color: C.textDim, fontSize: 13, lineHeight: 19, marginTop: 12 },
-  close: { fontFamily: F.rules, color: C.gold, fontSize: 12, textAlign: 'center', marginTop: 10 },
+  kind: { ...TYPE.readingEmphasis, color: C.text, marginTop: 6 },
+  what: { ...TYPE.hudText, color: C.textDim, textAlign: 'center', marginTop: 2 },
+  hint: { ...TYPE.caption, color: C.textDim, marginTop: 12 },
+  close: { ...TYPE.captionEmphasis, color: C.gold, textAlign: 'center', marginTop: 10 },
 });

@@ -3,8 +3,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, ViewStyle } from 'react-native';
 import Svg, { Circle, Line, Polygon, Text as SvgText } from 'react-native-svg';
 import { IMG, ImgKey } from '../assets';
-import { C, F } from '../theme';
-import { Bar, Bg, Btn, Icon, Panel } from './kit';
+import { C, TYPE } from '../theme';
+import { Bar, Bg, Btn, Icon, Panel, heading } from './kit';
 import { mdiBullseyeArrow } from '@mdi/js';
 import type { Char } from '../engine/rules';
 import { FaceImage } from './FaceImage';
@@ -257,7 +257,7 @@ export function Dialogue({ lines, hero, onDone, met, onMeet, bottom }: {
           <Bg src={IMG[sp.img!]} dim={0.1} wash>
             <View style={{ flex: 1, justifyContent: 'flex-end', padding: 12, paddingBottom: 28 }}>
               <Panel style={st.dlg}>
-                <Text style={[st.speaker, { fontSize: 22 }]}>{sp.name}</Text>
+                <Text style={[st.speaker, TYPE.modalTitle]}>{sp.name}</Text>
                 <Text style={st.dlgText}>{full.slice(0, n)}<Text style={st.unwritten}>{full.slice(n)}</Text></Text>
                 <Text style={st.hint}>{n < full.length ? 'Toca para acelerar' : i + 1 < lines.length ? 'Toca para seguir ▸' : 'Toca para continuar ▸'}</Text>
               </Panel>
@@ -275,7 +275,7 @@ export function Dialogue({ lines, hero, onDone, met, onMeet, bottom }: {
           {sp.img ? <Portrait img={sp.img} /> : null}
           <View style={{ flex: 1, marginLeft: sp.img ? 10 : 0 }}>
             {sp.name ? <Text style={st.speaker}>{sp.name}</Text> : null}
-            <Text style={[st.dlgText, !sp.name && { fontFamily: F.italic }]}>{full.slice(0, n)}<Text style={st.unwritten}>{full.slice(n)}</Text></Text>
+            <Text style={[st.dlgText, !sp.name && TYPE.narrativeItalic]}>{full.slice(0, n)}<Text style={st.unwritten}>{full.slice(n)}</Text></Text>
           </View>
         </View>
         <Text style={st.hint}>{n < full.length ? 'Toca para acelerar' : i + 1 < lines.length ? 'Toca para seguir ▸' : 'Toca para continuar ▸'}</Text>
@@ -395,9 +395,9 @@ export function Message({ title, lines, choice, table, intro, img, img2, items, 
               {opened && fxFull() ? <Glints size={110} /> : null}
             </View>
           ) : null}
-          {celebrate ? <TitlePunch><Text style={[st.msgTitle, st.winTitle]}>{title}</Text></TitlePunch> : <Text style={st.msgTitle}>{title}</Text>}
+          {celebrate ? <TitlePunch><Text {...heading(1)} style={[st.msgTitle, st.winTitle]}>{title}</Text></TitlePunch> : <Text {...heading(1)} style={st.msgTitle}>{title}</Text>}
           <View style={st.rule} />
-          {intro ? <Text style={[st.msgLine, { fontFamily: F.italic }]}>{intro}</Text> : null}
+          {intro ? <Text style={[st.msgLine, TYPE.subtitle]}>{intro}</Text> : null}
           {choice ? <View style={st.choice}><Text style={st.choiceTag}>ELEGISTEIS</Text><Text style={st.choiceTxt}>{choice}</Text></View> : null}
           {rollsShown.map((r, i) => <FadeIn key={i}><RollBadge r={r} /></FadeIn>)}
           {done ? (
@@ -456,7 +456,7 @@ export function Recap({ recap, party, bg, onDone }: { recap: { adv: string; plac
     <View style={[st.recap, esc.on && { alignSelf: 'center', width: Math.min(480, esc.col * 0.9) }]}>
       <FadeIn from={0} duration={600} style={{ alignItems: 'center', marginBottom: 'auto', paddingTop: 70 }}>
         <Text style={st.recapKicker}>La última vez…</Text>
-        <Text style={st.recapPlace}>{recap.place}</Text>
+        <Text {...heading(1)} style={st.recapPlace}>{recap.place}</Text>
         <Text style={st.recapSub}>{recap.room ? `${recap.room} · ` : ''}{recap.adv}</Text>
       </FadeIn>
       <FadeIn delay={250} from={16}>
@@ -631,25 +631,25 @@ export function D20({ roll }: { roll?: Roll }) {
 
 const st = StyleSheet.create({
   recap: { flex: 1, paddingHorizontal: 20, paddingBottom: 26, justifyContent: 'flex-end' },
-  recapKicker: { fontFamily: F.italic, color: '#e8dcc8', fontSize: 20, textShadowColor: '#000', textShadowRadius: 6 },
-  recapPlace: { fontFamily: F.titleBold, color: '#f1c97a', fontSize: 26, textAlign: 'center', textShadowColor: '#000', textShadowRadius: 8 },
-  recapSub: { fontFamily: F.rules, color: '#c9bca6', fontSize: 13, textAlign: 'center', textShadowColor: '#000', textShadowRadius: 4 },
-  recapLabel: { fontFamily: F.rulesBold, color: '#b8894a', fontSize: 11, letterSpacing: 1, marginBottom: 6 },
+  recapKicker: { ...TYPE.subtitle, color: '#e8dcc8', textShadowColor: '#000', textShadowRadius: 6 },
+  recapPlace: { ...TYPE.combatResult, color: '#f1c97a', textAlign: 'center', textShadowColor: '#000', textShadowRadius: 8 },
+  recapSub: { ...TYPE.caption, color: '#c9bca6', textAlign: 'center', textShadowColor: '#000', textShadowRadius: 4 },
+  recapLabel: { ...TYPE.eyebrow, color: '#b8894a', marginBottom: 6 },
   recapParty: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 14 },
   recapMember: { flexDirection: 'row', alignItems: 'center', flexBasis: '45%', flexGrow: 1 },
-  recapName: { fontFamily: F.title, color: C.text, fontSize: 13, flexShrink: 1 },
-  recapHp: { fontFamily: F.rulesBold, color: C.text, fontSize: 13 },
+  recapName: { ...TYPE.titleLabel, color: C.text, flexShrink: 1 },
+  recapHp: { ...TYPE.hudValue, color: C.text },
   recapGoal: { flexDirection: 'row', alignItems: 'flex-start', padding: 12, marginBottom: 14, borderRadius: 8, borderWidth: 1, borderColor: 'rgba(241,201,122,0.35)', backgroundColor: 'rgba(70,52,20,0.55)' },
-  recapGoalTxt: { fontFamily: F.rules, color: C.text, fontSize: 15, lineHeight: 20 },
-  recapLast: { fontFamily: F.italic, color: '#e8dcc8', fontSize: 17, lineHeight: 23, paddingLeft: 12, marginBottom: 14, marginLeft: 4, borderLeftWidth: 1, borderColor: 'rgba(224,181,110,0.35)' },
+  recapGoalTxt: { ...TYPE.reading, color: C.text },
+  recapLast: { ...TYPE.subtitle, color: '#e8dcc8', paddingLeft: 12, marginBottom: 14, marginLeft: 4, borderLeftWidth: 1, borderColor: 'rgba(224,181,110,0.35)' },
   // El texto aún sin escribir ocupa su sitio (transparente): la caja no crece ni corta la última línea.
   unwritten: { color: 'transparent', textShadowColor: 'transparent' },
   dlgWrap: { ...StyleSheet.absoluteFillObject, justifyContent: 'flex-end', padding: 12, paddingBottom: 28, backgroundColor: 'rgba(0,0,0,0.25)' },
   // Narración (el autor 2026-12-01): marco fino, márgenes generosos y el aviso para seguir discreto.
   dlg: { minHeight: 120, paddingHorizontal: 20, paddingTop: 18, paddingBottom: 12 },
-  speaker: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 16, marginBottom: 2 },
-  dlgText: { fontFamily: F.text, color: C.text, fontSize: 19, lineHeight: 26 },
-  hint: { fontFamily: F.italic, color: '#8d857a', fontSize: 13, textAlign: 'right', marginTop: 8 },
+  speaker: { ...TYPE.sectionTitle, color: C.goldHi, marginBottom: 2 },
+  dlgText: { ...TYPE.narrative, color: C.text },
+  hint: { ...TYPE.hint, color: '#8d857a', textAlign: 'right', marginTop: 8 },
   center: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(4,3,2,0.72)', overflow: 'hidden' },
   center0: { flex: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   msgPanel: { paddingTop: 18, paddingHorizontal: 18 },
@@ -659,52 +659,52 @@ const st = StyleSheet.create({
     backgroundColor: '#2a2119', borderWidth: 3, borderColor: C.gold, shadowColor: '#b5483a', shadowOpacity: 0.85, shadowRadius: 16, shadowOffset: { width: 0, height: 0 }, elevation: 10 },
   medalIn: { width: MEDAL, height: MEDAL, borderRadius: MEDAL / 2, overflow: 'hidden', borderWidth: 2, borderColor: '#b5483a', backgroundColor: '#000' },
   rivet: { position: 'absolute', width: 12, height: 12, borderRadius: 6, backgroundColor: '#4a4038', borderWidth: 2, borderColor: C.gold },
-  msgTitle: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 20, textAlign: 'center', letterSpacing: 0.5 },
+  msgTitle: { ...TYPE.modalTitle, color: C.goldHi, textAlign: 'center' },
   rule: { height: 1, backgroundColor: C.gold, opacity: 0.3, marginHorizontal: 60, marginTop: 8, marginBottom: 12 },
   rollRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 8, backgroundColor: '#0006', borderRadius: 6, padding: 6 },
-  rollTxt: { fontFamily: F.text, color: C.text, fontSize: 16 },
-  rollRes: { fontFamily: F.textBold, fontSize: 16 },
+  rollTxt: { ...TYPE.body, color: C.text },
+  rollRes: { ...TYPE.bodyEmphasis },
   tRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 3 },
-  tKey: { fontFamily: F.text, color: C.textDim, fontSize: 17 },
-  tVal: { fontFamily: F.textBold, color: C.text, fontSize: 17 },
-  goalOk: { color: '#7fcf8f', fontFamily: F.textBold },
+  tKey: { ...TYPE.body, color: C.textDim },
+  tVal: { ...TYPE.bodyEmphasis, color: C.text },
+  goalOk: { ...TYPE.inlineEmphasis, color: '#7fcf8f' },
   goalKo: { color: C.textDim },
-  rollResLong: { fontSize: 14, lineHeight: 18, textAlign: 'center' },
+  rollResLong: { ...TYPE.readingEmphasis, textAlign: 'center' },
   levelUp: { marginVertical: 8, padding: 8, borderWidth: 1, borderColor: C.gold, borderRadius: 6, backgroundColor: '#e0b56e18' },
-  levelUpTxt: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 19, textAlign: 'center' },
+  levelUpTxt: { ...TYPE.modalTitle, color: C.goldHi, textAlign: 'center' },
   // Los PG ganados van aparte, en una etiqueta: así no se parten entre dos líneas.
-  levelUpHp: { alignSelf: 'center', marginTop: 4, paddingHorizontal: 8, paddingVertical: 1, borderRadius: 10, backgroundColor: '#7fcf8f22', color: '#9fe0ad', fontFamily: F.rulesBold, fontSize: 13 },
+  levelUpHp: { ...TYPE.captionEmphasis, alignSelf: 'center', marginTop: 4, paddingHorizontal: 8, paddingVertical: 1, borderRadius: 10, backgroundColor: '#7fcf8f22', color: '#9fe0ad' },
   // Novedades del personaje bajo su banda: etiqueta, nombre en dorado y descripción, con un filete a la izquierda.
   feat: { marginLeft: 6, marginBottom: 8, paddingLeft: 10, borderLeftWidth: 2, borderColor: C.gold },
-  featTag: { fontFamily: F.rulesBold, color: C.textDim, fontSize: 11, letterSpacing: 1 },
-  featName: { fontFamily: F.textBold, color: C.goldHi, fontSize: 17, lineHeight: 21 },
-  featTxt: { fontFamily: F.rules, color: C.text, fontSize: 14, lineHeight: 20 },
+  featTag: { ...TYPE.eyebrow, color: C.textDim },
+  featName: { ...TYPE.bodyEmphasis, color: C.goldHi },
+  featTxt: { ...TYPE.reading, color: C.text },
   // Resumen (PX, nivel máximo, botín): letra de reglas clara, un dato por fila (el autor 2026-12-02: la cursiva fina se leía mal).
   sumRow: { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: 'rgba(0,0,0,0.28)', borderRadius: 6, paddingVertical: 7, paddingHorizontal: 10, marginBottom: 6 },
   sumFace: { marginRight: 8, marginTop: -2 },
   faceRow: { flexDirection: 'row', alignItems: 'flex-start' },
   lineFace: { marginRight: 8, marginTop: -1 },
   sumDot: { width: 7, height: 7, backgroundColor: C.gold, transform: [{ rotate: '45deg' }], marginTop: 7, marginRight: 10 },
-  summary: { flex: 1, fontFamily: F.rules, color: C.text, fontSize: 15, lineHeight: 21 },
-  winTitle: { fontSize: 28, textShadowColor: '#e0b56e', textShadowRadius: 12 },
+  summary: { ...TYPE.reading, flex: 1, color: C.text },
+  winTitle: { ...TYPE.chapter, textShadowColor: '#e0b56e', textShadowRadius: 12 },
   items: { flexDirection: 'row', justifyContent: 'center', marginBottom: 6 },
   itemImg: { width: 56, height: 56, marginHorizontal: 6 },
   itemSel: { borderWidth: 1.5, borderColor: C.gold, borderRadius: 6 },
   itemInfo: { borderWidth: 1, borderColor: C.border, borderRadius: 6, padding: 8, marginBottom: 8, backgroundColor: 'rgba(0,0,0,0.35)' },
-  itemHint: { fontFamily: F.italic, color: C.textDim, fontSize: 12, textAlign: 'center', marginBottom: 6 },
-  msgLine: { fontFamily: F.text, color: C.text, fontSize: 17, lineHeight: 23, marginBottom: 6 },
+  itemHint: { ...TYPE.hint, color: C.textDim, textAlign: 'center', marginBottom: 6 },
+  msgLine: { ...TYPE.body, color: C.text, marginBottom: 6 },
   choice: { borderLeftWidth: 2, borderColor: C.gold, paddingLeft: 10, marginBottom: 10 },
-  choiceTag: { fontFamily: F.rulesBold, color: C.gold, fontSize: 11, letterSpacing: 1.2 },
-  choiceTxt: { fontFamily: F.rules, color: C.goldHi, fontSize: 15, lineHeight: 20 },
-  story: { fontFamily: F.italic, color: C.text, fontSize: 18, lineHeight: 24, marginBottom: 8 },
+  choiceTag: { ...TYPE.eyebrow, color: C.gold },
+  choiceTxt: { ...TYPE.reading, color: C.goldHi },
+  story: { ...TYPE.narrativeItalic, color: C.text, marginBottom: 8 },
   loot: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: C.border, borderRadius: 6, padding: 8, marginBottom: 8, backgroundColor: 'rgba(0,0,0,0.28)' },
   lootRow: { flexDirection: 'row', gap: 4 },
   lootImg: { width: 48, height: 48 },
-  lootTxt: { fontFamily: F.rulesBold, color: C.text, fontSize: 15, lineHeight: 20 },
-  lootHint: { fontFamily: F.rules, color: C.textDim, fontSize: 12, marginTop: 2 },
+  lootTxt: { ...TYPE.readingEmphasis, color: C.text },
+  lootHint: { ...TYPE.hudText, color: C.textDim, marginTop: 2 },
   d20: { position: 'absolute', alignSelf: 'center', top: '36%', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.6)', padding: 12, borderRadius: 12 },
-  d20Label: { fontFamily: F.text, color: C.text, fontSize: 15, marginTop: 4 },
-  d20Total: { fontFamily: F.titleBold, fontSize: 18 },
+  d20Label: { ...TYPE.reading, color: C.text, marginTop: 4 },
+  d20Total: { ...TYPE.statTitle },
   diceRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 4, marginTop: 6, maxWidth: 260 },
   critGlow: { textShadowColor: C.goldHi, textShadowRadius: 10 },
 });

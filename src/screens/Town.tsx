@@ -2,9 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, BackHandler, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IMG, ImgKey } from '../assets';
-import { C, P, P_CLARO, F } from '../theme';
+import { C, P, P_CLARO, TYPE } from '../theme';
 import { useStore } from '../store';
-import { Bg, Btn, Icon, Panel, T, Tono } from '../ui/kit';
+import { Bg, Btn, Icon, Panel, T, Tono, heading } from '../ui/kit';
 import { mdiCommentQuoteOutline, mdiMapMarkerPath } from '@mdi/js';
 import { ITEMS, MONSTERS } from '../data/srd';
 import { MAX_ITEMS, itemOwnership, keeps, longRest, needsRest, newItem, shortRest } from '../engine/rules';
@@ -124,8 +124,8 @@ export function Town() {
           <View style={{ borderRadius: 24, borderWidth: who === c.id ? 3 : 1, borderColor: who === c.id ? C.goldHi : C.gold, overflow: 'hidden' }}>
             <FaceImage img={c.img} size={42} />
           </View>
-          <Text style={{ color: who === c.id ? C.goldHi : C.text, fontSize: 12, marginTop: 3 }}>{c.name.split(' ')[0]}</Text>
-          <Text style={{ color: C.textDim, fontSize: 11 }}>Mochila {c.items.length}/{MAX_ITEMS}</Text>
+          <Text style={{ ...TYPE.hudEmphasis, color: who === c.id ? C.goldHi : C.text, marginTop: 3 }}>{c.name.split(' ')[0]}</Text>
+          <Text style={{ ...TYPE.micro, color: C.textDim }}>Mochila {c.items.length}/{MAX_ITEMS}</Text>
         </Pressable>
       ))}
     </ScrollView>
@@ -156,7 +156,7 @@ export function Town() {
       {/* Escritorio: tienda, posada y galería usan un ancho mayor (dos columnas); el pueblo, algo más que la columna normal (el autor 2026-11-25); el resto, la columna normal. */}
       <View style={esc.on ? { flex: 1, alignSelf: 'center', width: WIDE.includes(place) ? Math.min(esc.width - 48, 1120) : place === 'menu' ? Math.min(esc.width - 48, 860) : esc.col } : { flex: 1 }}>
       <View style={[st.top, { paddingTop: ins.top + 8 }]}>
-        <Text style={[st.title, hc]}>{place === 'menu' ? town.name : place === 'galeria' ? 'Galería' : place[0].toUpperCase() + place.slice(1)}</Text>
+        <Text {...heading(1)} style={[st.title, hc]}>{place === 'menu' ? town.name : place === 'galeria' ? 'Galería' : place[0].toUpperCase() + place.slice(1)}</Text>
         <View style={st.topRight}>
           <DadosMarcados marked={g.marked} />
           {dev ? <Text style={st.gold}>∞ po</Text> : <GoldCount n={g.gold} />}
@@ -176,7 +176,7 @@ export function Town() {
               sub={`${g.backs?.[town.adv] ? 'Apareces en el punto de descanso' : started ? 'Donde dejasteis la aventura' : 'Empieza la aventura'}${allies.length ? ` · ${going.length ? `Con ${going.map(short).join(', ')}` : 'Solo'}` : ''}`} onPress={go2} />
             {g.news?.length ? (
               <View style={st.escort}>
-                <Text style={[st.h, hc]}>Novedades</Text>
+                <Text {...heading(2)} style={[st.h, hc]}>Novedades</Text>
                 {/* Un aviso por tarjeta; los viajes nuevos, destacados aparte de los rumores (el autor 2026-12-02). */}
                 {[...g.news].sort((a, b) => +/^Ya podéis viajar/.test(b) - +/^Ya podéis viajar/.test(a)).map((n, i) => {
                   const viaje = /^Ya podéis viajar/.test(n);
@@ -192,7 +192,7 @@ export function Town() {
             ) : null}
             {asking ? (
               <View style={st.escort}>
-                <Text style={[st.h, hc]}>{adv.veterans ? `¿Quiénes te acompañan ${adv.escortWhere}?` : `¿Quién te acompaña ${adv.escortWhere}?`}</Text>
+                <Text {...heading(2)} style={[st.h, hc]}>{adv.veterans ? `¿Quiénes te acompañan ${adv.escortWhere}?` : `¿Quién te acompaña ${adv.escortWhere}?`}</Text>
                 <Text style={st.itemDesc}>{adv.veterans
                   ? `Elige ${adv.veterans === 2 ? 'dos' : adv.veterans} compañeros de vuestras aventuras. ${speaker(adv.sub).name}, de ${town.name}, se unirá a vosotros en la costa.`
                   : `Irá contigo hasta que se una a vosotros alguien de ${adv.id === 'tumba' ? 'la tumba' : adv.id === 'montana' ? 'la montaña' : 'el bosque'}; entonces volverá al pueblo.`}</Text>
@@ -235,11 +235,11 @@ export function Town() {
           <Panel>
             <Cols on={esc.on}
               a={<>
-            <Text style={[st.h, hc]}>Personajes · toca el seleccionado para ver su ficha</Text>
+            <Text {...heading(2)} style={[st.h, hc]}>Personajes · toca el seleccionado para ver su ficha</Text>
             {renderPartyBar()}
               </>}
               b={<>
-            <Text style={[st.h, hc]}>Comprar</Text>
+            <Text {...heading(2)} style={[st.h, hc]}>Comprar</Text>
             {buyer.items.length >= MAX_ITEMS ? <Text style={st.full}>Inventario lleno: {buyer.name.split(' ')[0]} no puede llevar más objetos. Vende algo o elige a otro.</Text> : null}
             {stock.map(id => buying === id ? (
               <View key={id} style={st.confirm}>
@@ -270,7 +270,7 @@ export function Town() {
             ))}
               </>}
               c={<>
-            <Text style={[st.h, hc]}>Vender (mitad de su valor)</Text>
+            <Text {...heading(2)} style={[st.h, hc]}>Vender (mitad de su valor)</Text>
             {buyer.items.filter(it => !keeps(it)).map(it => {
               const v = sellPrice(ITEMS[it.id].value);
               return selling === it.uid ? (
@@ -342,9 +342,9 @@ export function Town() {
               </>}
               b={<>
             {/* Baúl de la posada, el mismo en todos los pueblos (el autor 2026-11-06). */}
-            <Text style={[st.h, hc]}>Personajes · toca el seleccionado para ver su ficha</Text>
+            <Text {...heading(2)} style={[st.h, hc]}>Personajes · toca el seleccionado para ver su ficha</Text>
             {renderPartyBar()}
-            <Text style={[st.h, hc]}>Baúl de la posada</Text>
+            <Text {...heading(2)} style={[st.h, hc]}>Baúl de la posada</Text>
             {(g.trophies ?? []).length ? <Text style={st.itemDesc}>Trofeos: {(g.trophies ?? []).map(id => ITEMS[id]?.name ?? id).join(', ')}. No se venden.</Text> : null}
             <Text style={st.itemDesc}>Inventario de {buyer.name} · {buyer.items.length}/{MAX_ITEMS}. Toca un objeto para guardarlo.</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5, marginBottom: 10 }}>
@@ -380,7 +380,7 @@ export function Town() {
               c={<>
             {allies.length ? (
               <View>
-                <Text style={[st.h, hc]}>Compañeros para la próxima salida</Text>
+                <Text {...heading(2)} style={[st.h, hc]}>Compañeros para la próxima salida</Text>
                 <Text style={st.itemDesc}>{firstStart ? `Al empezar ${adv.name} solo os acompaña uno: lo eliges al salir hacia la mazmorra. Los demás esperan aquí y suben de nivel con el grupo.` : `Elige hasta ${cap}${cap < 3 ? ` (en esta zona de ${adv.name} no caben más)` : ''}. Los demás esperan aquí y suben de nivel con el grupo.`}</Text>
                 {firstStart ? null : allies.map(c => {
                   const on = going.includes(c);
@@ -396,7 +396,7 @@ export function Town() {
                     </View>
                   );
                 })}
-                <Text style={[st.h, hc]}>Charlas</Text>
+                <Text {...heading(2)} style={[st.h, hc]}>Charlas</Text>
                 <T>Cada aventura terminada juntos abre una charla con ese aliado. Con la tercera, la afinidad llega al máximo y gana Inspiración heroica: una vez por aventura repetirá una tirada fallida.</T>
                 {allies.map(c => {
                   const n = nextTalk(g, c);
@@ -467,20 +467,20 @@ function Diary() {
         const lines = (g.diary ?? []).filter(d => d.a === a.id);
         return (
           <Panel key={a.id} style={{ marginBottom: 10 }}>
-            <Text style={[st.h, { color: P_CLARO[P.ciruela] }]}>{a.name}</Text>
+            <Text {...heading(2)} style={[st.h, { color: P_CLARO[P.ciruela] }]}>{a.name}</Text>
             <Btn small label="Ver la introducción" onPress={() => showIntro(a.id)} />
             {wonAdv(g, a.id) ? <Btn small label="Ver el final de la aventura" onPress={() => showEnding(a.id)} /> : null}
             {pendingNotes(g, a.id).length ? (
               <View style={{ marginVertical: 6 }}>
                 <Text style={st.diaryWho}>Pendientes</Text>
-                {pendingNotes(g, a.id).map((t, i) => <Text key={i} style={[st.itemDesc, { color: C.text, fontSize: 15 }]}>• {t}</Text>)}
+                {pendingNotes(g, a.id).map((t, i) => <Text key={i} style={[st.itemDesc, { color: C.text }]}>• {t}</Text>)}
               </View>
             ) : null}
             {/* Lo que ya juega a vuestro favor contra el jefe de la aventura. */}
             {!wonAdv(g, a.id) && bossPrep(g, a.boss).length ? (
               <View style={{ marginVertical: 6 }}>
                 <Text style={st.diaryWho}>Preparativos contra {MONSTERS[a.boss].name}</Text>
-                {bossPrep(g, a.boss).map((t, i) => <Text key={i} style={[st.itemDesc, { color: C.text, fontSize: 15 }]}>• {t}</Text>)}
+                {bossPrep(g, a.boss).map((t, i) => <Text key={i} style={[st.itemDesc, { color: C.text }]}>• {t}</Text>)}
               </View>
             ) : null}
             {/* Quién es quién: cada personaje con el que se ha hablado, una sola vez. */}
@@ -491,7 +491,7 @@ function Diary() {
                   {known(lines).map((sp, i) => (
                     <View key={i} style={{ alignItems: 'center', width: 64 }}>
                       <Portrait img={sp.img!} size={44} />
-                      <Text style={[st.itemDesc, { textAlign: 'center', fontSize: 12 }]} numberOfLines={2}>{sp.name}</Text>
+                      <Text style={[st.itemDesc, TYPE.hudText, { textAlign: 'center' }]} numberOfLines={2}>{sp.name}</Text>
                     </View>
                   ))}
                 </View>
@@ -504,7 +504,7 @@ function Diary() {
                   {sp.img ? <Portrait img={sp.img} size={44} /> : <View style={{ width: 44 }} />}
                   <View style={{ flex: 1, marginLeft: 8 }}>
                     {sp.name ? <Text style={st.diaryWho}>{sp.name}</Text> : null}
-                    <Text style={[st.itemDesc, { color: C.text, fontSize: 15 }, !sp.name && { fontFamily: F.italic }]}>{d.t}</Text>
+                    <Text style={[st.itemDesc, { color: C.text }, !sp.name && TYPE.readingItalic]}>{d.t}</Text>
                   </View>
                 </View>
               );
@@ -577,7 +577,7 @@ export function Victory() {
       <Bg src={IMG[last.img as ImgKey]} dim={0.35} wash>
         <View style={{ flex: 1, justifyContent: 'center', padding: 16, paddingTop: ins.top + 16, paddingBottom: ins.bottom + 16 }}>
           <FadeIn duration={700}>
-            <Text style={st.endTitle}>Fin</Text>
+            <Text {...heading(1)} style={st.endTitle}>Fin</Text>
             <Text style={[st.endKicker, { textAlign: 'center' }]}>Gracias por jugar a Mazmorreo</Text>
             <Panel style={{ marginTop: 16 }}>
               <T>Vuestra historia termina aquí. Ya no hay más caminos que recorrer con este grupo.</T>
@@ -596,7 +596,7 @@ export function Victory() {
     <Bg src={IMG[A.victoryImg]} dim={0} wash>
       <Pressable style={{ flex: 1 }} onPress={tap} disabled={shown && done} accessibilityLabel={shown ? 'Mostrar todo el texto' : 'Continuar'}>
         <FadeIn style={{ ...st.endTop, paddingTop: ins.top + 12 }} duration={700}>
-          <Text style={st.endTitle}>¡Victoria!</Text>
+          <Text {...heading(1)} style={st.endTitle}>¡Victoria!</Text>
           <Text style={st.endKicker}>Aventura completada</Text>
           <Text style={st.endName}>{A.name}</Text>
         </FadeIn>
@@ -671,40 +671,40 @@ const st = StyleSheet.create({
   placeGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
   arrival: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', paddingBottom: '22%' },
   arrivalBox: { marginHorizontal: 16, backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 10, paddingHorizontal: 22, paddingVertical: 12, borderWidth: 1, borderColor: C.gold },
-  arrivalTxt: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 28, textAlign: 'center', textShadowColor: '#000', textShadowRadius: 6 },
+  arrivalTxt: { ...TYPE.chapter, color: C.goldHi, textAlign: 'center', textShadowColor: '#000', textShadowRadius: 6 },
   endTop: { alignItems: 'center', paddingHorizontal: 16, paddingBottom: 10, backgroundColor: 'rgba(0,0,0,0.45)' },
-  endKicker: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 14, letterSpacing: 2, textTransform: 'uppercase', marginTop: 4, textShadowColor: '#000', textShadowRadius: 4 },
-  endTitle: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 34, textAlign: 'center', textShadowColor: '#000', textShadowRadius: 6 },
-  endName: { fontFamily: F.titleBold, color: C.text, fontSize: 20, textAlign: 'center', marginTop: 2 },
-  endHint: { fontFamily: F.italic, color: C.textDim, fontSize: 14, textAlign: 'right', marginTop: 6 },
+  endKicker: { ...TYPE.chapterKicker, color: C.goldHi, marginTop: 4, textShadowColor: '#000', textShadowRadius: 4 },
+  endTitle: { ...TYPE.ending, color: C.goldHi, textAlign: 'center', textShadowColor: '#000', textShadowRadius: 6 },
+  endName: { ...TYPE.modalTitle, color: C.text, textAlign: 'center', marginTop: 2 },
+  endHint: { ...TYPE.hint, color: C.textDim, textAlign: 'right', marginTop: 6 },
   endParty: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', marginBottom: 8, gap: 6 },
   endHero: { alignItems: 'center', width: 64, backgroundColor: 'rgba(0,0,0,0.6)', borderRadius: 8, paddingVertical: 6 },
-  endHeroName: { fontFamily: F.textBold, color: C.text, fontSize: 13, marginTop: 3 },
-  endHeroLvl: { fontFamily: F.text, color: C.goldHi, fontSize: 12 },
-  full: { fontFamily: F.textBold, color: '#e8796b', fontSize: 16, marginBottom: 6 },
+  endHeroName: { ...TYPE.captionEmphasis, color: C.text, marginTop: 3 },
+  endHeroLvl: { ...TYPE.hudText, color: C.goldHi },
+  full: { ...TYPE.bodyEmphasis, color: '#e8796b', marginBottom: 6 },
   escort: { borderTopWidth: 1, borderColor: C.border, marginTop: 6, paddingTop: 4 },
   faceRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 8, backgroundColor: 'rgba(0,0,0,0.6)' },
   diaryRow: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: 6, borderBottomWidth: 1, borderColor: '#3a2e22' },
-  diaryWho: { fontFamily: F.textBold, color: C.goldHi, fontSize: 14 },
+  diaryWho: { ...TYPE.readingEmphasis, color: C.goldHi },
   topRight: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  title: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 22 },
-  gold: { fontFamily: F.textBold, color: C.gold, fontSize: 18 },
-  goldDelta: { position: 'absolute', right: 0, top: 0, fontFamily: F.textBold, fontSize: 16, textShadowColor: '#000', textShadowRadius: 4 },
-  note: { fontFamily: F.italic, color: C.goldHi, fontSize: 16, textAlign: 'center', marginBottom: 6, backgroundColor: 'rgba(0,0,0,0.6)', padding: 6, borderRadius: 6 },
-  h: { fontFamily: F.title, color: C.gold, fontSize: 15, marginTop: 8, marginBottom: 4 },
+  title: { ...TYPE.screenTitle, color: C.goldHi, flexShrink: 1 },
+  gold: { ...TYPE.statValue, color: C.gold },
+  goldDelta: { ...TYPE.bodyEmphasis, position: 'absolute', right: 0, top: 0, textShadowColor: '#000', textShadowRadius: 4 },
+  note: { ...TYPE.subtitle, color: C.goldHi, textAlign: 'center', marginBottom: 6, backgroundColor: 'rgba(0,0,0,0.6)', padding: 6, borderRadius: 6 },
+  h: { ...TYPE.sectionTitle, color: C.gold, marginTop: 8, marginBottom: 4 },
   partyRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', marginTop: 6 },
   who: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: C.gold, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6, margin: 2, minHeight: 36 },
   whoOn: { backgroundColor: C.gold },
-  whoTxt: { fontFamily: F.textBold, color: C.goldHi, fontSize: 14 },
+  whoTxt: { ...TYPE.readingEmphasis, color: C.goldHi },
   item: { flexDirection: 'row', alignItems: 'center', paddingVertical: 6, borderBottomWidth: 1, borderColor: '#3a2e22', minHeight: 52 },
-  itemName: { fontFamily: F.textBold, color: C.text, fontSize: 16 },
-  itemDesc: { fontFamily: F.text, color: C.textDim, fontSize: 13 },
+  itemName: { ...TYPE.bodyEmphasis, color: C.text },
+  itemDesc: { ...TYPE.reading, color: C.textDim },
   newsRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, backgroundColor: 'rgba(0,0,0,0.3)', borderLeftWidth: 2, borderColor: C.border, borderRadius: 4, paddingVertical: 8, paddingHorizontal: 10, marginBottom: 6 },
   newsTrip: { borderColor: C.gold, backgroundColor: 'rgba(184,137,74,0.14)' },
-  newsTxt: { flex: 1, fontFamily: F.text, color: C.text, fontSize: 17, lineHeight: 22 },
-  newsTripTxt: { fontFamily: F.textBold, color: C.goldHi },
-  price: { fontFamily: F.textBold, color: C.gold, fontSize: 15, marginLeft: 6 },
+  newsTxt: { ...TYPE.body, flex: 1, color: C.text },
+  newsTripTxt: { ...TYPE.inlineEmphasis, color: C.goldHi },
+  price: { ...TYPE.bodyEmphasis, color: C.gold, marginLeft: 6 },
   confirm: { paddingVertical: 8, borderBottomWidth: 1, borderColor: '#3a2e22', gap: 6 },
 });
 

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { IMG } from '../assets';
-import { C, F } from '../theme';
+import { C, TYPE } from '../theme';
 import { ITEMS } from '../data/srd';
 import { Char, Item, compareItem, equipState, keeps } from '../engine/rules';
 
@@ -41,6 +41,6 @@ export function FichaObjeto({ id, owner, item, party, compare = true, value = tr
 const st = StyleSheet.create({
   row: { flexDirection: 'row', gap: 10, alignItems: 'center' },
   big: { width: 110, height: 110 },
-  name: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 14, marginBottom: 2 },
-  small: { fontFamily: F.rules, color: C.text, fontSize: 15, lineHeight: 22 },
+  name: { ...TYPE.smallTitle, color: C.goldHi, marginBottom: 2 },
+  small: { ...TYPE.reading, color: C.text },
 });

@@ -4,12 +4,12 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { IMG } from '../assets';
 import { ABIL_NAME, ABIL_SHORT, ITEMS, SKILLS } from '../data/srd';
-import { C, F } from '../theme';
+import { C, TYPE } from '../theme';
 import type { Game } from '../engine/game';
 import { bestFor, helperFor, optionOpen, optionShown, sceneById, sceneState, testBonus, testChance, traitWho } from '../engine/escenas';
 import type { SceneOpt } from '../engine/escenas';
 import { isDown } from '../engine/rules';
-import { Bg, Btn, Panel } from './kit';
+import { Bg, Btn, Panel, heading } from './kit';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { zoneArt } from '../engine/dungeon';
 import { getDevOpt } from '../storage';
@@ -47,7 +47,7 @@ export function Escena({ g, id, onChoose, onLeave }: { g: Game; id: string; onCh
       {/* El cuadro sube al aparecer y su contenido cambia con un fundido corto (pregunta ↔ quién lo intenta). */}
       <FadeIn key={id} from={18} duration={DUR.panel + 80}>
       <Panel style={st.panel}>
-          <Text style={st.title}>{s.title}</Text>
+          <Text {...heading(1)} style={st.title}>{s.title}</Text>
           <View style={st.rule} />
           {o?.attr ? (
             <FadeIn key={`ask${ask}`} from={6} duration={DUR.panel}>
@@ -97,8 +97,8 @@ const st = StyleSheet.create({
   center: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.6)' },
   panel: { borderColor: C.gold, borderWidth: 1.5, paddingTop: 10, backgroundColor: 'rgba(20,14,8,0.86)' },
   img: { width: '100%', aspectRatio: 1, borderRadius: 6, marginBottom: 8 },
-  title: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 21, textAlign: 'center', letterSpacing: 1 },
+  title: { ...TYPE.modalTitle, color: C.goldHi, textAlign: 'center' },
   rule: { height: 1, backgroundColor: C.gold, opacity: 0.6, marginHorizontal: 40, marginTop: 6, marginBottom: 10 },
-  line: { fontFamily: F.text, color: C.text, fontSize: 16, lineHeight: 22, marginBottom: 8 },
-  q: { fontFamily: F.italic, color: C.goldHi },
+  line: { ...TYPE.body, color: C.text, marginBottom: 8 },
+  q: { ...TYPE.subtitle, color: C.goldHi },
 });

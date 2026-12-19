@@ -2,8 +2,8 @@ import React, { useRef, useState } from 'react';
 import { Linking, Modal, PanResponder, Platform, Pressable, ScrollView, StyleProp, StyleSheet, Switch, Text, TextInput, View, ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { mdiChevronRight, mdiCogOutline } from '@mdi/js';
-import { C, F } from '../theme';
-import { Btn, Icon } from './kit';
+import { C, TYPE } from '../theme';
+import { Btn, Icon, heading } from './kit';
 import { VOL_DEF, refresh, sfx } from '../sonido';
 import * as storage from '../storage';
 import { BUILD } from '../version';
@@ -82,10 +82,10 @@ export function Settings({ onClose }: { onClose: () => void }) {
         <View style={st.panel}>
           {view === 'main' ? (
             <ScrollView showsVerticalScrollIndicator={false} scrollEnabled={scroll}>
-              <Text style={st.title}>Ajustes</Text>
+              <Text {...heading(1)} style={st.title}>Ajustes</Text>
               <Row label="Sonido" value={sound} onChange={toggle('sound', setSound)} />
               <Row label="Música" value={music} onChange={toggle('music', setMusic)} />
-              <Text style={st.volTitle}>Volumen</Text>
+              <Text {...heading(2)} style={st.volTitle}>Volumen</Text>
               <Barra label="Música" k="musica" onDrag={d => setScroll(!d)} />
               <Barra label="Ambiente" k="ambiente" onDrag={d => setScroll(!d)} />
               <Barra label="Efectos" k="efectos" onDrag={d => setScroll(!d)} />
@@ -107,7 +107,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
               {upd ? <Text style={st.note}>{upd.text}</Text> : null}
               {upd?.url ? <Btn small label="Descargar la nueva versión" onPress={() => Linking.openURL(upd.url!)} /> : null}
               <View style={st.dev}>
-                <Text style={st.devTitle}>Modo desarrollador</Text>
+                <Text {...heading(2)} style={st.devTitle}>Modo desarrollador</Text>
                 <Text style={st.note}>Para probar el juego. Al activarlo, elige qué ayudas quieres.</Text>
                 {dev ? (
                   <>
@@ -129,7 +129,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
 
           {view === 'como' ? (
             <ScrollView showsVerticalScrollIndicator={false}>
-              <Text style={st.title}>Cómo funciona</Text>
+              <Text {...heading(1)} style={st.title}>Cómo funciona</Text>
               <ComoFunciona />
               <Btn label="Volver" onPress={() => setView('main')} />
             </ScrollView>
@@ -137,10 +137,10 @@ export function Settings({ onClose }: { onClose: () => void }) {
 
           {view === 'novedades' ? (
             <ScrollView showsVerticalScrollIndicator={false}>
-              <Text style={st.title}>Novedades</Text>
+              <Text {...heading(1)} style={st.title}>Novedades</Text>
               {NOVEDADES.map(v => (
                 <View key={v.version} style={st.tema}>
-                  <Text style={st.temaTitle}>{v.version}</Text>
+                  <Text {...heading(2)} style={st.temaTitle}>{v.version}</Text>
                   {v.items.map((p, i) => <Text key={i} style={st.parrafo}>• {p}</Text>)}
                 </View>
               ))}
@@ -150,7 +150,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
 
           {view === 'creditos' ? (
             <ScrollView showsVerticalScrollIndicator={false}>
-              <Text style={st.title}>Créditos</Text>
+              <Text {...heading(1)} style={st.title}>Créditos</Text>
               {CREDITOS.map((p, i) => <Text key={i} style={st.parrafo}>{p}</Text>)}
               <Btn label="Volver" onPress={() => setView('main')} />
             </ScrollView>
@@ -158,7 +158,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
 
           {view === 'privacidad' ? (
             <ScrollView showsVerticalScrollIndicator={false}>
-              <Text style={st.title}>Privacidad y cookies</Text>
+              <Text {...heading(1)} style={st.title}>Privacidad y cookies</Text>
               {PRIVACIDAD.map((p, i) => <Text key={i} style={st.parrafo}>{p}</Text>)}
               <Btn label="Volver" onPress={() => setView('main')} />
             </ScrollView>
@@ -251,7 +251,7 @@ function Efectos() {
   const m = useFxMode();
   return (
     <>
-      <Text style={st.volTitle}>Efectos visuales</Text>
+      <Text {...heading(2)} style={st.volTitle}>Efectos visuales</Text>
       <View style={st.seg} accessibilityRole="radiogroup">
         {FX_OPTS.map(([k, label]) => (
           <Pressable key={k} onPress={() => { setFx(k); sfx('click_soft', 0.5); }} accessibilityRole="radio" accessibilityLabel={`Efectos ${label.toLowerCase()}`} accessibilityState={{ selected: m === k }}
@@ -278,26 +278,26 @@ const st = StyleSheet.create({
   bg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.8)', justifyContent: 'center', padding: 20 },
   // En escritorio no ocupa todo el ancho (el autor 2026-11-25); en el móvil el tope no se nota.
   panel: { width: '100%', maxWidth: 560, alignSelf: 'center', backgroundColor: C.panel, borderColor: C.gold, borderWidth: 1, borderRadius: 8, padding: 16, maxHeight: '90%' },
-  title: { fontFamily: F.titleBold, color: C.goldHi, fontSize: 22, textAlign: 'center', marginBottom: 10 },
+  title: { ...TYPE.modalTitle, color: C.goldHi, textAlign: 'center', marginBottom: 10 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 6, minHeight: 48 },
-  label: { fontFamily: F.textBold, color: C.text, fontSize: 18 },
-  volTitle: { fontFamily: F.title, color: C.gold, fontSize: 16, textAlign: 'center', marginTop: 6 },
+  label: { ...TYPE.bodyEmphasis, color: C.text },
+  volTitle: { ...TYPE.sectionTitle, color: C.gold, textAlign: 'center', marginTop: 6 },
   seg: { flexDirection: 'row', gap: 6, marginTop: 6 },
   segBtn: { flex: 1, minHeight: 44, borderWidth: 1, borderColor: C.gold, borderRadius: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.35)' },
   segOn: { backgroundColor: C.goldHi, borderColor: C.goldHi },
-  segTxt: { fontFamily: F.textBold, color: C.text, fontSize: 16 },
+  segTxt: { ...TYPE.bodyEmphasis, color: C.text },
   barBox: { flex: 1, height: 40, justifyContent: 'center', marginHorizontal: 8 },
   barTrack: { height: 8, borderRadius: 4, backgroundColor: C.border, overflow: 'hidden' },
   barFill: { height: 8, backgroundColor: C.gold },
   barThumb: { position: 'absolute', width: 22, height: 22, marginLeft: -11, borderRadius: 11, backgroundColor: C.goldHi, borderWidth: 2, borderColor: '#1a0f05' },
-  barNum: { fontFamily: F.textBold, color: C.text, fontSize: 18, width: 26, textAlign: 'right' },
-  note: { fontFamily: F.italic, color: C.textDim, fontSize: 15, marginVertical: 6, textAlign: 'center' },
-  version: { fontFamily: F.title, color: C.gold, fontSize: 15, textAlign: 'center', marginTop: 10, marginBottom: 4 },
+  barNum: { ...TYPE.statValue, color: C.text, width: 26, textAlign: 'right' },
+  note: { ...TYPE.hint, color: C.textDim, marginVertical: 6, textAlign: 'center' },
+  version: { ...TYPE.smallTitle, color: C.gold, textAlign: 'center', marginTop: 10, marginBottom: 4 },
   tema: { marginBottom: 12 },
-  temaTitle: { fontFamily: F.title, color: C.gold, fontSize: 17, marginBottom: 4 },
-  parrafo: { fontFamily: F.rules, color: C.text, fontSize: 14.5, lineHeight: 22, marginBottom: 6 },
+  temaTitle: { ...TYPE.sectionTitle, color: C.gold, marginBottom: 4 },
+  parrafo: { ...TYPE.reading, color: C.text, marginBottom: 6 },
   dev: { marginTop: 14, borderTopWidth: 1, borderColor: C.border, paddingTop: 10 },
-  devNote: { fontFamily: F.italic, color: C.textDim, fontSize: 14, marginTop: -4, marginBottom: 6 },
-  devTitle: { fontFamily: F.title, color: C.gold, fontSize: 16, textAlign: 'center' },
-  clave: { fontFamily: F.text, color: C.text, borderColor: C.gold, borderWidth: 1, borderRadius: 4, padding: 8, marginTop: 6, textAlign: 'center', fontSize: 18 },
+  devNote: { ...TYPE.hint, color: C.textDim, marginTop: -4, marginBottom: 6 },
+  devTitle: { ...TYPE.sectionTitle, color: C.gold, textAlign: 'center' },
+  clave: { ...TYPE.input, color: C.text, borderColor: C.gold, borderWidth: 1, borderRadius: 4, padding: 8, marginTop: 6, textAlign: 'center' },
 });
