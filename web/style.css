@@ -1,11 +1,9 @@
 html,body,#root{height:100%;min-height:100%;margin:0;background:#14100e}*{box-sizing:border-box}body{overflow:hidden;font-family:system-ui,sans-serif}#root{width:100%;max-width:540px;margin:0 auto;position:relative}button{cursor:pointer}
-@font-face{font-family:Cinzel-Regular;src:url('../android/app/src/main/assets/fonts/Cinzel-Regular.ttf') format('truetype');font-display:swap}
-@font-face{font-family:Cinzel-Bold;src:url('../android/app/src/main/assets/fonts/Cinzel-Bold.ttf') format('truetype');font-weight:bold;font-display:swap}
-@font-face{font-family:CormorantGaramond-Medium;src:url('../android/app/src/main/assets/fonts/CormorantGaramond-Medium.ttf') format('truetype');font-display:swap}
-@font-face{font-family:CormorantGaramond-Bold;src:url('../android/app/src/main/assets/fonts/CormorantGaramond-Bold.ttf') format('truetype');font-weight:bold;font-display:swap}
-@font-face{font-family:AtkinsonHyperlegibleNext-Regular;src:url('../android/app/src/main/assets/fonts/AtkinsonHyperlegibleNext-Regular.ttf') format('truetype');font-display:swap}
-@font-face{font-family:AtkinsonHyperlegibleNext-SemiBold;src:url('../android/app/src/main/assets/fonts/AtkinsonHyperlegibleNext-SemiBold.ttf') format('truetype');font-weight:600;font-display:swap}
-@font-face{font-family:CormorantGaramond-Italic;src:url('../android/app/src/main/assets/fonts/CormorantGaramond-Italic.ttf') format('truetype');font-style:italic;font-display:swap}
+@font-face{font-family:MarcellusSC-Regular;src:url('../android/app/src/main/assets/fonts/MarcellusSC-Regular.ttf') format('truetype');font-display:swap}
+@font-face{font-family:BarlowSemiCondensed-Regular;src:url('../android/app/src/main/assets/fonts/BarlowSemiCondensed-Regular.ttf') format('truetype');font-display:swap}
+@font-face{font-family:BarlowSemiCondensed-Bold;src:url('../android/app/src/main/assets/fonts/BarlowSemiCondensed-Bold.ttf') format('truetype');font-weight:bold;font-display:swap}
+@font-face{font-family:BarlowSemiCondensed-SemiBold;src:url('../android/app/src/main/assets/fonts/BarlowSemiCondensed-SemiBold.ttf') format('truetype');font-weight:600;font-display:swap}
+@font-face{font-family:BarlowSemiCondensed-Italic;src:url('../android/app/src/main/assets/fonts/BarlowSemiCondensed-Italic.ttf') format('truetype');font-style:italic;font-display:swap}
 #root{height:100dvh}
 /* Pulsación larga: sin menú de guardar imagen ni selección de texto en el juego (sí en los campos de texto). */
 #root,.web-menu,.web-menu-panel{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -17,10 +15,10 @@ html,body,#root{height:100%;min-height:100%;margin:0;background:#14100e}*{box-si
 .web-menu:focus-visible,.web-menu-panel button:focus-visible{outline:2px solid #e0b56e;outline-offset:2px}
 .web-menu-veil{position:fixed;inset:0;z-index:1001}
 .web-menu-panel{position:fixed;top:calc(max(4px,env(safe-area-inset-top)) + 36px);right:max(4px,calc((100vw - 540px)/2 + 4px),env(safe-area-inset-right));z-index:1002;width:min(280px,calc(100vw - 8px));padding:6px;background:#1a1612f5;border:1px solid #5a4630;border-radius:8px;box-shadow:0 6px 24px #000a;display:flex;flex-direction:column;gap:2px}
-.web-menu-panel button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;background:none;border:0;border-radius:6px;color:#e8dcc8;font:15px CormorantGaramond-Bold,serif;text-align:left;cursor:pointer}
+.web-menu-panel button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;background:none;border:0;border-radius:6px;color:#e8dcc8;font:15px BarlowSemiCondensed-Bold,sans-serif;text-align:left;cursor:pointer}
 .web-menu-panel button svg{color:#e0b56e;flex:none}
 .web-menu-panel button:hover{background:#2a221b}
-.web-menu-note{margin:2px 8px 6px;color:#c9bca6;font:14px/1.35 CormorantGaramond-Medium,serif}
+.web-menu-note{margin:2px 8px 6px;color:#c9bca6;font:14px/1.35 BarlowSemiCondensed-Regular,sans-serif}
 .web-menu-note b{color:#e0b56e}
 
 #root{display:flex;flex-direction:column;padding-top:0}

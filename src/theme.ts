@@ -31,14 +31,16 @@ export const P_CLARO: Record<string, string> = {
 };
 
 export const F = {
-  title: 'Cinzel-Regular',
-  titleBold: 'Cinzel-Bold',
-  text: 'CormorantGaramond-Medium',
-  textBold: 'CormorantGaramond-Bold',
-  italic: 'CormorantGaramond-Italic',
-  /** Registro, reglas y explicaciones: Atkinson Hyperlegible Next, muy legible en el móvil. Lore, diálogos y botones siguen con las de arriba. */
-  rules: 'AtkinsonHyperlegibleNext-Regular',
-  rulesBold: 'AtkinsonHyperlegibleNext-SemiBold',
+  /** Títulos: Marcellus SC (solo tiene peso normal; titleBold usa la misma). */
+  title: 'MarcellusSC-Regular',
+  titleBold: 'MarcellusSC-Regular',
+  /** Texto: Barlow Semi Condensed. */
+  text: 'BarlowSemiCondensed-Regular',
+  textBold: 'BarlowSemiCondensed-Bold',
+  italic: 'BarlowSemiCondensed-Italic',
+  /** Registro, reglas y explicaciones. */
+  rules: 'BarlowSemiCondensed-Regular',
+  rulesBold: 'BarlowSemiCondensed-SemiBold',
 };
 
 /**

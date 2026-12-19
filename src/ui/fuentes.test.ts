@@ -14,6 +14,6 @@ test.each(Object.values(F))('la fuente %s está en Android y en la web', (name: 
   expect(css).toContain(`font-family:${name};`);
 });
 
-test('Atkinson Hyperlegible Next lleva su licencia OFL junto a las fuentes', () => {
-  expect(fs.readFileSync(path.join(fonts, 'OFL-AtkinsonHyperlegibleNext.txt'), 'utf8')).toContain('SIL Open Font License');
+test.each(['MarcellusSC', 'BarlowSemiCondensed'])('%s lleva su licencia OFL junto a las fuentes', (name: string) => {
+  expect(fs.readFileSync(path.join(fonts, `OFL-${name}.txt`), 'utf8')).toContain('SIL Open Font License');
 });

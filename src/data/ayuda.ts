@@ -102,6 +102,9 @@ export const AYUDA_COMBATE: { title: string; text: string }[] = [
 ];
 
 export const NOVEDADES: { version: string; items: string[] }[] = [
+  { version: 'v0.151', items: [
+    'Nuevas tipografías en todo el juego: Marcellus SC en los títulos y Barlow Semi Condensed en el texto.',
+  ] },
   { version: 'v0.150', items: [
     'En Android, las cartas de la mano de combate vuelven a verse con su ilustración y su marco, como en la web.',
   ] },
@@ -591,7 +594,7 @@ export const PRIVACIDAD: string[] = [
 export const CREDITOS: string[] = [
   'Aviso legal: Dungeons & Dragons, D&D, Dragones y Mazmorras y Wizards of the Coast son marcas de Wizards of the Coast LLC. Mazmorreo es un proyecto de fans no oficial y gratuito: no está patrocinado, aprobado ni afiliado a Wizards of the Coast. Las reglas proceden del SRD 5.2.1, que Wizards of the Coast publica con licencia CC BY 4.0.',
   'Reglas: este juego usa material del System Reference Document 5.2.1 (SRD 5.2.1) de Wizards of the Coast, disponible en https://www.dndbeyond.com/srd, bajo la licencia Creative Commons Atribución 4.0 Internacional (https://creativecommons.org/licenses/by/4.0/legalcode).',
-  'Tipografías: Cinzel y Cormorant Garamond, licencia SIL Open Font License.',
+  'Tipografías: Marcellus SC y Barlow Semi Condensed, licencia SIL Open Font License.',
   'Iconos: Material Design Icons (Pictogrammers), licencia Apache 2.0.',
   'Música: todas las pistas se han creado con Suno (suno.com). Uso no comercial; no van con la licencia libre del resto del juego. La música de la cuarta aventura es de demostración: se busca música definitiva para ambientar el juego.',
   'Aventura «La Tumba de los Reyes Serpiente»: basada en Tomb of the Serpent Kings, de Skerples (Coins and Scrolls), con licencia CC BY-NC-SA. Adaptada a Mazmorreo.',
