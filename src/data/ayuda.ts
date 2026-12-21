@@ -104,6 +104,9 @@ export const AYUDA_COMBATE: { title: string; text: string }[] = [
 export const NOVEDADES: { version: string; items: string[] }[] = [
   { version: 'v0.151', items: [
     'Nuevas tipografías en todo el juego: Marcellus SC en los títulos y Barlow Semi Condensed en el texto.',
+    'Cartas del campo de batalla: los espacios de conjuro van en la misma línea que los PG y la CA, y los nombres caben mejor (en una línea si hay sitio).',
+    'Dado marcado: cuando pesa sobre un enemigo, su número sale fijo y rotulado «Dado marcado», sin girar como si fuese otra tirada.',
+    'Música nueva en el bosque y en la isla. Las olas suenan, muy bajas, en la costa, los acantilados y el monasterio de la isla, y los pájaros del bosque casi no se oyen.',
   ] },
   { version: 'v0.150', items: [
     'En Android, las cartas de la mano de combate vuelven a verse con su ilustración y su marco, como en la web.',

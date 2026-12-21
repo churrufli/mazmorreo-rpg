@@ -27,6 +27,8 @@ const MAP = 0.4;
 const STEPS = 0.22;
 const AMB = 0.18;
 const AMB_COMBAT = 0.1;
+/** Ambientes que deben sonar muy bajos: los pájaros del bosque y las olas de la isla (el autor 2026-12-21). */
+const QUIET: Record<string, number> = { amb_forest_day: 0.25, amb_olas: 0.5 };
 
 /** Efectos sonando ahora: cada uno usa su propio reproductor y se libera al acabar (sin cargar todos a la vez). */
 let playing = 0;
@@ -102,7 +104,10 @@ let away = false;
 
 /** Al aire libre: el bosque y las dos primeras zonas de la montaña (paso nevado y pinos helados). */
 const forest = (g: Game) => g.zone.startsWith('b') || g.zone === 'm1' || g.zone === 'm2';
-const AMBIENCE: Record<string, string> = { z1: 'amb_lava_cave', z2: 'amb_lava_cave', z3: 'amb_lava_cave', z4: 'amb_waterfall', m4: 'amb_waterfall' };
+/** La isla (quinta aventura): zonas c1 a c4. */
+const isle = (g: Game) => g.zone.startsWith('c');
+const AMBIENCE: Record<string, string> = { z1: 'amb_lava_cave', z2: 'amb_lava_cave', z3: 'amb_lava_cave', z4: 'amb_waterfall', m4: 'amb_waterfall',
+  c1: 'amb_olas', c2: 'amb_olas', c3: 'amb_forest_day', c4: 'amb_olas' };
 
 /** Ajusta el ambiente y los pasos a lo que se ve ahora (también al cambiar los interruptores de Ajustes). */
 export function refresh() {
@@ -121,17 +126,17 @@ export function refresh() {
     else if (st.combat?.result === 'lose' && endOpen) track = 'mus_derrota';
     // Todas las batallas con la misma música salvo los jefes finales (el autor 2026-11-25).
     else if (st.combat) track = st.combat.encounters.includes(bossEncounter(g.zone)) ? 'mus_jefe' : 'mus_combate';
-    else track = tomb ? 'mus_tumba' : g.zone.startsWith('m') ? 'mus_montana' : forest(g) ? 'mus_bosque' : 'mus_minas';
+    else track = tomb ? 'mus_tumba' : isle(g) ? 'mus_isla' : g.zone.startsWith('m') ? 'mus_montana' : forest(g) ? 'mus_bosque' : 'mus_minas';
   } else if (st.screen === 'intro') {
     // Imagen de entrada de la aventura: ya suena la música de su primera zona (el autor 2026-11-06).
     const adv = st.intro?.adv ?? 'hondaroca';
-    track = adv === 'hondaroca' ? 'mus_minas' : adv === 'tumba' ? 'mus_tumba' : adv === 'montana' ? 'mus_montana' : 'mus_bosque';
+    track = adv === 'hondaroca' ? 'mus_minas' : adv === 'tumba' ? 'mus_tumba' : adv === 'montana' ? 'mus_montana' : adv === 'isla' ? 'mus_isla' : 'mus_bosque';
   } else if (st.screen === 'victory') track = 'mus_pueblo'; // Final de la aventura: suena la música del pueblo.
   else if (st.screen === 'defeat') track = 'mus_derrota';
   else track = 'mus_principal';
   loop(!away && musicOn() && level('musica') > 0 ? track : undefined, mus, MUSIC * level('musica'), track === 'mus_victoria' || track === 'mus_derrota');
   const ambName = inDungeon && musicOn() && level('ambiente') > 0 ? (forest(g!) ? 'amb_forest_day' : AMBIENCE[g!.zone] ?? 'amb_lava_cave') : undefined;
-  loop(ambName, amb, (st.combat ? AMB_COMBAT : AMB) * level('ambiente'));
+  loop(ambName, amb, (st.combat ? AMB_COMBAT : AMB) * (QUIET[ambName ?? ''] ?? 1) * level('ambiente'));
   const walking = inDungeon && !st.combat && st.walking.length > 0 && soundOn() && level('efectos') > 0;
   loop(walking ? (forest(g!) ? 'sfx_steps_grass_01' : 'sfx_steps_stone_01') : undefined, steps, STEPS * level('efectos'));
 }

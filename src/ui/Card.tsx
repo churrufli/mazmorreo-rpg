@@ -101,19 +101,21 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
   // En el campo la carta no lleva marco, solo un filo gris fino, y la ilustración llega al borde (2026-12-09).
   const medal = Math.max(12, Math.min(36 * grow, w * 0.26));
   const fieldStatH = Math.max(h * 0.19, 13);
-  const fieldSlotsSize = framed && info.slots?.max.some(n => n > 0) ? Math.min(13, fs * 1.15) : 0;
-  const FRAMED_PLATE = fieldStatH + (fieldSlotsSize ? fieldSlotsSize + 1 : 0);
+  // Los espacios de conjuro van en la misma línea que PG y CA, entre los dos (el autor 2026-12-21).
+  const FRAMED_PLATE = fieldStatH;
   const orb = Math.max(12, Math.min(30 * grow, w * 0.2));
   const person = !!FACE[info.img] && !['corazon_hueco', 'dragon_blanco_joven'].includes(info.img);
   // Tamaño del nombre calculado (adjustsFontSizeToFit hacía temblar los nombres de cartas vecinas). Si en una línea
   // quedaría demasiado pequeño («Rata de las profundidades 2»), va en dos líneas con letra mayor (segunda fase, 2026-11-30).
   // Con filo de bando el nombre va en su franja de arriba, junto al medallón de la clase.
   const stripMedal = framed && info.cls ? Math.max(10, h * 0.11) : 0;
-  const nameRoom = framed ? w * 0.9 - stripMedal * 2 - 4 : w * 0.88;
+  // Con medallón, el nombre ocupa todo el hueco a su derecha (antes reservaba otro igual al otro lado).
+  const nameRoom = framed ? w * 0.9 - stripMedal - 4 : w * 0.88;
   const nameCap = Math.min(full ? fs * 0.62 : fs * 1.05, framed ? h * 0.1 : h * 0.08);
-  const oneFs = Math.min(nameCap, nameRoom / (info.name.length * 0.46));
+  const oneFs = Math.min(nameCap, nameRoom / nameEm(info.name));
   const halves = splitName(info.name);
-  const twoFs = halves ? Math.min(nameCap * 0.92, nameRoom / (Math.max(halves[0].length, halves[1].length) * 0.46)) : 0;
+  const twoFs = halves ? Math.min(nameCap * 0.92, nameRoom / Math.max(nameEm(halves[0]), nameEm(halves[1]))) : 0;
+  // Una sola línea siempre que la letra no quede demasiado pequeña (el autor 2026-12-21: «Hermano Edmund» en una línea).
   const twoLines = !full && !!halves && oneFs < nameCap * 0.8 && twoFs > oneFs * 1.15;
   const nameFs = twoLines ? twoFs : oneFs;
   const nameLines = twoLines ? 2 : 1;
@@ -311,7 +313,7 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
           <Defs><LinearGradient id="nameG" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#0a0806" stopOpacity={0.88} /><Stop offset="0.6" stopColor="#0a0806" stopOpacity={0.6} /><Stop offset="1" stopColor="#0a0806" stopOpacity={0} /></LinearGradient></Defs>
           <Rect width={aw} height={nameFs * (1.2 * nameLines + 1.2)} fill="url(#nameG)" />
         </Svg>}
-        <View style={[st.nameBand, framed ? { top: 0, height: stripH, left: w * 0.05 + stripMedal + 2, right: w * 0.05 + stripMedal + 2 } : { top: ay + h * 0.004, height: nameFs * (nameLines === 2 ? 2.3 : 1.5), left: ax, width: aw }]}>
+        <View style={[st.nameBand, framed ? { top: 0, height: stripH, left: w * 0.05 + stripMedal + 2, right: w * 0.05 } : { top: ay + h * 0.004, height: nameFs * (nameLines === 2 ? 2.3 : 1.5), left: ax, width: aw }]}>
           <Text style={[st.name, { fontSize: nameFs, lineHeight: nameFs * (nameLines === 2 ? TYPE_FIT.cardNameDouble : TYPE_FIT.cardNameSingle) }]} numberOfLines={nameLines}>{twoLines ? `${halves![0]}\n${halves![1]}` : info.name}</Text>
         </View>
         {/* Medallón de la clase: arriba a la izquierda, bajo el nombre, para saber de un vistazo quién es quién. */}
@@ -343,17 +345,12 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
         <View style={{ position: 'absolute', left: framed ? 0 : ax + 1, width: framed ? w : aw - 2, top: framed ? plateTop - 3 : plateTop - (w < 100 ? 4 : 6) }}>
           <Bar value={hp} max={info.maxHp} height={w < 100 ? 4 : 5} />
         </View>
-        {fieldSlotsSize && info.slots ? (
-          <View pointerEvents="none" style={[st.fieldSlots, { top: plateTop + 1 }]}>
-            <Slots s={info.slots} size={fieldSlotsSize} />
-          </View>
-        ) : null}
         <View style={[st.band, st.stats, framed ? { bottom: 0, height: fieldStatH, left: w * 0.045, right: w * 0.045 } : { top: plateTop, height: plateH, left: ax + w * 0.03, right: w - ax - aw + w * 0.03 }]}>
           <View style={st.stat}>
             <Image source={IMG.icono_puntos_golpe} style={{ width: statIconSize, height: statIconSize }} />
             <Text style={[st.statTxt, statTextSize, framed && st.fieldHealth]} numberOfLines={1}>{Math.max(0, hp)}{w >= 64 ? <Text style={[st.statMax, framed && st.fieldHealthMax, { fontSize: numFs * 0.8 }]}>{`/${info.maxHp}`}</Text> : null}{info.temp ? <Text style={{ color: C.goldHi }}>+{info.temp}</Text> : null}</Text>
           </View>
-          {!framed && info.slots ? <Slots s={info.slots} size={Math.min(plateH * 0.9, fs * 1.4)} /> : null}
+          {info.slots ? <Slots s={info.slots} size={framed ? Math.min(fieldStatH * 0.78, statIconSize * 1.05) : Math.min(plateH * 0.9, fs * 1.4)} /> : null}
           <View style={st.stat}>
             <Image source={IMG.icono_defensa} style={{ width: statIconSize, height: statIconSize }} />
             <Text style={[st.statTxt, statTextSize, framed && st.fieldArmor]}>{info.ac}</Text>
@@ -440,6 +437,13 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
 }
 
 /** Nombre partido en dos líneas por la palabra que más lo equilibra (sin partir palabras). */
+/** Ancho aproximado de un nombre en em (Barlow Semi Condensed seminegrita): estrechas, anchas y mayúsculas aparte. */
+function nameEm(t: string) {
+  let em = 0;
+  for (const ch of t) em += ch === ' ' ? 0.22 : /[iljtfrí'.,1]/.test(ch) ? 0.3 : /[mwMW]/.test(ch) ? 0.78 : ch !== ch.toLowerCase() ? 0.58 : 0.48;
+  return em + 0.3;
+}
+
 function splitName(t: string): [string, string] | undefined {
   const w = t.split(' ');
   let best: [string, string] | undefined;
@@ -915,7 +919,6 @@ const st = StyleSheet.create({
   name: { ...TYPE.cardName, color: '#f0d9a8', textAlign: 'center', includeFontPadding: false, textAlignVertical: 'center', textShadowColor: '#000', textShadowRadius: 3 },
   stats: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   statsPlate: { bottom: 0, borderTopWidth: 1, backgroundColor: '#0e0b08' },
-  fieldSlots: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   stat: { flexDirection: 'row', alignItems: 'center' },
   statTxt: { ...TYPE.cardData, color: UI.ink.hi, marginLeft: 2, includeFontPadding: false, textAlignVertical: 'center', textShadowColor: '#000', textShadowRadius: 2 },
   statMax: { ...TYPE.cardSecondary, color: UI.ink.mid },

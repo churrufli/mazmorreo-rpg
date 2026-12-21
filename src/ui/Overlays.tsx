@@ -576,7 +576,7 @@ export function D20({ roll }: { roll?: Roll }) {
   useEffect(() => {
     if (!roll) return;
     setShown(roll);
-    if (roll.d20) { dado(); if (roll.adv) dado(60); }
+    if (roll.d20 && !roll.marked) { dado(); if (roll.adv) dado(60); }
     spin.setValue(0);
     fade.setValue(1);
     const hold = pace((roll.enemy ? 900 : 650) + (roll.dice ? 700 : 0));
@@ -591,9 +591,11 @@ export function D20({ roll }: { roll?: Roll }) {
     return () => clearTimeout(t);
   }, [roll?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const ms = pace(roll?.enemy ? 320 : 500);
-  const face = useFlicker(roll?.d20 ?? 1, 20, ms, roll?.id);
+  // Un dado marcado no se tira: sale ya con su número, sin girar (si girase parecería que se repite la tirada).
+  const fixed = !!roll?.marked;
+  const face = useFlicker(roll?.d20 ?? 1, 20, fixed ? 0 : ms, roll?.id);
   const [rolling, setRolling] = useState(true);
-  useEffect(() => { setRolling(true); const t = setTimeout(() => setRolling(false), ms); return () => clearTimeout(t); }, [roll?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setRolling(!fixed); const t = setTimeout(() => setRolling(false), fixed ? 0 : ms); return () => clearTimeout(t); }, [roll?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!shown) return null;
   const scale = spin.interpolate({ inputRange: [0, 0.45, 0.85, 0.93, 1], outputRange: [0.6, 1.1, 1, shown.d20 === 20 ? 1.18 : 1, 1] });
   const col = dieColor(shown.d20, shown.ok, rolling);
@@ -606,7 +608,7 @@ export function D20({ roll }: { roll?: Roll }) {
         <>
           {/* Con ventaja o desventaja se tiran dos d20: el que no cuenta sale apagado al lado. */}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-            <Animated.View style={{ transform: [...tumble(spin), { scale }] }}>
+            <Animated.View style={{ transform: [...(shown.marked ? [] : tumble(spin)), { scale }] }}>
               <DieShape size={96} color={col} value={face} edge={3} ink={col} />
             </Animated.View>
             {shown.adv ? (
@@ -616,6 +618,7 @@ export function D20({ roll }: { roll?: Roll }) {
             ) : null}
           </View>
           {shown.adv ? <Text style={[st.d20Label, { color: shown.adv > 0 ? '#7fcf8f' : '#e8796b', marginTop: 2 }]}>{shown.adv > 0 ? 'Ventaja' : 'Desventaja'}</Text> : null}
+          {shown.marked ? <Text style={[st.d20Label, { color: C.goldHi }]}>Dado marcado</Text> : null}
           <Text style={st.d20Label}>{shown.label}</Text>
           <Text style={[st.d20Total, { color: fin === NAT1 ? '#e0485e' : fin }, !rolling && shown.d20 === 20 && st.critGlow]}>{shown.crit ? '¡CRÍTICO! ' : ''}{calcOf(shown)} · {resultOf(shown)}</Text>
         </>

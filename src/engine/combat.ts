@@ -187,7 +187,9 @@ export interface Roll { id: number; d20: number; total: number; label: string; o
   /** Quién tira cuando no es el grupo (salvaciones y pruebas del enemigo): el resultado dice quién falla o supera. */
   who?: string; save?: boolean;
   /** Ventaja (1) o desventaja (-1): se ven los dos d20 y el descartado sale apagado. */
-  adv?: number; other?: number }
+  adv?: number; other?: number;
+  /** El d20 lo pone un dado marcado: se ve fijo, sin girar, para que no parezca otra tirada (el autor 2026-12-21). */
+  marked?: boolean }
 /** Línea del registro: texto, tono, ronda y quién tenía el turno (para agrupar el registro completo). */
 export interface LogLine { t: string; c?: 'dmg' | 'heal' | 'info' | 'big' | 'miss'; r?: number; who?: string }
 
@@ -1294,7 +1296,8 @@ function attack(g: Game, cb: Combat, a: Unit, t: Unit, o: AtkOpts): boolean {
   const adv = o.rerollAdv ?? (up.length && down.length ? 0 : up.length ? 1 : down.length ? -1 : 0);
   const cover = coverOf(cb, a, t);
   let d20 = o.forceD20 ?? a.doomed ?? rollD20(g, adv, isHalfling(g, a));
-  if (o.forceD20 !== undefined || a.doomed !== undefined) lastPair = undefined;
+  const marked = o.forceD20 !== undefined || a.doomed !== undefined;
+  if (marked) lastPair = undefined;
   if (a.doomed !== undefined) { say(cb, `El dado marcado pesa sobre ${a.name}: saca un ${a.doomed}.`, 'info'); a.doomed = undefined; }
   const bless = a.bless || a.heroism ? die(g.rng, 4) : 0;
   const tac = tacticBonus(cb, a, t, o.ranged);
@@ -1311,7 +1314,7 @@ function attack(g: Game, cb: Combat, a: Unit, t: Unit, o: AtkOpts): boolean {
     if (c && c.cls === 'wizard' && c.slots[0] > 0 && t.hp > 0) { c.slots[0]--; t.shield = true; hit = false; say(cb, `${t.name} lanza Escudo (+5 CA).`, 'info'); }
     else if ((t.shieldSlots ?? 0) > 0) { t.shieldSlots!--; t.shield = true; hit = false; say(cb, `${t.name} lanza Escudo (+5 CA).`, 'info'); }
   }
-  setRoll(cb, { d20, total, label: a.side === 'party' ? `${o.name} contra CA ${ac}` : `${a.name}: ${o.name} contra CA ${ac}`, ok: hit, crit, enemy: a.side === 'enemy', ...pairOf() });
+  setRoll(cb, { d20, total, label: a.side === 'party' ? `${o.name} contra CA ${ac}` : `${a.name}: ${o.name} contra CA ${ac}`, ok: hit, crit, enemy: a.side === 'enemy', ...pairOf(), ...(marked ? { marked } : {}) });
   // Se dice siempre por qué: así se aprende qué táctica ha funcionado.
   const advTxt = (adv > 0 ? ` con ventaja${up.length ? ` (${up.join(', ')})` : ''}` : adv < 0 ? ` con desventaja${down.length ? ` (${down.join(', ')})` : ''}`
     : up.length && down.length ? ` sin ventaja ni desventaja (${up[0]} contra ${down[0]})` : '') + (tac.why ? ` (${tac.why})` : '') + (cover ? ' (media cobertura: +2 CA)' : '');
@@ -1487,9 +1490,10 @@ function saveRoll(g: Game, cb: Combat, t: Unit, abil: Ability, dc: number, label
   if (t.bless || t.heroism) bonus += die(g.rng, 4);
   if (t.side === 'party') bonus += aura(g, cb);
   const d20 = t.doomed ?? rollD20(g, adv, isHalfling(g, t));
-  if (t.doomed !== undefined) { lastPair = undefined; say(cb, `El dado marcado pesa sobre ${t.name}: saca un ${t.doomed}.`, 'info'); t.doomed = undefined; }
+  const marked = t.doomed !== undefined;
+  if (marked) { lastPair = undefined; say(cb, `El dado marcado pesa sobre ${t.name}: saca un ${t.doomed}.`, 'info'); t.doomed = undefined; }
   const ok = d20 + bonus >= dc;
-  setRoll(cb, { d20, total: d20 + bonus, label: `Salvación de ${label} de ${t.name} · CD ${dc}`, ok, enemy: t.side === 'enemy', who: t.name, save: true, ...pairOf() });
+  setRoll(cb, { d20, total: d20 + bonus, label: `Salvación de ${label} de ${t.name} · CD ${dc}`, ok, enemy: t.side === 'enemy', who: t.name, save: true, ...pairOf(), ...(marked ? { marked } : {}) });
   say(cb, `Salvación de ${label} de ${t.name}: ${d20}${bonus >= 0 ? '+' : ''}${bonus} = ${d20 + bonus} contra CD ${dc}. ${ok ? `${t.name} la supera` : `${t.name} falla`}.`, ok ? 'miss' : undefined);
   return ok;
 }

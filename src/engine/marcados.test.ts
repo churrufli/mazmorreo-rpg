@@ -50,6 +50,7 @@ describe('Dados marcados', () => {
     // Un 20 natural siempre impacta, y es crítico.
     expect(foe.hp).toBeLessThan(hp);
     expect(cb.roll?.crit).toBe(true);
+    expect(cb.roll?.marked).toBe(true);
   });
 
   it('un dado bajo se pone sobre un enemigo sin gastar la acción: su próximo ataque saca ese número', () => {
@@ -70,6 +71,9 @@ describe('Dados marcados', () => {
     enemyTurn(g, cb);
     expect(foe.doomed).toBeUndefined();
     expect(cb.log.some(l => l.t.includes('saca un 1'))).toBe(true);
+    // En pantalla el dado sale ya fijo, marcado: no parece una tirada nueva.
+    expect(cb.roll?.d20).toBe(1);
+    expect(cb.roll?.marked).toBe(true);
     expect(hero.hp).toBe(hp);
   });
 
