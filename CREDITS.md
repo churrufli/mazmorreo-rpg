@@ -24,11 +24,11 @@
 
 ## Música, ambientes y efectos de sonido
 
-Todo el audio está en `android/app/src/main/res/raw/`, convertido a OGG, recortado y con el volumen igualado.
+Todo el audio está en `android/app/src/main/res/raw/`, convertido a OGG, recortado y con el volumen igualado, sin carátulas ni etiquetas.
 
 ### Música
 
-Las nueve pistas (`mus_principal`, `mus_pueblo`, `mus_combate`, `mus_minas`, `mus_bosque`, `mus_montana`, `mus_jefe`, `mus_victoria` y `mus_derrota`) se crearon con [Suno](https://suno.com) en su plan gratuito. `mus_combate` es «Ancient Menace», `mus_victoria` «The Iron Cathedral» (desde el segundo 27,5) y `mus_derrota` «The Fall of the Dark King» (desde el segundo 5).
+Las diez pistas (`mus_principal`, `mus_pueblo`, `mus_combate`, `mus_minas`, `mus_bosque`, `mus_montana`, `mus_isla`, `mus_jefe`, `mus_victoria` y `mus_derrota`) se crearon con [Suno](https://suno.com) en su plan gratuito. `mus_combate` es «Ancient Menace», `mus_bosque` «Deep Dark Forest», `mus_isla` «Mist at Dusk», `mus_victoria` «The Iron Cathedral» (desde el segundo 27,5) y `mus_derrota` «The Fall of the Dark King» (desde el segundo 5).
 
 **Excepción a las licencias del proyecto.** Según las condiciones de Suno, estas pistas pertenecen a Suno y solo se pueden usar sin fines comerciales y citando a Suno. Por eso **no** van con la licencia CC BY-NC-SA 4.0 ni con la MIT del proyecto:
 
@@ -45,6 +45,7 @@ Las nueve pistas (`mus_principal`, `mus_pueblo`, `mus_combate`, `mus_minas`, `mu
 | `amb_lava_cave` | [Ambience pack](https://freesound.org/people/yewbic/packs/2122/) (ambience01) | yewbic | CC0 |
 | `amb_forest_day` | [Nature Sounds Pack](https://opengameart.org/content/nature-sounds-pack) (AmbientNatureOutside) | Antoine Goumain | CC BY 4.0 |
 | `amb_waterfall` | [Nature Sounds Pack](https://opengameart.org/content/nature-sounds-pack) (Stream01, en bucle) | Antoine Goumain | CC BY 4.0 |
+| `amb_olas` | [Beach Ocean Waves](https://opengameart.org/content/beach-ocean-waves) (wave_01 a wave_04, encadenadas en bucle) | jasinski | CC0 |
 
 ### Efectos
 

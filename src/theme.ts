@@ -116,7 +116,8 @@ export const TYPE = {
   combatRound: face(F.title, 40, 48, 6),
   combatResult: face(F.title, 26, 34),
   floatingNumber: face(F.title, 30, 38),
-  cardName: { fontFamily: F.textBold, letterSpacing: 0 },
+  // Seminegrita: más estrecha que la negrita, así los nombres caben en una línea (el autor 2026-12-21).
+  cardName: { fontFamily: F.rulesBold, letterSpacing: 0 },
   cardData: { fontFamily: F.rulesBold, letterSpacing: 0 },
   cardSecondary: { fontFamily: F.text, letterSpacing: 0 },
   cardNumber: { fontFamily: F.title, letterSpacing: 0 },
