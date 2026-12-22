@@ -10,7 +10,7 @@ import {
   divinityLeft, lifeBonus, luckLeft,
 } from './rules';
 import { prof } from '../data/srd';
-import type { Game } from './game';
+import type { Game, Hechos } from './game';
 import { ADVS, advOf, type AdvId } from './aventuras';
 import { bossEncounter, dropKey, encounterById, encounterGroup, tally } from './dungeon';
 import { GOALS, Goal, Piece } from '../data/objetivos';
@@ -247,6 +247,8 @@ export interface Combat {
   bonusXp?: number;
   /** Lo que ha hecho cada personaje (por id): acción 1, acción adicional 0,5. Reparte parte de los PX. */
   deeds?: Record<string, number>;
+  /** Hazañas de cada personaje en este combate (se suman a las de la aventura al acabar). */
+  hechos?: Record<string, Hechos>;
   /**
    * Moral del grupo enemigo (0 a 3), solo en grupos con un líder que no sean no muertos, cienos, construcciones ni jefes.
    * Sube cuando cae el líder, cuando uno huye o con un crítico del grupo. A la tercera, los malheridos huyen.
@@ -587,6 +589,7 @@ export function applyDamage(g: Game, cb: Combat, target: Unit, amount: number, t
   const before = target.hp;
   if (crit && target.side === 'enemy' && from.side === 'party') moraleHit(cb, 'un golpe crítico');
   target.hp = Math.max(0, target.hp - amount);
+  if (target.side === 'enemy') { hecho(cb, from, 'dmg', before - target.hp); if (crit) hecho(cb, from, 'crits'); }
   say(cb, `${target.name} recibe ${amount} de daño (${type}).`, 'dmg');
   if (target.mon === HYDRA && target.hp > 0) hydraCut(cb, target, amount);
   if (isBoss(target) && from.side === 'party') target.dmgBy = { ...target.dmgBy, [from.key]: (target.dmgBy?.[from.key] ?? 0) + amount };
@@ -627,6 +630,7 @@ export function applyDamage(g: Game, cb: Combat, target: Unit, amount: number, t
       say(cb, `${tirada} y cae.`, 'info');
     }
     kill(cb, target);
+    hecho(cb, from, 'kills');
     darkBlessing(g, cb, target, from);
   } else if (amount - before >= target.maxHp) kill(cb, target);
   else if (charOf(g, target).species === 'orc' && !charOf(g, target).relentless) {
@@ -1191,6 +1195,9 @@ function heal(cb: Combat, u: Unit, amount: number) {
   const wasDown = u.hp <= 0;
   const before = Math.max(0, u.hp);
   u.hp = Math.min(u.maxHp, before + amount);
+  const by = current(cb);
+  hecho(cb, by, 'heal', u.hp - before);
+  if (wasDown && by !== u) hecho(cb, by, 'saves');
   fx(cb, u, 'heal');
   pop(cb, u, u.hp - before, 'heal');
   if (wasDown) Object.assign(u, { deathS: 0, deathF: 0, stable: false });
@@ -1807,9 +1814,22 @@ export function devWin(g: Game, cb: Combat) {
   if (!cb.result) finish(g, cb, 'win');
 }
 
+/** Suma una hazaña al personaje del grupo que la hace. */
+function hecho(cb: Combat, u: Unit | undefined, k: keyof Hechos, n = 1) {
+  if (!u || u.side !== 'party' || !u.charId || n <= 0) return;
+  const h = ((cb.hechos ??= {})[u.charId] ??= { dmg: 0, kills: 0, crits: 0, heal: 0, saves: 0 });
+  h[k] += n;
+}
+
 function finish(g: Game, cb: Combat, result: 'win' | 'lose' | 'fled') {
   const lastEvent = [...cb.log].reverse().find(l => l.c === 'big' || /huye|se rinde|se desvanece|cae /.test(l.t))?.t;
   cb.result = result;
+  // Las hazañas del combate pasan al resumen de la aventura.
+  const sumAdv = (g.hechos ??= {})[advOf(g.zone)] ??= {};
+  for (const [id, h] of Object.entries(cb.hechos ?? {})) {
+    const a = (sumAdv[id] ??= { dmg: 0, kills: 0, crits: 0, heal: 0, saves: 0 });
+    for (const k of Object.keys(h) as (keyof Hechos)[]) a[k] += h[k];
+  }
   syncParty(g, cb);
   // La poción de fuerza de gigante dura el combate.
   for (const c of g.party) c.giantStr = undefined;
