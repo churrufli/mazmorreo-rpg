@@ -7,6 +7,7 @@ import B from '../data/corazon.json';
 import { die, pick, rand, roll, tray } from './rng';
 import {
   Char, abilMod, armorClass, elvenBoots, saveBonus, spellAttack, spellDc, weaponStat, weapons, newItem, MAX_ITEMS, gainXp, slotsLeft, slotsAt, score, skillBonus,
+  divinityLeft, lifeBonus, luckLeft,
 } from './rules';
 import { prof } from '../data/srd';
 import type { Game } from './game';
@@ -158,6 +159,8 @@ export interface Unit {
   slowed?: boolean;
   /** Ataque temerario (bárbaro): ventaja en sus golpes este turno; los ataques contra él, con ventaja hasta su siguiente turno. */
   reckless?: boolean;
+  /** Arma sagrada (paladín de nivel 3): suma su Carisma a los ataques cuerpo a cuerpo hasta el final del combate. */
+  sacred?: boolean;
   /** Puntería firme (pícaro): ventaja en su próximo ataque de este turno. */
   steady?: boolean;
   /** Golpe astuto (pícaro de nivel 5): cambia un d6 del ataque furtivo por derribar. */
@@ -213,6 +216,9 @@ export interface Combat {
   smiteHit?: { attacker: string; target: string; crit: boolean };
   /** Atacante salvaje ya usado en este turno. */
   savageUsed?: boolean;
+  /** Azote de colosos (cazador) y Frenesí (berserker) ya usados en este turno. */
+  colossusUsed?: boolean;
+  frenzyUsed?: boolean;
   /** Ya ha hecho este turno el ataque de más de la poción de velocidad. */
   hasteUsed?: boolean;
   log: LogLine[];
@@ -1089,7 +1095,7 @@ function split(g: Game, cb: Combat, u: Unit) {
  */
 function dreadGlare(g: Game, cb: Combat, u: Unit) {
   for (const x of cb.units) if (x.frightened === u.key) x.frightened = undefined;
-  const pool = cb.units.filter(x => x.side === 'party' && conscious(x) && !x.hidden && !x.invisible && !x.glareSafe?.includes(u.key));
+  const pool = cb.units.filter(x => x.side === 'party' && conscious(x) && !x.hidden && !x.invisible && !x.glareSafe?.includes(u.key) && !fearless(g, x));
   if (!pool.length) return;
   const t = pick(g.rng, pool);
   say(cb, `${u.name} clava en ${t.name} su mirada espantosa.`, 'info');
@@ -1101,6 +1107,9 @@ function dreadGlare(g: Game, cb: Combat, u: Unit) {
   t.frightened = u.key;
   say(cb, `${t.name} queda asustado: ataca con desventaja y no puede acercarse a la momia.`, 'big');
 }
+
+/** Furia irracional (berserker de nivel 6): en Furia no le pueden asustar. */
+const fearless = (g: Game, u: Unit) => !!u.rage && u.side === 'party' && charOf(g, u).cls === 'barbarian' && charOf(g, u).level >= 6;
 
 /** Al acabar su turno, quien se está volviendo de piedra repite la salvación: si falla, queda petrificado. */
 function stoneSave(g: Game, cb: Combat, u: Unit) {
@@ -1189,6 +1198,8 @@ function heal(cb: Combat, u: Unit, amount: number) {
 }
 
 interface AtkOpts { name: string; toHit: number; dice: string; bonus: number; type: DmgType; ranged: boolean; extra?: { dice: string; type: DmgType }; sneak?: boolean; spell?: boolean;
+  /** Truco potente (evocador): al fallar, la mitad del daño; potentPaid, lo que ya hizo antes de repetir el dado. */
+  potent?: boolean; potentPaid?: number;
   mastery?: Mastery; masteryDc?: number;
   /** Modificador de característica del daño (Rozar lo hace al fallar; Hendir y Mella no lo suman). Con Mella, la otra arma ligera. */
   abilDmg?: number; offhand?: string;
@@ -1216,7 +1227,15 @@ const cunning = (c: Char) => c.cls === 'rogue' && c.level >= 2;
 const adrenalineDash = (c: Char, cb: Combat) => !cb.bonus && !cunning(c) && c.species === 'orc' && (c.racial ?? 0) > 0;
 const bonusDash = (c: Char, cb: Combat) => (cunning(c) && !cb.bonus) || adrenalineDash(c, cb);
 /** Probabilidad (en %) de trepar a la cornisa con Atletismo. */
-const climbPct = (c: Char, cb: Combat) => Math.max(5, Math.min(100, (21 - (ledgeDc(cb) - skillBonus(c, 'athletics'))) * 5));
+const climbPct = (c: Char, cb: Combat) => {
+  if (thief(c)) return 100;
+  const p = Math.max(5, Math.min(100, (21 - (ledgeDc(cb) - skillBonus(c, 'athletics'))) * 5));
+  return champion(c) ? Math.round(100 - (100 - p) ** 2 / 100) : p;
+};
+/** Subclases (SRD 5.2.1, nivel 3): campeón, ladrón y evocador. */
+const champion = (c: Char) => c.cls === 'fighter' && c.level >= 3;
+const thief = (c: Char) => c.cls === 'rogue' && c.level >= 3;
+const evoker = (c: Char) => c.cls === 'wizard' && c.level >= 3;
 /** Aliados de la retaguardia que puede proteger quien está en la vanguardia. */
 const protectable = (cb: Combat, u: Unit) => cb.units.filter(x => x !== u && x.side === u.side && conscious(x) && inRow(x) && x.row === 'back');
 /** Quien protege a t de este ataque: sigue en la vanguardia, en pie y con la reacción. */
@@ -1301,7 +1320,9 @@ function attack(g: Game, cb: Combat, a: Unit, t: Unit, o: AtkOpts): boolean {
   if (a.doomed !== undefined) { say(cb, `El dado marcado pesa sobre ${a.name}: saca un ${a.doomed}.`, 'info'); a.doomed = undefined; }
   const bless = a.bless || a.heroism ? die(g.rng, 4) : 0;
   const tac = tacticBonus(cb, a, t, o.ranged);
-  const toHit = o.toHit - rustOf(a, o.name) + tac.n;
+  // Arma sagrada: el Carisma del paladín (mínimo +1) en sus ataques cuerpo a cuerpo con arma.
+  const sacred = a.sacred && a.side === 'party' && !o.ranged && !o.spell ? Math.max(1, abilMod(charOf(g, a), 'cha')) : 0;
+  const toHit = o.toHit - rustOf(a, o.name) + tac.n + sacred;
   let total = d20 + toHit + bless;
   const champ = a.side === 'party' && charOf(g, a).cls === 'fighter' && charOf(g, a).level >= 3 && !o.spell;
   const critOf = (d: number) => d === 20 || (champ && d === 19) || (!o.ranged && (t.paralyzed || t.asleep || t.hp <= 0) && d !== 1);
@@ -1330,6 +1351,15 @@ function attack(g: Game, cb: Combat, a: Unit, t: Unit, o: AtkOpts): boolean {
       const mark = best !== undefined && (best === 20 || total - d20 + best >= ac) ? best : undefined;
       if (insp || mark) cb.reroll = { a: a.key, t: t.key, o, adv, total, d20, insp: insp || undefined, mark };
     }
+    // Truco potente (SRD 5.2.1): el truco fallado hace la mitad del daño, sin sus otros efectos.
+    if (o.potent && o.rerollAdv === undefined && alive(t)) {
+      const h = Math.floor(roll(g.rng, o.dice) / 2);
+      if (h > 0) {
+        say(cb, `Truco potente: ${t.name} recibe igualmente ${h} de daño.`, 'info');
+        applyDamage(g, cb, t, h, o.type, a);
+        if (cb.reroll?.a === a.key) cb.reroll.o = { ...o, potentPaid: h };
+      }
+    }
     return false;
   }
   say(cb, `${a.name} usa ${o.name}${advTxt}: ${d20}+${toHit + bless} = ${total}. ${crit ? '¡CRÍTICO!' : 'Impacta.'}`, crit ? 'big' : undefined);
@@ -1342,8 +1372,23 @@ function attack(g: Game, cb: Combat, a: Unit, t: Unit, o: AtkOpts): boolean {
     // Con aviso en pantalla (el autor 2026-12-03): si no, la dote pasaba desapercibida.
     if (again > dice) { say(cb, `Atacante salvaje: ${a.name} repite el daño (${dice} → ${again}).`, 'big'); dice = again; }
   }
-  let dmg = Math.max(1, dice + o.bonus);
+  // Si el dado se repitió tras un truco potente, lo que ya hizo se descuenta.
+  let dmg = Math.max(1, dice + o.bonus) - (o.potentPaid ?? 0);
   if (a.rage && !o.ranged && !o.spell) dmg += 2;
+  // Frenesí (berserker de nivel 3): en Furia y con Ataque temerario, el primer golpe del turno hace 2d6 más.
+  if (a.rage && a.reckless && !o.ranged && !o.spell && !cb.frenzyUsed && a.side === 'party' && charOf(g, a).cls === 'barbarian' && charOf(g, a).level >= 3) {
+    const x = roll(g.rng, '2d6', crit);
+    cb.frenzyUsed = true;
+    dmg += x;
+    say(cb, `Frenesí: +${x}.`, 'info');
+  }
+  // Azote de colosos (cazador de nivel 3): una vez por turno, 1d8 más con un arma a quien ya esté herido.
+  if (a.side === 'party' && !o.spell && !cb.colossusUsed && t.hp < t.maxHp && charOf(g, a).cls === 'ranger' && charOf(g, a).level >= 3) {
+    const x = roll(g.rng, '1d8', crit);
+    cb.colossusUsed = true;
+    dmg += x;
+    say(cb, `Azote de colosos: +${x}.`, 'info');
+  }
   if (a.grow && !o.spell) dmg += roll(g.rng, '1d4', crit);
   if (o.sneak && !cb.sneakUsed && a.side === 'party') {
     const c = charOf(g, a);
@@ -1363,7 +1408,10 @@ function attack(g: Game, cb: Combat, a: Unit, t: Unit, o: AtkOpts): boolean {
       say(cb, `Ataque furtivo: +${sa}.`, 'info');
     }
   }
-  applyDamage(g, cb, t, dmg, o.type, a, crit);
+  // Arma sagrada: daño radiante si el objetivo resiste o ignora el del arma.
+  const m = MONSTERS[t.mon ?? ''];
+  const type = sacred && (m?.resist?.includes(o.type) || m?.immune?.includes(o.type)) && !m?.resist?.includes('radiante') && !m?.immune?.includes('radiante') ? 'radiante' : o.type;
+  applyDamage(g, cb, t, Math.max(0, dmg), type, a, crit);
   if (o.extra && alive(t)) applyDamage(g, cb, t, Math.max(0, roll(g.rng, o.extra.dice, crit)), o.extra.type, a, crit);
   if (a.poisonBlade && !o.spell && (o.type === 'cortante' || o.type === 'perforante')) {
     a.poisonBlade = false;
@@ -1492,7 +1540,18 @@ function saveRoll(g: Game, cb: Combat, t: Unit, abil: Ability, dc: number, label
   const d20 = t.doomed ?? rollD20(g, adv, isHalfling(g, t));
   const marked = t.doomed !== undefined;
   if (marked) { lastPair = undefined; say(cb, `El dado marcado pesa sobre ${t.name}: saca un ${t.doomed}.`, 'info'); t.doomed = undefined; }
-  const ok = d20 + bonus >= dc;
+  let ok = d20 + bonus >= dc;
+  // Suerte del oscuro (brujo infernal de nivel 6): suma 1d10 a la salvación fallida, solo si así la supera.
+  if (!ok && t.side === 'party' && luckLeft(charOf(g, t)) > 0) {
+    const x = die(g.rng, 10);
+    if (d20 + bonus + x >= dc) {
+      const c = charOf(g, t);
+      c.luck = luckLeft(c) - 1;
+      bonus += x;
+      ok = true;
+      say(cb, `Suerte del oscuro: ${t.name} suma ${x} a la salvación.`, 'info');
+    }
+  }
   setRoll(cb, { d20, total: d20 + bonus, label: `Salvación de ${label} de ${t.name} · CD ${dc}`, ok, enemy: t.side === 'enemy', who: t.name, save: true, ...pairOf(), ...(marked ? { marked } : {}) });
   say(cb, `Salvación de ${label} de ${t.name}: ${d20}${bonus >= 0 ? '+' : ''}${bonus} = ${d20 + bonus} contra CD ${dc}. ${ok ? `${t.name} la supera` : `${t.name} falla`}.`, ok ? 'miss' : undefined);
   return ok;
@@ -1533,7 +1592,9 @@ export function startCombat(g: Game, encounterId: string): Combat {
   for (const u of cb.units) {
     // Dote Alerta: suma el bonificador de competencia a la iniciativa.
     const dex = u.side === 'party' ? abilMod(charOf(g, u), 'dex') + (charOf(g, u).feats?.includes('alert') ? prof(charOf(g, u).level) : 0) : MONSTERS[u.mon!].dexMod;
-    u.initD20 = die(g.rng, 20);
+    // Atleta sobresaliente (campeón de nivel 3): ventaja en la iniciativa.
+    const champ = u.side === 'party' && charOf(g, u).cls === 'fighter' && charOf(g, u).level >= 3;
+    u.initD20 = champ ? Math.max(die(g.rng, 20), die(g.rng, 20)) : die(g.rng, 20);
     u.init = u.initD20 + dex + rand(g.rng) * 0.1;
   }
   // Sorpresa (SRD 5.2.1): los enemigos a los que os acercasteis sin ser vistos tiran la iniciativa con desventaja.
@@ -1633,7 +1694,7 @@ function startTurn(g: Game, cb: Combat) {
   if (u.concentration === 'spiritual' && cb.round >= (u.spiritualUntil ?? Infinity)) endConcentration(cb, u);
   if (u.concentration === 'mark' && !cb.units.some(x => x.key === u.mark && conscious(x))) u.mark = undefined;
   if (u.concentration === 'hex' && !cb.units.some(x => x.key === u.hex && conscious(x))) u.hex = undefined;
-  cb.savageUsed = false;
+  cb.savageUsed = cb.colossusUsed = cb.frenzyUsed = false;
   u.dodge = false;
   u.reckless = u.steady = u.trip = undefined;
   u.disengaged = false;
@@ -1871,6 +1932,8 @@ export const HEALS = ['cure', 'healing_word', 'spark', 'lay', 'mass_heal'];
 const isHeal = (c: Char, a: Action) => HEALS.includes(a.id) || !!a.heal;
 /** Aliados a los que les falta vida (también los caídos que aún no han muerto). */
 const hurt = (cb: Combat) => cb.units.filter(u => u.side === 'party' && alive(u) && u.hp < u.maxHp);
+/** Malheridos para Preservar vida: por debajo de la mitad de sus PG. */
+const preservable = (cb: Combat) => cb.units.filter(u => u.side === 'party' && alive(u) && Math.max(0, u.hp) < Math.floor(u.maxHp / 2));
 
 /** Motivo por el que una acción no tendría ningún efecto ahora mismo. */
 function uselessWhy(g: Game, cb: Combat, a: Action): string | undefined {
@@ -1948,6 +2011,8 @@ export function actionsFor(g: Game, cb: Combat): Action[] {
     if (c.level >= 2 && c.channel > 0 && cb.units.some(x => x.side === 'enemy' && conscious(x) && x.mon && MONSTERS[x.mon].ai === 'undead' && !isBoss(x) && !x.turned))
       A.push({ id: 'turn_undead', label: 'Expulsar muertos vivientes', cost: 'action', target: 'none', detail: `SAB CD ${spellDc(c)} (${c.channel})` });
     if (c.level >= 2 && c.channel > 0) A.push({ id: 'spark', label: 'Chispa divina', cost: 'action', target: 'ally', detail: `cura 1d8+SAB (${c.channel})` });
+    if (c.level >= 3 && c.channel > 0) A.push({ id: 'preserve', label: 'Preservar vida', cost: 'action', target: 'none', heal: true, detail: `${5 * c.level} PG entre los malheridos (${c.channel})`,
+      ...(!preservable(cb).length ? { off: 'Nadie está por debajo de la mitad de sus PG.' } : {}) });
     if (c.level >= 3 && (u.spiritual || c.slots[1] > 0)) A.push({ id: 'spiritual', label: 'Arma espiritual', cost: 'bonus', target: 'enemy', detail: '1d8+SAB' });
     if (c.level >= 5 && (c.slots[2] ?? 0) > 0) A.push({ id: 'mass_heal', label: 'Curación en masa', cost: 'bonus', target: 'none', detail: 'todo el grupo 2d4+SAB' });
   }
@@ -1992,6 +2057,8 @@ export function actionsFor(g: Game, cb: Combat): Action[] {
     if (slots > 0) A.push({ id: 'cure', label: 'Curar heridas', cost: 'action', target: 'ally', detail: '2d8+SAB' });
   }
   if (c.cls === 'paladin') {
+    if (divinityLeft(c) > 0 && !u.sacred && !cb.acted && weapons(c).some(w => !ITEMS[w.id].weapon?.ranged))
+      A.push({ id: 'sacred', label: 'Arma sagrada', cost: 'free', target: 'none', detail: `+${Math.max(1, abilMod(c, 'cha'))} al ataque cuerpo a cuerpo (${divinityLeft(c)})` });
     if (c.channel > 0) A.push({ id: 'lay', label: 'Imposición de manos', cost: 'bonus', target: 'ally', detail: `reserva ${c.channel} PG` });
     if (slots > 0) {
       if (cb.smiteHit?.attacker === u.key && cb.units.some(x => x.key === cb.smiteHit!.target && alive(x)))
@@ -2002,6 +2069,8 @@ export function actionsFor(g: Game, cb: Combat): Action[] {
   }
   // Un solo botón por objeto repetido: «Poción de curación ×2».
   const seen = new Set<string>();
+  // Manos rápidas (ladrón de nivel 3): lanzar, esparcir o usar una varita con la acción adicional.
+  const fast: Action['cost'] = thief(c) ? 'bonus' : 'action';
   for (const it of c.items) {
     const d = ITEMS[it.id];
     if ((d.kind === 'potion' || d.kind === 'throw') && seen.has(it.id)) continue;
@@ -2011,12 +2080,12 @@ export function actionsFor(g: Game, cb: Combat): Action[] {
     const name = n > 1 ? `${short} ×${n}` : short;
     if (d.kind === 'potion' && (d.heal || d.resistPoison || d.curePoison || d.resistCold)) A.push({ id: `potion:${it.uid}`, label: name, cost: 'bonus', target: 'ally', detail: d.heal ?? (d.curePoison ? CURE : d.resistCold ? COLD : 'resiste veneno'), heal: !!d.heal || undefined });
     if (d.kind === 'potion' && (d.resist || (d.effect && d.effect !== 'vanish'))) A.push({ id: `potion:${it.uid}`, label: name, cost: 'bonus', target: 'ally', detail: d.resist ? `resiste ${d.resist}` : EFFECT[d.effect!] });
-    if (d.effect === 'vanish') A.push({ id: `dust:${it.uid}`, label: name, cost: 'action', target: 'none', detail: 'el grupo, invisible' });
+    if (d.effect === 'vanish') A.push({ id: `dust:${it.uid}`, label: name, cost: fast, target: 'none', detail: 'el grupo, invisible' });
     // El agua bendita solo sale si hay algún no muerto en pie.
     if (d.kind === 'throw' && d.thrown?.undeadOnly && !cb.units.some(x => x.side === 'enemy' && alive(x) && MONSTERS[x.mon!]?.ai === 'undead')) continue;
-    if (d.kind === 'throw') A.push({ id: `throw:${it.uid}`, label: name, cost: 'action', target: 'enemy', detail: d.thrown!.dice ?? (d.thrown!.oil ? 'empapa: +5 de fuego' : 'apresa') });
+    if (d.kind === 'throw') A.push({ id: `throw:${it.uid}`, label: name, cost: fast, target: 'enemy', detail: d.thrown!.dice ?? (d.thrown!.oil ? 'empapa: +5 de fuego' : 'apresa') });
     if (d.web && (it.charges ?? 0) > 0 && CLASSES[c.cls].spell) A.push({ id: `web:${it.uid}`, label: 'Varita de telarañas', cost: 'action', target: 'enemy', detail: `una fila · ${it.charges} cargas` });
-    if (d.kind === 'wand' && !d.web && (it.charges ?? 0) > 0) A.push({ id: `wand:${it.uid}`, label: 'Varita', cost: 'action', target: 'enemy', detail: `${it.charges} cargas` });
+    if (d.kind === 'wand' && !d.web && (it.charges ?? 0) > 0) A.push({ id: `wand:${it.uid}`, label: 'Varita', cost: fast, target: 'enemy', detail: `${it.charges} cargas` });
     if (d.kind === 'scroll' && d.spell && d.scrollFor?.includes(c.cls)) A.push({ id: `scroll:${it.uid}`, label: name, cost: 'action', ...SCROLL[d.spell], heal: d.spell === 'cure' || undefined });
     if (d.kind === 'scroll' && !d.spell && c.cls === 'wizard') A.push({ id: `scroll:${it.uid}`, label: 'Pergamino de escudo', cost: 'action', target: 'none', detail: '+5 CA' });
   }
@@ -2169,11 +2238,19 @@ export function preview(g: Game, cb: Combat, a: Action, t: Unit): Preview | unde
 /** Nivel de los espacios de pacto del brujo (todos iguales). */
 const pactLevel = (c: Char) => slotsAt(c.cls, c.level).findIndex(n => n > 0) + 1;
 
-function spendSlot(c: Char): boolean {
-  if (c.slots[0] > 0) { c.slots[0]--; return true; }
-  if (c.slots[1] > 0) { c.slots[1]--; return true; }
-  if ((c.slots[2] ?? 0) > 0) { c.slots[2]--; return true; }
-  return false;
+/** Gasta el espacio más bajo que quede y devuelve su nivel (0 si no queda ninguno). */
+function spendSlot(c: Char): number {
+  if (c.slots[0] > 0) { c.slots[0]--; return 1; }
+  if (c.slots[1] > 0) { c.slots[1]--; return 2; }
+  if ((c.slots[2] ?? 0) > 0) { c.slots[2]--; return 3; }
+  return 0;
+}
+
+/** Sanador bendito (clérigo de vida de nivel 6): al curar a otro con un espacio, él recupera 2 + el nivel. */
+function blessedHealer(cb: Combat, u: Unit, c: Char, slot: number, others: boolean) {
+  if (c.cls !== 'cleric' || c.level < 6 || !slot || !others || u.hp >= u.maxHp) return;
+  say(cb, `Sanador bendito: ${u.name} también se cura.`, 'info');
+  heal(cb, u, 2 + slot);
 }
 
 /** Ataque adicional (nivel 5): un segundo golpe con la misma arma, al mismo objetivo o, si ha caído, a otro a su alcance. */
@@ -2261,7 +2338,12 @@ export function perform(g: Game, cb: Combat, a: Action, targetKey?: string) {
     case 'sacred_flame':
       if (!saveRoll(g, cb, t!, 'dex', spellDc(c), 'Destreza')) applyDamage(g, cb, t!, roll(g.rng, c.level >= 5 ? '2d8' : '1d8'), 'radiante', u);
       break;
-    case 'cure': spendSlot(c); heal(cb, t!, roll(g.rng, '2d8') + abilMod(c, CLASSES[c.cls].spell ?? 'wis')); break;
+    case 'cure': {
+      const lv = spendSlot(c);
+      heal(cb, t!, roll(g.rng, '2d8') + abilMod(c, CLASSES[c.cls].spell ?? 'wis') + lifeBonus(c, lv));
+      blessedHealer(cb, u, c, lv, t !== u);
+      break;
+    }
     case 'mark_move':
       if (u.concentration === 'mark' && !u.mark) { u.mark = t!.key; say(cb, `${u.name} traslada Marca del cazador a ${t!.name}.`, 'info'); }
       break;
@@ -2271,6 +2353,12 @@ export function perform(g: Game, cb: Combat, a: Action, targetKey?: string) {
       u.mark = t!.key;
       u.concentration = 'mark';
       say(cb, `${u.name} marca a ${t!.name} como su presa.`, 'info');
+      // Sabiduría del cazador (nivel 3): sabe sus resistencias e inmunidades.
+      if (c.level >= 3 && t!.mon) {
+        const m = MONSTERS[t!.mon];
+        const parts = [m.immune?.length ? `inmune a ${m.immune.join(', ')}` : '', m.resist?.length ? `resiste ${m.resist.join(', ')}` : ''].filter(Boolean);
+        say(cb, `Sabiduría del cazador: ${t!.name} ${parts.length ? parts.join(' y ') : 'no resiste ningún daño'}.`, 'info');
+      }
       break;
     case 'lay': {
       const h = Math.min(c.channel, dst.maxHp - Math.max(0, dst.hp));
@@ -2322,7 +2410,32 @@ export function perform(g: Game, cb: Combat, a: Action, targetKey?: string) {
         if (!saveRoll(g, cb, e, 'dex', 13, 'Destreza')) { e.restrained = 13; say(cb, `${e.name} queda apresado en la telaraña.`, 'info'); }
       break;
     }
-    case 'healing_word': spendSlot(c); heal(cb, t!, roll(g.rng, '2d4') + wis); break;
+    case 'healing_word': {
+      const lv = spendSlot(c);
+      heal(cb, t!, roll(g.rng, '2d4') + wis + lifeBonus(c, lv));
+      blessedHealer(cb, u, c, lv, t !== u);
+      break;
+    }
+    case 'preserve': {
+      // Preservar vida (SRD 5.2.1): 5 × nivel repartidos entre los malheridos, sin pasar de la mitad de sus PG.
+      c.channel--;
+      say(cb, `${u.name} muestra su símbolo sagrado: Preservar vida.`, 'big');
+      let pool = 5 * c.level;
+      for (const x of preservable(cb).sort((p, q) => p.hp / p.maxHp - q.hp / q.maxHp)) {
+        const h = Math.min(pool, Math.floor(x.maxHp / 2) - Math.max(0, x.hp));
+        if (h <= 0) continue;
+        heal(cb, x, h);
+        pool -= h;
+        if (!pool) break;
+      }
+      break;
+    }
+    case 'sacred': {
+      c.divinity = divinityLeft(c) - 1;
+      u.sacred = true;
+      say(cb, `${u.name} imbuye su arma de energía sagrada: +${Math.max(1, abilMod(c, 'cha'))} a sus ataques cuerpo a cuerpo.`, 'big');
+      break;
+    }
     case 'spark': c.channel--; heal(cb, t!, roll(g.rng, '1d8') + wis); break;
     case 'bless':
       spendSlot(c);
@@ -2345,10 +2458,10 @@ export function perform(g: Game, cb: Combat, a: Action, targetKey?: string) {
       if (!u.spiritual) { c.slots[1]--; endConcentration(cb, u); u.spiritual = true; u.concentration = 'spiritual'; u.spiritualUntil = cb.round + 10; }
       attack(g, cb, u, t!, { name: 'Arma espiritual', toHit: spellAttack(c), dice: '1d8', bonus: wis, type: 'fuerza', ranged: true, spell: true });
       break;
-    case 'fire_bolt': attack(g, cb, u, t!, { name: 'Descarga de fuego', toHit: spellAttack(c), dice: c.level >= 5 ? '2d10' : '1d10', bonus: 0, type: 'fuego', ranged: true, spell: true }); break;
+    case 'fire_bolt': attack(g, cb, u, t!, { name: 'Descarga de fuego', toHit: spellAttack(c), dice: c.level >= 5 ? '2d10' : '1d10', bonus: 0, type: 'fuego', ranged: true, spell: true, potent: evoker(c) }); break;
     case 'ray_frost':
       // SRD: el blanco golpeado pierde velocidad hasta tu siguiente turno; aquí, Ralentizado (no cambia de fila).
-      if (attack(g, cb, u, t!, { name: 'Rayo de escarcha', toHit: spellAttack(c), dice: c.level >= 5 ? '2d8' : '1d8', bonus: 0, type: 'frío', ranged: true, spell: true }) && alive(t!) && !isBoss(t!)) {
+      if (attack(g, cb, u, t!, { name: 'Rayo de escarcha', toHit: spellAttack(c), dice: c.level >= 5 ? '2d8' : '1d8', bonus: 0, type: 'frío', ranged: true, spell: true, potent: evoker(c) }) && alive(t!) && !isBoss(t!)) {
         t!.slowed = true;
         say(cb, `${t!.name} queda ralentizado por la escarcha: no podrá cambiar de fila en su próximo turno.`, 'info');
       }
@@ -2392,11 +2505,14 @@ export function perform(g: Game, cb: Combat, a: Action, targetKey?: string) {
         applyDamage(g, cb, e, saveRoll(g, cb, e, 'dex', dc, 'Destreza') ? Math.floor(dmg / 2) : dmg, 'fuego', u);
       break;
     }
-    case 'mass_heal':
+    case 'mass_heal': {
       c.slots[2]--;
       say(cb, `${u.name} lanza Palabra de curación en masa.`, 'info');
-      for (const x of hurt(cb)) heal(cb, x, roll(g.rng, '2d4') + wis);
+      const all = hurt(cb);
+      for (const x of all) heal(cb, x, roll(g.rng, '2d4') + wis + lifeBonus(c, 3));
+      blessedHealer(cb, u, c, 3, all.some(x => x !== u));
       break;
+    }
     case 'adrenaline':
       c.racial = (c.racial ?? 1) - 1;
       u.temp = Math.max(u.temp ?? 0, prof(c.level));
@@ -2406,6 +2522,8 @@ export function perform(g: Game, cb: Combat, a: Action, targetKey?: string) {
       c.channel--;
       u.rage = true;
       say(cb, `${u.name} entra en Furia: +2 al daño cuerpo a cuerpo y resiste el daño físico.`, 'big');
+      // Furia irracional (berserker de nivel 6): la Furia quita el miedo.
+      if (c.level >= 6 && u.frightened) { u.frightened = undefined; say(cb, `Furia irracional: ${u.name} deja de estar asustado.`, 'info'); }
       break;
     case 'magic_missile': spendSlot(c); missiles(g, cb, u, t!); break;
     case 'wand': {
@@ -2531,9 +2649,16 @@ export function perform(g: Game, cb: Combat, a: Action, targetKey?: string) {
       }
       for (const x of cb.units) if (x.grappled === u.key) { x.grappled = undefined; say(cb, `${u.name} suelta a ${x.name}.`, 'info'); }
       if (slip(g, cb, u)) break;
+      if (kind === 'ledge' && thief(c)) {
+        // Balconero (ladrón de nivel 3): trepa sin tirada.
+        u.ledge = true;
+        if (u.hidden) u.hidden = undefined;
+        say(cb, `${u.name} trepa a la cornisa sin esfuerzo (Balconero).`, 'big');
+        break;
+      }
       if (kind === 'ledge') {
-        // Trepar: prueba de Atletismo; si falla, se queda abajo (ha gastado el movimiento).
-        const d = die(g.rng, 20), b = skillBonus(c, 'athletics'), ok = d + b >= ledgeDc(cb);
+        // Trepar: prueba de Atletismo; si falla, se queda abajo (ha gastado el movimiento). El campeón, con ventaja.
+        const d = champion(c) ? Math.max(die(g.rng, 20), die(g.rng, 20)) : die(g.rng, 20), b = skillBonus(c, 'athletics'), ok = d + b >= ledgeDc(cb);
         setRoll(cb, { d20: d, total: d + b, label: `Atletismo (${u.name})`, ok });
         if (!ok) { say(cb, `${u.name} intenta trepar a la cornisa y resbala (Atletismo ${d + b} contra CD ${ledgeDc(cb)}).`, 'miss'); break; }
         u.ledge = true;

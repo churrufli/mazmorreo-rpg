@@ -9,7 +9,7 @@ import { logEvs, reached, contentById, dropKey, encounterById, encounterGroup, r
 import type { Game } from './game';
 import { die, pick, roll } from './rng';
 import { setElems } from './elementos';
-import { Char, abilMod, isDown, newItem, skillBonus, skillProf } from './rules';
+import { Char, abilMod, isDown, luckLeft, newItem, skillBonus, skillProf } from './rules';
 
 /** Lo que pasa al elegir una opción (o al acertar o fallar su tirada). */
 export interface Effect {
@@ -332,11 +332,13 @@ export function chooseOption(g: Game, id: string, i: number, charId?: string, fo
   if (o.attr && o.dc && who) {
     const bonus = testBonus(who, o.attr, o.skill);
     // Ayudar: con alguien competente al lado se tira con ventaja (dos d20, el mejor).
-    const helper = helperFor(g, who, o.skill);
+    // Atleta sobresaliente (campeón de nivel 3): ventaja en Atletismo, como si le ayudaran.
+    const champ = o.skill === 'athletics' && who.cls === 'fighter' && who.level >= 3;
+    const helper = helperFor(g, who, o.skill) ?? (champ ? who : undefined);
     const two = () => (helper && second ? die(g.rng, 20) : helper ? Math.max(die(g.rng, 20), die(g.rng, 20)) : second ? Math.min(die(g.rng, 20), die(g.rng, 20)) : die(g.rng, 20));
     let d = force20 ? 20 : two();
     ok = force20 || d + bonus >= o.dc;
-    rolls.push({ d20: d, bonus, dc: o.dc, ok, text: `${testName(o.attr, o.skill)} de ${who.name}${helper ? ` (con ventaja: le ayuda ${helper.name.split(' ')[0]})` : ''}` });
+    rolls.push({ d20: d, bonus, dc: o.dc, ok, text: `${testName(o.attr, o.skill)} de ${who.name}${helper === who ? ' (con ventaja: Atleta sobresaliente)' : helper ? ` (con ventaja: le ayuda ${helper.name.split(' ')[0]})` : ''}` });
     // Mente táctica (guerrero de nivel 2): al fallar suma 1d10 gastando un uso de Tomar aliento, solo si así lo consigue.
     if (!ok && who.cls === 'fighter' && who.level >= 2 && who.secondWind > 0) {
       const extra = die(g.rng, 10);
@@ -344,6 +346,15 @@ export function chooseOption(g: Game, id: string, i: number, charId?: string, fo
         who.secondWind--;
         ok = true;
         rolls.push({ d20: d, bonus: bonus + extra, dc: o.dc, ok, text: `Mente táctica: ${who.name} suma ${extra} (gasta un uso de Tomar aliento)` });
+      }
+    }
+    // Suerte del oscuro (brujo infernal de nivel 6): suma 1d10 a la prueba fallida, solo si así la supera.
+    if (!ok && luckLeft(who) > 0) {
+      const extra = die(g.rng, 10);
+      if (d + bonus + extra >= o.dc) {
+        who.luck = luckLeft(who) - 1;
+        ok = true;
+        rolls.push({ d20: d, bonus: bonus + extra, dc: o.dc, ok, text: `Suerte del oscuro: ${who.name} suma ${extra}` });
       }
     }
     if (!ok && inspire(g, who)) {
