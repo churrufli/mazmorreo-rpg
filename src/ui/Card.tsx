@@ -11,7 +11,7 @@ import { FACE } from '../data/caras';
 import type { FxKind } from '../engine/combat';
 import { ABIL_NAME, ABIL_SHORT, Ability, CLASSES, DmgType, ITEMS, MONSTERS, SKILLS, SPECIES, Skill, prof } from '../data/srd';
 import { usableOutside } from '../engine/dungeon';
-import { Char, Item, LEVEL_FEATURES, MAX_ITEMS, compareItem, equipState, keeps, abilMod, armorClass, passivePerception, saveBonus, score, skillBonus, skillProf, spellAttack, spellDc } from '../engine/rules';
+import { Char, Item, LEVEL_FEATURES, MAX_ITEMS, compareItem, divinityLeft, luckLeft, subclassOf, equipState, keeps, abilMod, armorClass, passivePerception, saveBonus, score, skillBonus, skillProf, spellAttack, spellDc } from '../engine/rules';
 import { XP_LEVELS } from '../data/srd';
 import { StateOrb, StateTag, STATES } from './estados';
 import { ElementFx, FlashFx, GOOD_STATES, HealFx, ImpactFx, ShardsFx, StateFx, elementOf } from './efectos';
@@ -670,6 +670,8 @@ function Sheet({ c, party, onGive, onDrop, onUse, onFlip }: { c: Char; party?: C
     ...(c.cls === 'fighter' ? [['Tomar aliento', `${c.secondWind}`] as [string, string]] : []),
     ...(c.cls === 'paladin' ? [['Imposición de manos', `${c.channel} PG`] as [string, string]] : []),
     ...(c.cls === 'barbarian' ? [['Furia', `${c.channel}`] as [string, string]] : []),
+    ...(c.cls === 'paladin' && c.level >= 3 ? [['Canalizar divinidad', `${divinityLeft(c)}`] as [string, string]] : []),
+    ...(c.cls === 'warlock' && c.level >= 6 ? [['Suerte del oscuro', `${luckLeft(c)}`] as [string, string]] : []),
     ...(c.species === 'dragonborn' ? [['Ataque de aliento', `${c.racial ?? 0}`] as [string, string]] : []),
     ...(c.species === 'tiefling' && c.level >= 3 ? [['Reprensión infernal', `${c.racial ?? 0}`] as [string, string]] : []),
   ];
@@ -828,6 +830,7 @@ function Sheet({ c, party, onGive, onDrop, onUse, onFlip }: { c: Char; party?: C
       </>) : null}
       {section('Rasgos')}
       {row({ id: 'clase', title: CLASSES[c.cls].name, tag: 'Clase', desc: CLASSES[c.cls].blurb })}
+      {subclassOf(c) ? row({ id: 'subclase', title: subclassOf(c)!.name, tag: 'Subclase', desc: subclassOf(c)!.blurb }) : null}
       {row({ id: 'especie', title: SPECIES[c.species].name, tag: 'Especie', desc: SPECIES[c.species].blurb })}
       {Array.from({ length: c.level }, (_, i) => i + 1).flatMap(level => (LEVEL_FEATURES[level]?.[c.cls] ?? []).map((desc, i) => {
         const name = desc.split(/[:.]/)[0];
