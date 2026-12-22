@@ -25,11 +25,16 @@ export function rob(g: Game): boolean {
   return true;
 }
 
-/** Al terminar la isla vuelven los trofeos robados y se suma la Esquirla de Hondaroca. */
+/** Al terminar la isla vuelven los trofeos robados y se suma la Escama del Horizonte. */
 export function giveBack(g: Game) {
   const back = PREV.filter(a => wonAdv(g, a.id)).map(a => a.reward.item!);
-  g.trophies = [...new Set([...(g.trophies ?? []), ...back, 'hondaroca_shard'])];
+  g.trophies = [...new Set([...(g.trophies ?? []), ...back, ADVS.isla.reward.item!])];
 }
+
+/** Las cinco piezas de la concha de los monjes: las cuatro anclas y la Escama del Horizonte, en orden de aventura. */
+export const PIEZAS = ADV_LIST.map(a => a.reward.item!).filter(Boolean);
+/** Piezas que hay ahora en el baúl (tras el robo faltan hasta el final de la isla). */
+export const piezasEnBaul = (g: Game) => PIEZAS.map(id => (g.trophies ?? []).includes(id));
 
 /** Zona de la isla ya pisada. */
 const seen = (g: Game, z: string) => !!g.saved?.[z] || g.zone === z;

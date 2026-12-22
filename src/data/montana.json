@@ -370,6 +370,10 @@
                   "text": "El kobold del tributo gruñe: «El oro sube hacia Vharzûl. Los forasteros no pasan»."
                 },
                 {
+                  "speaker": "narrator",
+                  "text": "Entre su oro brillan monedas con una serpiente enroscada. «Las paga el hombre de los mapas, el de las gafas de latón»."
+                },
+                {
                   "speaker": "hero",
                   "text": "Ahora sabemos a quién sirven los kobolds del paso."
                 }
@@ -2422,6 +2426,14 @@
                 {
                   "speaker": "hero",
                   "text": "El dragón convirtió el tributo en una cadena."
+                },
+                {
+                  "speaker": "narrator",
+                  "text": "Una tablilla más antigua muestra la concha de los monjes con el copo de escarcha: «Peregrinos llegados del mar nos confiaron un sello. Guardará el frío»."
+                },
+                {
+                  "speaker": "hero",
+                  "text": "Si ese sello sigue en la montaña, es la tercera pieza de la concha."
                 }
               ]
             },

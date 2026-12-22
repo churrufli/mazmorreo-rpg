@@ -4415,7 +4415,7 @@
         "text": "Apartaos. No dejaré que cuatro anclas y una conciencia tardía destruyan la obra de mi vida."
       }
     ],
-    "victory_reward": "Escama del Horizonte, Esquirla de Hondaroca, los trofeos robados y 150 po."
+    "victory_reward": "Escama del Horizonte, los trofeos robados y 150 po."
   },
   "items": [
     {
@@ -4500,7 +4500,7 @@
         },
         {
           "speaker": "narrator",
-          "text": "El oro y las armas siguen ahí. Solo faltan los trofeos de vuestras aventuras."
+          "text": "El oro y las armas siguen ahí. Solo faltan las cuatro piezas de la concha: la Esquirla, la Astilla, el Sello y la Corona."
         },
         {
           "speaker": "narrator",
@@ -4557,7 +4557,7 @@
         },
         {
           "speaker": "nerea",
-          "text": "Morvan. Reconozco sus mapas. Fuimos novicios juntos, hace muchos años."
+          "text": "Morvan, el cartógrafo de las gafas de latón. Reconozco sus mapas. Fuimos novicios juntos, hace muchos años."
         },
         {
           "speaker": "nerea",
@@ -5157,7 +5157,7 @@
         {
           "adv": "hondaroca",
           "img": "victoria_hondaroca",
-          "resumen": "Todo empezó en Valdescarcha. Maese Orvane quería despertar el poder oculto bajo un monasterio inundado. El cristal se deshizo y, sin saberlo, encontrasteis la primera pieza de una historia mayor.",
+          "resumen": "Todo empezó en Valdescarcha. Maese Orvane quería despertar el poder oculto bajo un monasterio inundado. El cristal se deshizo y solo quedó una esquirla: sin saberlo, la primera pieza de una historia mayor.",
           "marcas": {
             "z4_compuertas": [
               "Cerrasteis las compuertas y devolvisteis al agua el secreto de los monjes.",
@@ -5288,8 +5288,8 @@
       "nota": "Una frase por marca: la primera si está, la segunda (neutra) si no; None = no se dice nada. Si una partida antigua no tiene la marca, sale la neutra."
     },
     "trofeos": {
-      "recuperados": "La Astilla del Corazón, el Sello del Deshielo y la Corona de los Reyes Serpiente vuelven a vuestras manos.",
-      "nuevos": "Junto a ellos guardáis ahora la Esquirla de Hondaroca y la Escama del Horizonte.",
+      "recuperados": "La Esquirla de Hondaroca, la Astilla del Corazón, el Sello del Deshielo y la Corona de los Reyes Serpiente vuelven a vuestras manos.",
+      "nuevos": "Junto a ellos guardáis ahora la Escama del Horizonte, la quinta pieza: el centro vacío de la concha de los monjes.",
       "sin_poder": "Las anclas han perdido su poder, pero los objetos conservan su forma y la memoria de vuestros viajes.",
       "baul": "Guardáis los últimos recuerdos en el baúl. Cada uno tiene una historia que nadie contará como vosotros."
     }

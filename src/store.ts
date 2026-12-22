@@ -384,10 +384,11 @@ export const useStore = create<State>((set, get) => {
       g.gold += A.reward.gold; // recompensa del jefe según el diseño
       endAdventure(g, A.id);
       if (A.reward.item) {
-        // El cofre del final (Astilla del Corazón) se entrega aquí.
+        // El cofre del final (Astilla del Corazón) se entrega aquí. Sin cofre (Esquirla de Hondaroca), va directa al baúl.
         const all: any[] = A.data.zones.flatMap(z => z.rooms.flatMap(r => r.contents as any[]));
         const chest = all.find(c => c.type === 'chest' && c.item?.id === A.reward.item);
-        if (chest && !g.done.includes(chest.id)) { g.done.push(chest.id); giveItem(g, A.reward.item); }
+        if (!chest) giveItem(g, A.reward.item);
+        else if (!g.done.includes(chest.id)) { g.done.push(chest.id); giveItem(g, A.reward.item); }
       }
       joinTown(g);
       milestone(g);

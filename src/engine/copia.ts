@@ -1,6 +1,7 @@
 import { Game, SAVE_FMT } from './game';
 import { fixMovedCells } from './dungeon';
 import { migrateElements } from './elementos';
+import { wonAdv } from './aventuras';
 
 /**
  * Copia de seguridad de una partida: un texto que se guarda fuera del juego (en Android con Compartir,
@@ -41,5 +42,7 @@ export function migrateGame(g: Game) {
   g.log ??= []; // partidas guardadas antes de la v0.7
   fixMovedCells(g);
   migrateElements(g);
+  // Partidas de antes de que Hondaroca dejase la Esquirla: va al baúl si no se ha robado ya.
+  if (wonAdv(g, 'hondaroca') && !g.flags?.includes('robo')) g.trophies = [...new Set([...(g.trophies ?? []), 'hondaroca_shard'])];
   g.fmt = SAVE_FMT;
 }

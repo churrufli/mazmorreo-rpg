@@ -10,7 +10,7 @@ test('viajar a la tumba y volver a Hondaroca', () => {
   expect(g.party.length).toBeGreaterThan(9);
   expect(new Set(g.party.map(c => c.id)).size).toBe(g.party.length);
   expect(g.party.some(c => c.items.some(i => i.id === 'cloak_protection'))).toBe(true);
-  expect(g.trophies).toEqual(['heart_fragment', 'relic_dwarf']);
+  expect(g.trophies).toEqual(['hondaroca_shard', 'heart_fragment', 'relic_dwarf']);
   expect(wonAdv(g, 'montana')).toBe(true);
   expect(wonAdv(g, 'tumba')).toBe(false);
 
@@ -18,7 +18,7 @@ test('viajar a la tumba y volver a Hondaroca', () => {
   expect(g.party.every(c => c.level === 2)).toBe(true);
   expect(g.party.every(c => c.isHero || c.adv === 'hondaroca')).toBe(true);
   expect(g.party.some(c => c.items.some(i => i.id === 'cloak_protection'))).toBe(false);
-  expect(g.trophies).toEqual([]);
+  expect(g.trophies).toEqual(['hondaroca_shard']);
   expect(wonAdv(g, 'hondaroca')).toBe(true);
 
   devSetup(g, 'hondaroca');

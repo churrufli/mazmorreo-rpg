@@ -9,4 +9,6 @@ test('al terminar una aventura llega un rumor que la une con la siguiente, y otr
   g.flags = ['b4_driade'];
   endAdventure(g, 'corazon_hueco');
   expect(g.news?.some(n => n.includes('dríade'))).toBe(true);
+  // Tras la Tumba, los rumores anuncian la isla y al cartógrafo que busca el baúl.
+  expect(rumorsAfter('tumba').join(' ')).toMatch(/Puertosal.*gafas de latón/);
 });

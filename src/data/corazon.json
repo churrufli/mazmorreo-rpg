@@ -2833,7 +2833,7 @@
               "decision": true,
               "on_return": true,
               "after": "b4_r05",
-              "text": "Un bandido deja caer su arma. «Brezna me prometió una salida. Ahora sé que nos trajo para atraparnos».",
+              "text": "Un bandido deja caer su arma. «Brezna me prometió una salida. Ahora sé que nos trajo para atraparnos». Añade que a Brezna la visitaba un forastero con gafas de latón y abrigo azul: «Él le enseñó a escuchar bajo las raíces».",
               "question": "¿Qué le decís?",
               "options": [
                 {
@@ -4389,6 +4389,14 @@
                 {
                   "speaker": "hero",
                   "text": "La orden dejó de visitarlo cuando la ciénaga cerró el camino. Ya no hubo quien le recordase su promesa."
+                },
+                {
+                  "speaker": "narrator",
+                  "text": "Entre ellos hay un monje con hábito de viaje. Lleva al cuello una concha con cuatro símbolos, y el de la raíz está encendido."
+                },
+                {
+                  "speaker": "hero",
+                  "text": "Los monjes de Hondaroca también estuvieron aquí. La raíz es el Corazón."
                 }
               ]
             },

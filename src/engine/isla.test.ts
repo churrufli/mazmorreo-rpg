@@ -8,7 +8,8 @@ import type { Game } from './game';
 import { armorClass, createAlly, longRest, newItem, saveBonus, shortRest } from './rules';
 import { devSetup } from './desarrollador';
 import { ADVS, advOf } from './aventuras';
-import { chronicle, finaleOver, finaleShown, gameOver, giveBack, nereaDone, nereaNext, rob, robPending } from './isla';
+import { chronicle, finaleOver, finaleShown, gameOver, giveBack, nereaDone, nereaNext, piezasEnBaul, rob, robPending } from './isla';
+import { migrateGame } from './copia';
 import { chooseOption, optionShown, sceneById } from './escenas';
 import { sceneOn } from './dungeon';
 
@@ -20,7 +21,7 @@ test('la isla es la quinta aventura: zonas c, Puertosal y nivel 6', () => {
   const g = newGame(1, 'Prueba', 'fighter', 'human');
   devSetup(g, 'isla');
   expect(g.party.every(c => c.level === 5)).toBe(true);
-  expect(g.trophies).toEqual(['heart_fragment', 'relic_dwarf', 'serpent_crown']);
+  expect(g.trophies).toEqual(['hondaroca_shard', 'heart_fragment', 'relic_dwarf', 'serpent_crown']);
 });
 
 test('Calixta se une en la costa y los dos veteranos se quedan: se lucha con cuatro', () => {
@@ -240,7 +241,19 @@ test('el robo: al ir a Puertosal tras la Tumba faltan los trofeos y queda la car
   expect(rob(g)).toBe(false);
   g.wins = [...(g.wins ?? []), 'isla'];
   giveBack(g);
-  expect(g.trophies).toEqual(expect.arrayContaining(['heart_fragment', 'relic_dwarf', 'serpent_crown', 'hondaroca_shard']));
+  expect(g.trophies).toEqual(expect.arrayContaining(['heart_fragment', 'relic_dwarf', 'serpent_crown', 'hondaroca_shard', 'horizon_scale']));
+  expect(piezasEnBaul(g).every(Boolean)).toBe(true);
+});
+
+test('partidas de antes: Hondaroca ganada sin Esquirla la recibe al cargar, salvo tras el robo', () => {
+  const g = newGame(1, 'Prueba', 'fighter', 'human');
+  g.wins = ['hondaroca'];
+  migrateGame(g);
+  expect(g.trophies).toEqual(['hondaroca_shard']);
+  const r = newGame(1, 'Prueba', 'fighter', 'human');
+  r.wins = ['hondaroca']; r.flags = ['robo'];
+  migrateGame(r);
+  expect(r.trophies ?? []).toEqual([]);
 });
 
 test('Nerea: una charla por zona; escucharla tras las tres zonas da su confianza y abre el tercer final', () => {
