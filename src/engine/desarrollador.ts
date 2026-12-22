@@ -69,7 +69,7 @@ export function resetAdventures(g: Game, from: AdvId) {
   g.elems = keepKeys(g.elems);
   g.diary = g.diary?.filter(d => !advs.includes(d.a));
   g.darkTip = g.darkTip?.filter(a => !advs.includes(a));
-  g.inspUsed = g.inspUsed && Object.fromEntries(Object.entries(g.inspUsed).filter(([, a]) => !advs.includes(a)));
+  g.inspUsed = g.inspUsed && Object.fromEntries(Object.entries(g.inspUsed).filter(([, a]) => !advs.includes(a as AdvId) && !own(a)));
   for (const a of advs) delete g.backs?.[a];
   if (g.back && own(g.back.zone)) delete g.back;
   g.captive = undefined;

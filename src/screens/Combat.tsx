@@ -29,6 +29,7 @@ import { BTN_IMG, Icon, NineSlice, Panel, Piel } from '../ui/kit';
 import { mdiAutoFix, mdiShieldOutline, mdiShoePrint, mdiBookOpenPageVariantOutline, mdiFlaskRoundBottomOutline, mdiBowArrow, mdiBullseyeArrow, mdiCardsOutline, mdiCogOutline, mdiFire, mdiGestureTap, mdiInformationOutline, mdiShieldSword, mdiSword, mdiCircle, mdiRhombus, mdiSwapVertical, mdiLightningBolt, mdiRun, mdiScriptTextOutline, mdiSwordCross, mdiCreation, mdiChevronDown, mdiChevronUp, mdiChevronRight, mdiDotsVertical, mdiArrowLeftBold, mdiArrowRightBold, mdiStairsUp, mdiTrophyOutline, mdiHeartPlus, mdiBottleTonicPlus, mdiScriptOutline, mdiMagicStaff, mdiBomb, mdiSpiderWeb, mdiShimmer, mdiFullscreen, mdiKeyboardOutline, mdiArrowLeft, mdiStarFourPoints, mdiSkullOutline, mdiAccountArrowLeft, mdiDiceD20Outline } from '@mdi/js';
 import { CombatGroup, groupOf, menuActionsFor, quickAttack } from '../ui/combatMenu';
 import { slotsLeft } from '../engine/rules';
+import { canInspire } from '../engine/escenas';
 import { XP_LEVELS } from '../data/srd';
 import { ACTION_HELP as DESC, MASTERY_HELP } from '../data/actionHelp';
 import { AYUDA_COMBATE, GESTOS_COMBATE, ZONAS_COMBATE } from '../data/ayuda';
@@ -793,7 +794,7 @@ export function Combat() {
 
   const info = (u: Unit): CardInfo => {
     const c = u.side === 'party' ? g.party.find(x => x.id === u.charId) : undefined;
-    return { name: u.name, img: u.img, hp: u.hp, maxHp: u.maxHp, ac: u.ac + (u.shield ? 5 : 0), temp: u.temp, dead: !!u.dead, states: statesOf(cb, u), slots: c ? slotsOf(c) : undefined, cls: c?.cls, frame: u.side === 'enemy' ? 'enemy' : 'party' };
+    return { name: u.name, img: u.img, hp: u.hp, maxHp: u.maxHp, ac: u.ac + (u.shield ? 5 : 0), temp: u.temp, dead: !!u.dead, states: [...statesOf(cb, u), ...(c && conscious(u) && canInspire(g, c) ? [{ key: 'inspired' as const, label: 'Inspiración heroica', ends: (g.bond?.[c.id]?.talks ?? 0) >= 3 ? 'Vuelve en cada zona.' : 'Una vez por aventura.' }] : [])], slots: c ? slotsOf(c) : undefined, cls: c?.cls, frame: u.side === 'enemy' ? 'enemy' : 'party' };
   };
 
   // Lo que prepara cada enemigo: icono de la acción y retratos de sus objetivos.

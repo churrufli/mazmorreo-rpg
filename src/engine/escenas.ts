@@ -83,14 +83,15 @@ export const helperFor = (g: Game, who: Char, skill?: Skill) =>
 export const traitWho = (g: Game, o: SceneOpt) => (o.cls || o.species)
   ? g.party.find(c => !isDown(c) && (!o.cls || o.cls.includes(c.cls)) && (!o.species || o.species.includes(c.species))) : undefined;
 
-/** ¿Le queda Inspiración heroica en esta aventura? */
-export const canInspire = (g: Game, c: Char) => !!c.inspired && g.inspUsed?.[c.id] !== advOf(g.zone);
+/** Con la tercera charla la Inspiración heroica vuelve en cada zona; si no, una vez por aventura. */
+const inspKey = (g: Game, c: Char) => ((g.bond?.[c.id]?.talks ?? 0) >= 3 ? g.zone : advOf(g.zone));
+/** ¿Le queda Inspiración heroica en esta aventura (o zona)? */
+export const canInspire = (g: Game, c: Char) => !!c.inspired && g.inspUsed?.[c.id] !== inspKey(g, c);
 
 /** Inspiración heroica: una vez por aventura, quien la tiene repite una tirada fallida. */
 export function inspire(g: Game, c: Char): boolean {
   if (!canInspire(g, c)) return false;
-  const adv = advOf(g.zone);
-  g.inspUsed = { ...g.inspUsed, [c.id]: adv };
+  g.inspUsed = { ...g.inspUsed, [c.id]: inspKey(g, c) };
   return true;
 }
 
