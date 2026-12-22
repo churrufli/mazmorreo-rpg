@@ -2,6 +2,10 @@
 
 Este documento resume hitos funcionales comprobados en el código y en las PR recientes. **No sustituye las notas de versión de cada APK**, cuyo número depende de la ejecución de GitHub Actions.
 
+## 23 de diciembre de 2026 — Presentación renovada
+
+- La página de presentación (`web/index.html`) anuncia las cinco aventuras, con cifras del juego, cuatro bloques de rasgos (mapas pintados, combate por zonas con cuatro personajes, grupo con carta y ficha, pueblos) y capturas nuevas del juego actual con las tipografías Marcellus SC y Barlow Semi Condensed.
+
 ## 17 de diciembre de 2026 — Fin del juego
 
 - El final elegido de la isla se ve a pantalla completa con su diálogo (`finaleShown`), después la crónica y una pantalla de fin con enlace a Ko-fi. La partida termina: al cargarla solo se ve el final (`gameOver`).
