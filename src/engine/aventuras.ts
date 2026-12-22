@@ -5,6 +5,8 @@ import B from '../data/corazon.json';
 import M from '../data/montana.json';
 import T from '../data/tumba.json';
 import I from '../data/isla.json';
+import P from '../data/plano.json';
+import { XP_LEVELS } from '../data/srd';
 import type { ImgKey } from '../assets';
 
 export type AdvId = 'hondaroca' | 'corazon_hueco' | 'montana' | 'tumba' | 'isla';
@@ -44,7 +46,8 @@ export interface Adv {
   /**
    * Multiplicador de los PX de sus combates (por defecto 1): el nivel objetivo llega hacia la mitad de la aventura.
    * El autor 2026-12-02: se subía ya en la primera zona; ahora 2, 1, 2 y 4 (Hondaroca sigue en 2 porque su zona 1 es la más dura).
-   * Desde 2026-12-22 los PX solo llenan la barra: el nivel llega al cruzar a la zona `levelAt`.
+   * Desde 2026-12-22 los PX solo llenan la barra (ver `xpRatio`) y el nivel llega al cruzar a la zona `levelAt`;
+   * este multiplicador ya solo cuenta para el oro de los PX sobrantes.
    */
   xpScale?: number;
   /**
@@ -156,13 +159,29 @@ export const advOf = (zoneOrId: string): AdvId => PREFIX[zoneOrId[0]] ?? 'hondar
 /** ¿Ha terminado esa aventura? (Hondaroca guardaba antes la victoria en g.won) */
 export const wonAdv = (g: { won: boolean; wins?: AdvId[] }, a: AdvId) => !!g.wins?.includes(a) || (a === 'hondaroca' && g.won);
 export const firstZone = (a: AdvId) => ADVS[a].data.zones[0].id;
-/** Índice de la zona en su aventura y zona en la que se sube de nivel (ver `levelAt`). */
-const zoneIdx = (zone: string) => ADVS[advOf(zone)].data.zones.findIndex(z => z.id === zone);
+/** Zona de la que cuelga un sótano (la que tiene su escalera), o la propia zona si no es un sótano. */
+const upZone = (zone: string) =>
+  Object.entries(P.zones as Record<string, { marks: { kind: string; id: string }[] }>).find(([, p]) => p.marks.some(m => m.kind === 'cellar' && m.id === zone))?.[0] ?? zone;
+/** Índice de la zona en su aventura (un sótano cuenta como la zona de su escalera) y zona en la que se sube de nivel (ver `levelAt`). */
+const zoneIdx = (zone: string) => ADVS[advOf(zone)].data.zones.findIndex(z => z.id === upZone(zone));
 export const levelZone = (a: AdvId) => ADVS[a].data.zones[ADVS[a].levelAt ?? 2];
 /** Si aún no se ha llegado a la zona del nivel, su nombre (los PX esperan a la puerta); si no, undefined. */
 export const levelWait = (zone: string): string | undefined => {
   const a = ADVS[advOf(zone)], at = a.levelAt ?? 2;
   return zoneIdx(zone) < at ? a.data.zones[at]?.name : undefined;
+};
+/**
+ * Proporción de PX de la aventura (el autor 2026-12-22): cada victoria da a cada personaje los PX del SRD del encuentro
+ * por esta cifra, para que los combates obligatorios hasta la zona del nivel llenen justo la barra. Obligatorios: los que
+ * saltan al entrar o al ser vistos, fuera de salas secretas y sótanos (los de escenas son opcionales). Se calcula de los datos.
+ */
+export const xpRatio = (a: AdvId) => {
+  const adv = ADVS[a];
+  const need = XP_LEVELS[adv.level - 1] - XP_LEVELS[adv.level - 2];
+  const path = adv.data.zones.slice(0, adv.levelAt ?? 2).flatMap(z => z.rooms.filter(r => !/_s\d/.test(r.id)).flatMap(r => r.contents as any[]))
+    .filter(c => c.type === 'encounter' && (c.trigger === 'enter' || c.trigger === 'seen'))
+    .reduce((n, c) => n + (c.xp_total ?? 0), 0);
+  return path ? need / path : 1;
 };
 
 export interface Town { name: string; adv: AdvId; bg: Record<'menu' | 'tienda' | 'templo' | 'posada' | 'puerta', ImgKey>; stock: string[] }

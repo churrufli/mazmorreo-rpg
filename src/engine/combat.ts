@@ -12,7 +12,7 @@ import {
 import { prof } from '../data/srd';
 import type { Game, Hechos } from './game';
 import { rewardChoices, zoneGuardian } from './botin';
-import { ADVS, advOf, levelWait, type AdvId } from './aventuras';
+import { ADVS, advOf, levelWait, xpRatio, type AdvId } from './aventuras';
 import { bossEncounter, dropKey, encounterById, encounterGroup, tally } from './dungeon';
 import { GOALS, Goal, Piece } from '../data/objetivos';
 
@@ -1865,8 +1865,11 @@ function finish(g: Game, cb: Combat, result: 'win' | 'lose' | 'fled') {
     const open = cb.goal?.status === 'open' ? cb.goal.g : undefined;
     if (open) goalDone(cb, ['noflee', 'nodown', 'nosplit', 'noshriek', 'nostone', 'guard', 'piece'].includes(open.kind) || (open.kind === 'win' && cb.round < (open.by ?? 99)));
     let xp = cb.bonusXp ?? 0, gold = 0;
+    // PX del SRD de los encuentros tal como están diseñados: llenan la barra con la proporción de la aventura (xpRatio).
+    let srdXp = cb.bonusXp ?? 0;
     for (const id of cb.encounters) {
       const e = encounterById(id)!;
+      srdXp += e.xp_total;
       // Los jefes siempre conceden su recompensa completa: Vharzûl y
       // el Corazón tienen PX=0 en MONSTERS y antes podían dar 0 PX
       // si sus acompañantes se reducían por el tamaño del grupo.
@@ -1900,11 +1903,14 @@ function finish(g: Game, cb: Combat, result: 'win' | 'lose' | 'fled') {
     const alive0 = g.party.filter(c => !c.dead).length;
     const adv = ADVS[advOf(g.zone)];
     xp = Math.round(xp * (adv.xpScale ?? 1));
-    tally(g, { kills: cb.units.filter(u => u.side === 'enemy' && u.dead).length, gold, xp: alive0 ? Math.floor(xp / alive0) : 0 });
+    // Cada personaje gana los PX del SRD por la proporción de la aventura (con lo hecho en combate se reparten distinto).
+    const each = Math.round(srdXp * xpRatio(adv.id));
+    tally(g, { kills: cb.units.filter(u => u.side === 'enemy' && u.dead).length, gold, xp: each });
     const spare = { xp: 0 };
-    msgs.push(...gainXp(g.party, xp, adv.level, spare, cb.deeds, levelWait(g.zone)));
+    msgs.push(...gainXp(g.party, each * alive0, adv.level, spare, cb.deeds, levelWait(g.zone)));
     // Con el nivel ya al tope, la experiencia de más se convierte en botín (1 mo por cada 10 PX) para que explorar compense.
-    const extra = Math.floor(spare.xp / 10);
+    // El oro se cuenta como antes de la proporción (los PX de siempre por xpScale), para no cambiar la economía.
+    const extra = Math.floor((spare.xp * (alive0 && each ? xp / (each * alive0) : 0)) / 10);
     if (extra) { g.gold += extra; msgs.push(`Lo que ya no os hace subir de nivel se queda en botín: ${extra} monedas de oro.`); }
     // Astucia mágica (brujo de nivel 2): tras el combate, un rito de un minuto devuelve la mitad de los espacios de pacto.
     for (const c of g.party.filter(x => !x.dead && x.hp > 0 && x.cls === 'warlock' && x.level >= 2 && !x.cunning)) {
