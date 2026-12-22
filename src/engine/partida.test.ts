@@ -1,7 +1,8 @@
 // Juega Hondaroca entera con un bot sencillo para comprobar que el motor no se rompe
 // con ninguna de las 16 combinaciones de héroe.
 import { newGame, Game } from './game';
-import { backToPrevious, cellarParent, bumpable, bossEncounter, closedDoors, enterZone, step, findPath, plan, doRest, Ev, hkey, visibleCells, passable, trap } from './dungeon';
+import { puzzleIn, puzzleSolved, puzzleState, solution, touchPiece } from './acertijos';
+import { backToPrevious, cellarParent, neighbors, type Hex, bumpable, bossEncounter, closedDoors, enterZone, step, findPath, plan, doRest, Ev, hkey, visibleCells, passable, trap } from './dungeon';
 import { startCombat, autoTurn, enemyTurn, actionsFor, targetsFor, perform, endTurn, current, Combat, hasUseful } from './combat';
 import { HERO_CLASSES, ITEMS, MONSTERS, SPECIES, ClassId, SpeciesId } from '../data/srd';
 import { elemAt, elemState } from './elementos';
@@ -184,6 +185,15 @@ function play(cls: ClassId, sp: SpeciesId, seed?: number, start = 'z1', xp = 0, 
     // Con la llave de la zona en la mochila, vuelve a la salida cerrada.
     const key = g.party.some(c => c.items.some(i => KEYS.includes(i.id)));
     if (key) targets.push(...plan(g.zone).marks.filter(m => m.kind === 'exit').map(m => `${m.q},${m.r}`));
+    // Acertijo del sótano a la vista: se acerca a una pieza y lo resuelve (el bot no se equivoca).
+    const puz = puzzleIn(g.zone);
+    if (puz && !puzzleSolved(g, puz) && puz.pieces.some(k => vis.has(k))) {
+      if (puz.pieces.some(k => neighbors(g.pos).some(n => hkey(n) === k))) {
+        for (const i of solution(puz, puzzleState(g, puz))) queue.push(...touchPiece(g, puz, i));
+        continue;
+      }
+      targets.push(...puz.pieces.flatMap(k => neighbors(k.split(',').map(Number) as Hex).map(hkey)).filter(k => pass.has(k)));
+    }
     // Sótano recorrido: vuelve a la escalera para subir.
     if (cellarParent(g.zone) && !targets.length) targets.push(hkey(plan(g.zone).start));
     for (const [k, list] of Object.entries(g.drops ?? {})) if (k.startsWith(`${g.zone}:`) && list.some(i => KEYS.includes(i.id))) targets.push(k.split(':')[1]);
