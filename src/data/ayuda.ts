@@ -107,6 +107,8 @@ export const NOVEDADES: { version: string; items: string[] }[] = [
     'Cartas del campo de batalla: los espacios de conjuro van en la misma línea que los PG y la CA, y los nombres caben mejor (en una línea si hay sitio).',
     'Dado marcado: cuando pesa sobre un enemigo, su número sale fijo y rotulado «Dado marcado», sin girar como si fuese otra tirada.',
     'Música nueva en el bosque y en la isla. Las olas suenan, muy bajas, en la costa, los acantilados y el monasterio de la isla, y los pájaros del bosque casi no se oyen.',
+    'Las cinco aventuras cuentan una misma historia: un grabado de los monjes viajeros, una concha con cuatro símbolos, aparece en cada una, y un cartógrafo de gafas de latón deja su rastro detrás de cada villano. El baúl de la posada cuenta las piezas de la concha que lleváis.',
+    'Hondaroca deja ya su trofeo: la Esquirla de Hondaroca, lo que queda del cristal. Las partidas que ya la habían terminado la encuentran en el baúl.',
   ] },
   { version: 'v0.150', items: [
     'En Android, las cartas de la mano de combate vuelven a verse con su ilustración y su marco, como en la web.',

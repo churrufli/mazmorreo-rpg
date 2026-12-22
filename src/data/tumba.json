@@ -918,6 +918,10 @@
                   "text": "Las tablillas muestran la tumba entera. Arriba está la falsa; debajo, la de los reyes. En el fondo aparece un pozo sin final."
                 },
                 {
+                  "speaker": "narrator",
+                  "text": "En una esquina, peregrinos llegados del mar entregan una corona a los reyes. Encima está la concha de los monjes, con la corona encendida."
+                },
+                {
                   "speaker": "hero",
                   "text": "Puede que quien arrastra a la gente de Arenaroja esté ahí abajo."
                 }
@@ -3382,6 +3386,14 @@
                 {
                   "speaker": "hero",
                   "text": "Esos nombres son de los desaparecidos. El hechicero los destila como ingredientes. Tenemos que detenerlo."
+                },
+                {
+                  "speaker": "narrator",
+                  "text": "Entre los frascos hay una carta firmada «M.». Pide la corona de los reyes a cambio de secretos. Al dorso, una isla aparece dibujada en cinco lugares de una bahía."
+                },
+                {
+                  "speaker": "hero",
+                  "text": "¿«M.»? ¿El cartógrafo de las gafas de latón? Va detrás de las cuatro piezas de la concha."
                 }
               ]
             }

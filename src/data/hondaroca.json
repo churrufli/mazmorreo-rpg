@@ -3654,6 +3654,10 @@
                 {
                   "speaker": "narrator",
                   "text": "Por eso Aldric ordenó sellar el acceso: nadie debía utilizar ese poder para dominar el valle."
+                },
+                {
+                  "speaker": "narrator",
+                  "text": "Es una copia reciente. Al margen, Orvane anotó: «Sacado de los papeles que me vendió el cartógrafo de las gafas de latón»."
                 }
               ]
             },
@@ -5020,6 +5024,14 @@
                 {
                   "speaker": "hero",
                   "text": "Orvane ha roto parte de aquella protección. Si domina el cristal, también pondrá en peligro Valdescarcha."
+                },
+                {
+                  "speaker": "narrator",
+                  "text": "En la tapa del diario, los monjes grabaron una concha rodeada de cuatro símbolos: una piedra, una raíz, un copo de escarcha y una corona. El centro está vacío."
+                },
+                {
+                  "speaker": "hero",
+                  "text": "La piedra es este cristal. ¿Dónde estarán las otras tres?"
                 }
               ]
             },
@@ -5416,7 +5428,7 @@
       }
     ],
     "dialogue_selection_rule": "Utiliza pre_boss_dialogue_brunna únicamente cuando Brunna haya sustituido a Liss y esté presente en el encuentro final. En los demás casos utiliza pre_boss_dialogue, que no depende de ningún aliado.",
-    "victory_reward": "Orvane cae derrotado. El cristal oscuro se agrieta y se deshace en polvo. Sin su energía, las aguas del monasterio empiezan a descender.\nEl vapor pierde fuerza. El agua vuelve a circular por los canales de los monjes y los sellos dejan de recibir energía.\nLos cultistas supervivientes huyen y abandonan las ruinas. Tras la cámara de estudio encontráis a los mineros que siguen vivos, encerrados y agotados.\nLos liberáis y regresáis con ellos a Valdescarcha. Quienes escaparon antes podrán contar lo ocurrido.\nEn Valdescarcha hay abrazos y también duelo por quienes no vuelven. Las familias conocen al fin el destino de los desaparecidos.\nLos documentos confirman que Aldric cerró el camino y los monjes sumergieron el cristal para proteger el valle. Renunciaron a un poder inmenso para proteger a otros.\nLa amenaza del cristal ha terminado. Hondaroca queda en silencio y los supervivientes están a salvo."
+    "victory_reward": "Orvane cae derrotado. El cristal oscuro se agrieta y se deshace en polvo. Solo queda una esquirla, que guardáis. Sin su energía, las aguas del monasterio empiezan a descender.\nEl vapor pierde fuerza. El agua vuelve a circular por los canales de los monjes y los sellos dejan de recibir energía.\nLos cultistas supervivientes huyen y abandonan las ruinas. Tras la cámara de estudio encontráis a los mineros que siguen vivos, encerrados y agotados.\nLos liberáis y regresáis con ellos a Valdescarcha. Quienes escaparon antes podrán contar lo ocurrido.\nEn Valdescarcha hay abrazos y también duelo por quienes no vuelven. Las familias conocen al fin el destino de los desaparecidos.\nLos documentos confirman que Aldric cerró el camino y los monjes sumergieron el cristal para proteger el valle. Renunciaron a un poder inmenso para proteger a otros.\nLa amenaza del cristal ha terminado. Hondaroca queda en silencio y los supervivientes están a salvo."
   },
   "items": [
     {

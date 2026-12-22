@@ -21,7 +21,7 @@ import { ADV_LIST, ADVS, MEJORES, TOWNS, TownId, advOf, speaker, wonAdv } from '
 import { bossPrep, pendingNotes, itemOutside, zoneArt, type DialogueLine } from '../engine/dungeon';
 import { entryLevel } from '../engine/desarrollador';
 import { shopStock } from '../engine/botin';
-import { chronicle, finaleShown, nereaDone, nereaLines, nereaNext, robLines, robPending } from '../engine/isla';
+import { chronicle, finaleShown, nereaDone, nereaLines, nereaNext, piezasEnBaul, robLines, robPending } from '../engine/isla';
 import { allyCap, finishTalk, nextTalk, short, talkLines, talksDone } from '../engine/posada';
 import { Dialogue } from '../ui/Overlays';
 import { Galeria } from './Galeria';
@@ -64,6 +64,7 @@ export function Town() {
   const [sheet, setSheet] = useState<string>();
   const [chestSel, setChestSel] = useState<string>();
   const [bagSel, setBagSel] = useState<string>();
+  const piezas = piezasEnBaul(g).filter(Boolean).length;
   const [selling, setSelling] = useState<string>();
   const [buying, setBuying] = useState<string>();
   const [asking, setAsking] = useState(false);
@@ -346,6 +347,8 @@ export function Town() {
             {renderPartyBar()}
             <Text {...heading(2)} style={[st.h, hc]}>Baúl de la posada</Text>
             {(g.trophies ?? []).length ? <Text style={st.itemDesc}>Trofeos: {(g.trophies ?? []).map(id => ITEMS[id]?.name ?? id).join(', ')}. No se venden.</Text> : null}
+            {/* Las cinco piezas de la concha de los monjes que hay en el baúl; tras el robo, faltan. */}
+            {piezas || g.flags?.includes('robo') ? <Text style={st.itemDesc}>{piezas ? `Piezas de la concha de los monjes: ${piezas} de 5.` : 'Las piezas de la concha de los monjes han desaparecido del baúl.'}</Text> : null}
             <Text style={st.itemDesc}>Inventario de {buyer.name} · {buyer.items.length}/{MAX_ITEMS}. Toca un objeto para guardarlo.</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5, marginBottom: 10 }}>
               {Array.from({ length: MAX_ITEMS }).map((_, i) => {

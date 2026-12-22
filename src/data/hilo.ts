@@ -1,4 +1,5 @@
 // Hilo conductor entre aventuras (2026-11-27): al terminar una, llega al pueblo un rumor que la une con la siguiente.
+// Tras la Tumba, los rumores anuncian la isla y el robo del baúl (2026-12-22).
 // Algunos dependen de lo que decidisteis (marcas de escenas y objetivos). Son rumores: no cambian la historia.
 import type { AdvId } from '../engine/aventuras';
 
@@ -16,6 +17,10 @@ export const HILO: Partial<Record<AdvId, Rumor[]>> = {
   montana: [
     { text: 'Entre el tesoro de Vharzûl aparece una moneda con una serpiente enroscada. Un caravanero dice que es de Arenaroja, más allá del desierto.' },
     { text: 'Los enanos de Cumbrenieve cuentan que las válvulas que reparasteis siguen echando aire templado.', flag: 'm3_valvulas' },
+  ],
+  tumba: [
+    { text: 'Un pescador de Puertosal jura en la posada que ha vuelto la isla que aparece cada cien años, con un templo en lo alto.' },
+    { text: 'El posadero cuenta que un forastero con gafas de latón preguntó por vuestro baúl. Se fue antes del amanecer.' },
   ],
 };
 

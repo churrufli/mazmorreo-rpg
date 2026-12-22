@@ -258,7 +258,7 @@ export const ITEMS: Record<string, ItemDef> = {
   boots_winterlands: { name: 'Botas de las tierras invernales', kind: 'wondrous', img: 'botas_invernales', value: 400, desc: 'Quien las lleva tiene resistencia al daño de frío.', resistCold: true },
   ring_warmth: { name: 'Anillo de calor', kind: 'wondrous', img: 'anillo_calor', value: 500, desc: 'Quien lo lleva tiene resistencia al daño de frío.', resistCold: true },
   cloak_protection: { name: 'Capa de protección', kind: 'wondrous', img: 'capa_proteccion', value: 500, desc: 'Quien la lleva gana +1 a la CA y a las tiradas de salvación.' },
-  relic_dwarf: { name: 'Sello del Deshielo', kind: 'gear', img: 'sello_deshielo', value: 250, desc: 'Medallón enano de hierro y ámbar, prueba del tributo y de la paz recuperada. Trofeo: se guarda en el baúl de la posada.' },
+  relic_dwarf: { name: 'Sello del Deshielo', kind: 'gear', img: 'sello_deshielo', value: 250, desc: 'Medallón enano de hierro y ámbar, prueba del tributo y de la paz recuperada. Lleva grabado el copo de escarcha de la concha de los monjes. Trofeo: se guarda en el baúl de la posada.' },
   // Objetos mágicos del SRD con su historia, en los cofres que se encuentran por un secreto (2026-11-27).
   luckstone: { name: 'Piedra de la suerte', kind: 'wondrous', img: 'piedra_suerte', value: 400, desc: 'Ágata pulida que un capataz enano llevaba siempre en el bolsillo: «la mina me la debe». +1 a las pruebas de característica y a las tiradas de salvación.' },
   elven_boots: { name: 'Botas élficas', kind: 'wondrous', img: 'botas_elficas', value: 400, desc: 'Botas de cuero fino de un centinela que nunca hacía ruido en la nieve. Ventaja en las pruebas de Sigilo (también al esconderse).' },
@@ -272,8 +272,8 @@ export const ITEMS: Record<string, ItemDef> = {
   steel_mirror: { name: 'Espejo de acero', kind: 'gear', img: 'espejo_acero', value: 5, desc: 'Espejo de mano de acero pulido. Quien lo lleva mira al basilisco por el reflejo: si falla la salvación contra su mirada, la repite.' },
   blue_cucumber: { name: 'Pepino azul', kind: 'potion', img: 'pepino_azul', value: 50, desc: 'Pepino del huerto de Xiximanter. Fresco y amargo. Comerlo es una acción adicional: recupera 2d4 + 2 PG. Fuera de combate, devuelve la carne a quien se ha vuelto piedra.', heal: '2d4+2', unstone: true },
   stone_egg: { name: 'Huevo de piedra cálido', kind: 'gear', img: 'huevo_piedra', value: 100, desc: 'Huevo de piedra que nunca se enfría. Tesoro: se puede vender.' },
-  serpent_crown: { name: 'Corona de los Reyes Serpiente', kind: 'gear', img: 'corona_serpiente', value: 300, desc: 'Corona de oro y escamas del último imperio de los hombres serpiente. Trofeo: se guarda en el baúl de la posada.' },
-  heart_fragment: { name: 'Astilla del Corazón', kind: 'gear', img: 'astilla_corazon', value: 150, desc: 'Astilla de madera petrificada del Corazón Hueco. Ya no tiene poder. Trofeo que se guarda en el baúl de la posada.' },
+  serpent_crown: { name: 'Corona de los Reyes Serpiente', kind: 'gear', img: 'corona_serpiente', value: 300, desc: 'Corona de oro y escamas del último imperio de los hombres serpiente: el sueño de la concha de los monjes. Trofeo: se guarda en el baúl de la posada.' },
+  heart_fragment: { name: 'Astilla del Corazón', kind: 'gear', img: 'astilla_corazon', value: 150, desc: 'Astilla de madera petrificada del Corazón Hueco: la raíz de la concha de los monjes. Parece apagada. Trofeo que se guarda en el baúl de la posada.' },
   // Consumibles variados del SRD 5.2.1 (pociones, aceites, polvos y pergaminos) para cofres y tiendas.
   potion_resistance_fire: { name: 'Poción de resistencia (fuego)', kind: 'potion', img: 'pocion_resistencia_fuego', value: 50, desc: 'Resistencia al daño de fuego durante el combate. Beberla es una acción adicional.', resist: 'fuego' },
   potion_resistance_necrotic: { name: 'Poción de resistencia (necrótico)', kind: 'potion', img: 'pocion_resistencia_necrotico', value: 50, desc: 'Resistencia al daño necrótico durante el combate. Beberla es una acción adicional.', resist: 'necrótico' },
@@ -299,8 +299,8 @@ export const ITEMS: Record<string, ItemDef> = {
   shield_plus1: { name: 'Escudo +1', kind: 'shield', img: 'escudo_mas1', value: 400, desc: 'Escudo mágico: +3 a la CA.' },
   bracers_defense: { name: 'Brazales de defensa', kind: 'wondrous', img: 'brazales_defensa', value: 500, desc: '+2 a la CA si quien los lleva no usa armadura ni escudo.' },
   nautical_chart: { name: 'Carta náutica', kind: 'gear', img: 'carta_nautica', value: 0, desc: 'La carta que dejó el ladrón en el baúl: la misma isla dibujada en cinco sitios distintos de la bahía de Puertosal.' },
-  hondaroca_shard: { name: 'Esquirla de Hondaroca', kind: 'gear', img: 'esquirla_hondaroca', value: 100, desc: 'Un resto del cristal de Hondaroca. Ya no tiene poder. Trofeo: se guarda en el baúl de la posada.' },
-  horizon_scale: { name: 'Escama del Horizonte', kind: 'gear', img: 'escama_horizonte', value: 300, desc: 'Escama que se desprendió del caparazón de Aldamar. Trofeo: se guarda en el baúl de la posada.' },
+  hondaroca_shard: { name: 'Esquirla de Hondaroca', kind: 'gear', img: 'esquirla_hondaroca', value: 100, desc: 'Lo que quedó del cristal de Hondaroca: la piedra de la concha de los monjes. Parece apagada. Trofeo: se guarda en el baúl de la posada.' },
+  horizon_scale: { name: 'Escama del Horizonte', kind: 'gear', img: 'escama_horizonte', value: 300, desc: 'Escama que se desprendió del caparazón de Aldamar: el centro de la concha de los monjes. Trofeo: se guarda en el baúl de la posada.' },
 };
 
 // Nombres del diseño (hondaroca.json) a objetos del juego.
