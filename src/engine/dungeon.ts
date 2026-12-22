@@ -1225,6 +1225,9 @@ export function enterZone(g: Game, zone: string): Ev[] {
     markReturn(g);
     return [];
   }
+  // Charlas de la posada (el autor 2026-12-22): cada zona nueva de una aventura cuenta como superada para los aliados del grupo.
+  if (ADVS[advOf(zone)].data.zones.findIndex(z => z.id === zone) > 0)
+    for (const c of g.party.filter(p => !p.isHero && !p.dead)) g.zonesWith = { ...g.zonesWith, [c.id]: (g.zonesWith?.[c.id] ?? 0) + 1 };
   g.zone = zone;
   g.zoneBg = zoneArt(zone).combat;
   if (g.lit?.[zone]) g.lit = { ...g.lit, [zone]: [] };

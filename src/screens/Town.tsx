@@ -400,12 +400,12 @@ export function Town() {
                   );
                 })}
                 <Text {...heading(2)} style={[st.h, hc]}>Charlas</Text>
-                <T>Cada aventura terminada juntos abre una charla con ese aliado. Con la tercera, la afinidad llega al máximo y gana Inspiración heroica: una vez por aventura repetirá una tirada fallida.</T>
+                <T>Cada dos zonas superadas juntos abren una charla con ese aliado, hasta tres. 1.ª: Inspiración heroica, repite un ataque o una prueba fallidos una vez por aventura. 2.ª: os regala una poción de curación mayor. 3.ª: la inspiración vuelve en cada zona.</T>
                 {allies.map(c => {
                   const n = nextTalk(g, c);
                   const done = talksDone(g, c.id);
                   return <Btn key={c.id} img={c.img} small off={n === undefined} label={`Hablar con ${short(c)}`}
-                    sub={n !== undefined ? `Charla ${n + 1} de 3` : done >= 3 ? 'Afinidad máxima' : 'Haced otra aventura juntos para seguir hablando'}
+                    sub={n !== undefined ? `Charla ${n + 1} de 3` : done >= 3 ? 'Afinidad máxima' : 'Superad más zonas juntos para seguir hablando'}
                     onPress={() => (n === undefined ? undefined : setTalk({ id: c.id, n }))} />;
                 })}
               </View>

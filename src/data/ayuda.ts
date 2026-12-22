@@ -111,6 +111,7 @@ export const NOVEDADES: { version: string; items: string[] }[] = [
     'Hondaroca deja ya su trofeo: la Esquirla de Hondaroca, lo que queda del cristal. Las partidas que ya la habían terminado la encuentran en el baúl.',
     'Subclases del SRD al llegar a nivel 3: Campeón, Ladrón, Dominio de la vida, Evocador, Cazador, Juramento de entrega, Senda del berserker y Patrón infernal. Cada una trae sus rasgos (Arma sagrada, Preservar vida, Frenesí, Truco potente, Azote de colosos…) y se ve en la ficha, en Rasgos.',
     'Proyectil mágico y Rayo abrasador ya no se desperdician: si el objetivo cae, lo que sobra va al enemigo más débil. Y el disparo de Vigilar no tiene desventaja por el enemigo que tengas al lado.',
+    'Charlas de la posada: se abre una cada dos zonas superadas juntos, y todas dan algo. La primera, Inspiración heroica (una estrella dorada en la carta mientras la tenga); la segunda, una poción de curación mayor; la tercera, la inspiración vuelve en cada zona.',
     'Sótanos secretos: cada aventura esconde una escalera que baja a un mapa pequeño con enemigos y un cofre. Lo que guarda debilita al jefe: Orvane no recarga la Onda, el Corazón no se regenera, Vharzûl se queda sin kobolds de refuerzo, Xiximanter pierde un guardián y el ritual de Morvan tarda dos asaltos más. La entrada se ve con buena vista o más luz, y el objetivo desplegable da la pista.',
   ] },
   { version: 'v0.150', items: [

@@ -44,5 +44,10 @@ export function migrateGame(g: Game) {
   migrateElements(g);
   // Partidas de antes de que Hondaroca dejase la Esquirla: va al baúl si no se ha robado ya.
   if (wonAdv(g, 'hondaroca') && !g.flags?.includes('robo')) g.trophies = [...new Set([...(g.trophies ?? []), 'hondaroca_shard'])];
+  // Charlas con premio en cada una (2026-12-22): quien ya las tuvo recibe lo que le toca.
+  for (const c of [...g.party, ...(g.bench ?? [])]) {
+    const n = g.bond?.[c.id]?.talks ?? 0;
+    if (n >= 1) c.inspired = true;
+  }
   g.fmt = SAVE_FMT;
 }
