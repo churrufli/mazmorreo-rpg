@@ -103,6 +103,7 @@ export const AYUDA_COMBATE: { title: string; text: string }[] = [
 
 export const NOVEDADES: { version: string; items: string[] }[] = [
   { version: 'v0.151', items: [
+    'Se sube de nivel al pasar de pantalla: en Hondaroca y el Corazón Hueco, al llegar a la segunda; en las demás aventuras, a la tercera. Las victorias siguen dando PX y llenan la barra, que avisa de dónde subiréis; lo que sobre se queda en botín.',
     'Nuevas tipografías en todo el juego: Marcellus SC en los títulos y Barlow Semi Condensed en el texto.',
     'Cartas del campo de batalla: los espacios de conjuro van en la misma línea que los PG y la CA, y los nombres caben mejor (en una línea si hay sitio).',
     'Dado marcado: cuando pesa sobre un enemigo, su número sale fijo y rotulado «Dado marcado», sin girar como si fuese otra tirada.',

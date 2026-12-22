@@ -12,7 +12,7 @@ import {
 import { prof } from '../data/srd';
 import type { Game, Hechos } from './game';
 import { rewardChoices, zoneGuardian } from './botin';
-import { ADVS, advOf, type AdvId } from './aventuras';
+import { ADVS, advOf, levelWait, type AdvId } from './aventuras';
 import { bossEncounter, dropKey, encounterById, encounterGroup, tally } from './dungeon';
 import { GOALS, Goal, Piece } from '../data/objetivos';
 
@@ -1893,7 +1893,7 @@ function finish(g: Game, cb: Combat, result: 'win' | 'lose' | 'fled') {
     xp = Math.round(xp * (adv.xpScale ?? 1));
     tally(g, { kills: cb.units.filter(u => u.side === 'enemy' && u.dead).length, gold, xp: alive0 ? Math.floor(xp / alive0) : 0 });
     const spare = { xp: 0 };
-    msgs.push(...gainXp(g.party, xp, adv.level, spare, cb.deeds));
+    msgs.push(...gainXp(g.party, xp, adv.level, spare, cb.deeds, levelWait(g.zone)));
     // Con el nivel ya al tope, la experiencia de más se convierte en botín (1 mo por cada 10 PX) para que explorar compense.
     const extra = Math.floor(spare.xp / 10);
     if (extra) { g.gold += extra; msgs.push(`Lo que ya no os hace subir de nivel se queda en botín: ${extra} monedas de oro.`); }
