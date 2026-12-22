@@ -251,8 +251,9 @@ export function sizeEncounter(g: Game, ids: string[], boss: boolean) {
   const id = ids.find(x => (encounterById(x)?.enemies ?? []).some((e: any) => e.srd_creature !== boss0)) ?? ids[0];
   if (g.encSize?.[id] !== undefined || g.enemyHp[id]) return;
   const team = g.party.filter(c => !c.dead);
-  // Hondaroca empieza con el héroe solo: un único enemigo por combate,
-  // y los goblins guerreros se sustituyen por esbirros.
+  // En toda la primera pantalla de Hondaroca (nivel 1) los goblins guerreros son esbirros, también con el aliado.
+  if (contentById(id)?.zone === 'z1' && !g.hard && team.length > 1 && !g.weak?.includes(id)) g.weak = [...(g.weak ?? []), id];
+  // Hondaroca empieza con el héroe solo: un único enemigo por combate.
   if (team.length === 1 && contentById(id)?.zone === 'z1' && !g.hard) {
     g.encSize = { ...g.encSize, [id]: 0 };
     g.weak = [...(g.weak ?? []), id];
