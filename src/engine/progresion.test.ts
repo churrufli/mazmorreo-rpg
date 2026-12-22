@@ -131,3 +131,13 @@ test('al cruzar por primera vez a la zona del nivel, el grupo sube al nivel de l
   enterZone(g, 'z2');
   expect(g.party.find((c: any) => c.isHero)!.level).toBe(2);
 });
+
+test('proporción de PX: los combates obligatorios hasta la zona del nivel llenan justo la barra', () => {
+  const { xpRatio, levelWait } = require('./aventuras');
+  // Hondaroca: 335 PX del SRD en los combates obligatorios de la mina, 300 para el nivel 2.
+  expect(xpRatio('hondaroca')).toBeCloseTo(300 / 335, 5);
+  for (const a of ['corazon_hueco', 'montana', 'tumba', 'isla']) expect(xpRatio(a)).toBeGreaterThan(0);
+  // Un sótano cuenta como la zona de su escalera: el de la tumba (s2) aún espera a la puerta; el de Hondaroca (z2), no.
+  expect(levelWait('sx')).toBeDefined();
+  expect(levelWait('zx')).toBeUndefined();
+});
