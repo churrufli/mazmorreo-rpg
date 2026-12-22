@@ -353,7 +353,8 @@ test('diario: cada decisión tomada sale con su opción elegida, sin las demás 
   const g = game();
   const s = sceneById('z1_q01')!;
   expect(decisionNotes(g, 'hondaroca')).toEqual([]);
-  chooseOption(g, 'z1_q01', 0);
+  // Con 20 natural: si la opción lleva tirada, un fallo con margen no la daría aún por tomada.
+  chooseOption(g, 'z1_q01', 0, undefined, true);
   const notes = decisionNotes(g, 'hondaroca');
   expect(notes).toHaveLength(1);
   expect(notes[0].startsWith(`${s.title}: ${s.options[0].label}`)).toBe(true);
