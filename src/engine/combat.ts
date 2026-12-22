@@ -1167,7 +1167,7 @@ function watchShot(g: Game, cb: Combat, foe: Unit, t: Unit) {
   w.reacted = cb.round;
   const s = weaponStat(c, bow.id), wd = ITEMS[bow.id].weapon!;
   say(cb, `${w.name} vigilaba a ${t.name} y dispara a ${foe.name}.`, 'big');
-  attack(g, cb, w, foe, { name: ITEMS[bow.id].name, toHit: s.toHit, dice: wd.dice, bonus: s.dmgBonus, type: wd.type, ranged: true });
+  attack(g, cb, w, foe, { name: ITEMS[bow.id].name, toHit: s.toHit, dice: wd.dice, bonus: s.dmgBonus, type: wd.type, ranged: true, watch: true });
 }
 
 /** Quién tiene moral: goblins, sectarios y bestias de carne y hueso (no cienos ni construcciones). */
@@ -1200,6 +1200,8 @@ function heal(cb: Combat, u: Unit, amount: number) {
 interface AtkOpts { name: string; toHit: number; dice: string; bonus: number; type: DmgType; ranged: boolean; extra?: { dice: string; type: DmgType }; sneak?: boolean; spell?: boolean;
   /** Truco potente (evocador): al fallar, la mitad del daño; potentPaid, lo que ya hizo antes de repetir el dado. */
   potent?: boolean; potentPaid?: number;
+  /** Disparo de Vigilar: el enemigo que tiene al lado no le da desventaja (el autor 2026-12-22). */
+  watch?: boolean;
   mastery?: Mastery; masteryDc?: number;
   /** Modificador de característica del daño (Rozar lo hace al fallar; Hendir y Mella no lo suman). Con Mella, la otra arma ligera. */
   abilDmg?: number; offhand?: string;
@@ -1298,6 +1300,9 @@ function attack(g: Game, cb: Combat, a: Unit, t: Unit, o: AtkOpts): boolean {
   swing(cb, a, t, !o.ranged ? 'melee' : o.spell ? 'magic' : 'arrow', o.type);
   // Como en el SRD: si hay al menos una fuente de ventaja y una de desventaja, se anulan (no se suman).
   const why = o.rerollAdv === undefined ? advFor(cb, a, t, o.ranged) : { up: [], down: [] };
+  // Vigilar: el disparo estaba preparado, así que el enemigo de al lado no le estorba.
+  const near = o.watch ? engaged(cb, a, t) : undefined;
+  if (near) why.down = why.down.filter(x => x !== `${near.name} a tu lado`);
   if (o.rerollAdv === undefined) {
     // Lo que se gasta con este ataque.
     t.guided = false;
@@ -2560,8 +2565,15 @@ export function perform(g: Game, cb: Combat, a: Action, targetKey?: string) {
     case 'scorching':
       // El brujo con espacio de nivel 3 lanza un rayo más.
       if (c.cls === 'warlock') spendSlot(c); else c.slots[1]--;
-      for (let i = 0; i < (c.cls === 'warlock' ? pactLevel(c) + 1 : 3) && alive(t!) && t!.hp > 0; i++) attack(g, cb, u, t!, { name: 'Rayo abrasador', toHit: spellAttack(c), dice: '2d6', bonus: 0, type: 'fuego', ranged: true, spell: true });
+    {
+      // Los rayos que sobran al caer el objetivo van a otro enemigo (el autor 2026-12-22).
+      let at: Unit | undefined = t!;
+      for (let i = 0; i < (c.cls === 'warlock' ? pactLevel(c) + 1 : 3) && at; i++) {
+        if (at.hp <= 0) { at = nextFoe(cb, u, at, 'ranged'); if (!at) break; say(cb, `El siguiente rayo busca a ${at.name}.`, 'info'); }
+        attack(g, cb, u, at, { name: 'Rayo abrasador', toHit: spellAttack(c), dice: '2d6', bonus: 0, type: 'fuego', ranged: true, spell: true });
+      }
       break;
+    }
     case 'second_wind': c.secondWind--; heal(cb, u, roll(g.rng, '1d10') + c.level); break;
     case 'reckless': u.reckless = true; say(cb, `${u.name} ataca temerariamente: ventaja en sus golpes, pero se expone.`, 'info'); break;
     case 'steady': u.steady = true; cb.moved = true; say(cb, `${u.name} apunta con calma: su próximo ataque tendrá ventaja.`, 'info'); break;
@@ -2717,10 +2729,26 @@ function missiles(g: Game, cb: Combat, u: Unit, t: Unit) {
     else say(cb, 'El escudo de fuerza anula los proyectiles.', 'miss');
     return;
   }
-  let dmg = 0;
-  for (let i = 0; i < 3; i++) dmg += roll(g.rng, '1d4+1');
   say(cb, `${u.name} dispara tres proyectiles mágicos.`, 'info');
-  applyDamage(g, cb, t, dmg, 'fuerza', u);
+  // Los dardos que sobran al caer el objetivo van a otro enemigo (el autor 2026-12-22: no se desperdician).
+  let dmg = 0, at = t;
+  for (let i = 0; i < 3; i++) {
+    if (at.hp - dmg <= 0) {
+      if (dmg) applyDamage(g, cb, at, dmg, 'fuerza', u);
+      dmg = 0;
+      const next = nextFoe(cb, u, at, 'ranged');
+      if (!next || next.shield || (next.shieldSlots ?? 0) > 0) break;
+      at = next;
+      say(cb, `El resto de los proyectiles busca a ${at.name}.`, 'info');
+    }
+    dmg += roll(g.rng, '1d4+1');
+  }
+  if (dmg) applyDamage(g, cb, at, dmg, 'fuerza', u);
+}
+
+/** Otro enemigo en pie al alcance para lo que sobra de un conjuro de varios proyectiles: el más débil. */
+function nextFoe(cb: Combat, u: Unit, from: Unit, kind: 'ranged'): Unit | undefined {
+  return validTargets(cb, u, kind).filter(x => x !== from && conscious(x) && x.side !== u.side && !isPiece(x)).sort((p, q) => p.hp - q.hp)[0];
 }
 
 // ---------- Turno enemigo ----------

@@ -110,6 +110,7 @@ export const NOVEDADES: { version: string; items: string[] }[] = [
     'Las cinco aventuras cuentan una misma historia: un grabado de los monjes viajeros, una concha con cuatro símbolos, aparece en cada una, y un cartógrafo de gafas de latón deja su rastro detrás de cada villano. El baúl de la posada cuenta las piezas de la concha que lleváis.',
     'Hondaroca deja ya su trofeo: la Esquirla de Hondaroca, lo que queda del cristal. Las partidas que ya la habían terminado la encuentran en el baúl.',
     'Subclases del SRD al llegar a nivel 3: Campeón, Ladrón, Dominio de la vida, Evocador, Cazador, Juramento de entrega, Senda del berserker y Patrón infernal. Cada una trae sus rasgos (Arma sagrada, Preservar vida, Frenesí, Truco potente, Azote de colosos…) y se ve en la ficha, en Rasgos.',
+    'Proyectil mágico y Rayo abrasador ya no se desperdician: si el objetivo cae, lo que sobra va al enemigo más débil. Y el disparo de Vigilar no tiene desventaja por el enemigo que tengas al lado.',
   ] },
   { version: 'v0.150', items: [
     'En Android, las cartas de la mano de combate vuelven a verse con su ilustración y su marco, como en la web.',
