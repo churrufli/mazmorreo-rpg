@@ -109,6 +109,7 @@ export const NOVEDADES: { version: string; items: string[] }[] = [
     'Música nueva en el bosque y en la isla. Las olas suenan, muy bajas, en la costa, los acantilados y el monasterio de la isla, y los pájaros del bosque casi no se oyen.',
     'Las cinco aventuras cuentan una misma historia: un grabado de los monjes viajeros, una concha con cuatro símbolos, aparece en cada una, y un cartógrafo de gafas de latón deja su rastro detrás de cada villano. El baúl de la posada cuenta las piezas de la concha que lleváis.',
     'Hondaroca deja ya su trofeo: la Esquirla de Hondaroca, lo que queda del cristal. Las partidas que ya la habían terminado la encuentran en el baúl.',
+    'Sótanos secretos: cada aventura esconde una escalera que baja a un mapa pequeño con enemigos y un cofre. Lo que guarda debilita al jefe: Orvane no recarga la Onda, el Corazón no se regenera, Vharzûl se queda sin kobolds de refuerzo, Xiximanter pierde un guardián y el ritual de Morvan tarda dos asaltos más. La entrada se ve con buena vista o más luz, y el objetivo desplegable da la pista.',
   ] },
   { version: 'v0.150', items: [
     'En Android, las cartas de la mano de combate vuelven a verse con su ilustración y su marco, como en la web.',

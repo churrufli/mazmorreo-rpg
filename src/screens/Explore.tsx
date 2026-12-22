@@ -15,7 +15,7 @@ import { SvgFaceImage } from '../ui/FaceImage';
 import { Escena } from '../ui/Escena';
 import { firstFoe, sceneById, sceneSpent } from '../engine/escenas';
 import { dying, medic } from '../engine/muerte';
-import { neighbors, townRest, rereadAt, sceneOn, sceneFight, wonCell, itemOutside, FLOOR_PROPS, OVER_PROPS, bossEncounter, contentById, npcSpots, pendingAllies, zoneProgress, objective, objectiveHints, Hex, KEY_ITEM, atTownRest, blockedCells, bridgedWater, keyCell, cellMap, dropKey, hkey, passable, disarmBonus, plan, previousZone, visibleCells, zoneArt, zoneById } from '../engine/dungeon';
+import { neighbors, townRest, rereadAt, sceneOn, sceneFight, wonCell, itemOutside, FLOOR_PROPS, OVER_PROPS, bossEncounter, contentById, npcSpots, pendingAllies, zoneProgress, objective, objectiveHints, Hex, KEY_ITEM, atTownRest, blockedCells, bridgedWater, keyCell, cellMap, dropKey, hkey, passable, disarmBonus, plan, previousZone, visibleCells, zoneArt, zoneById, cellarParent } from '../engine/dungeon';
 import { ADVS, TOWNS, advOf } from '../engine/aventuras';
 import { CLASSES, ITEMS, SKILLS } from '../data/srd';
 import { STUDY_DC, foeCount, sneakDc, studyWho, talked } from '../engine/sorpresa';
@@ -524,7 +524,7 @@ export function Explore() {
               if (m.kind === 'chest') img = g.done.includes(m.id) ? 'cofre_abierto' : chestHidden(g, m.id) ? undefined : (contentById(m.id)?.c as any)?.obstacle?.img ?? 'cofre_cerrado';
               if (m.kind === 'door') img = g.visited.includes(k) ? 'puerta_abierta' : 'puerta_cerrada';
               if (m.kind === 'secret') img = g.found.includes(m.id) ? 'losa_secreta' : undefined;
-              if (m.kind === 'exit') img = 'escaleras';
+              if (m.kind === 'exit' || m.kind === 'cellar') img = 'escaleras';
               if (m.kind === 'thicket') img = m.id === 'b2_r06-b2_r08' ? 'muro_raices' : 'arbusto_espinoso';
               // Descanso desde el que se vuelve al pueblo: con una casita encima (el autor 2026-11-06).
               if (m.kind === 'rest' && m.id === townRest(g.zone)) {
@@ -899,7 +899,7 @@ function Toast({ text, onReread, onEnd }: { text: string; onReread?: () => void;
 
 const ORD = ['Primer', 'Segundo', 'Tercer', 'Cuarto', 'Quinto', 'Sexto'];
 /** «Primer nivel», «Segundo nivel»…: lugar de la zona dentro de su aventura. */
-const levelName = (zone: string) => `${ORD[ADVS[advOf(zone)].data.zones.findIndex(z => z.id === zone)] ?? ''} nivel`;
+const levelName = (zone: string) => cellarParent(zone) ? 'Sótano' : `${ORD[ADVS[advOf(zone)].data.zones.findIndex(z => z.id === zone)] ?? ''} nivel`;
 
 /** Estadísticas del mapa en una tabla sin bordes. */
 function MapInfo({ g, onClose }: { g: ReturnType<typeof useStore.getState>['game'] & object; onClose: () => void }) {

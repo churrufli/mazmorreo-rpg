@@ -963,7 +963,8 @@ function hydraGrow(cb: Combat, u: Unit) {
 function ritualStart(g: Game, cb: Combat) {
   const mv = cb.units.find(x => x.mon === 'Morvan' && conscious(x));
   if (!mv || mv.ritual) return;
-  mv.ritual = { n: 0, of: g.flags?.includes('c3_inscripciones') ? 4 : 3 };
+  // Sin sus notas (sótano de la isla), el ritual le cuesta dos asaltos más.
+  mv.ritual = { n: 0, of: (g.flags?.includes('c3_inscripciones') ? 4 : 3) + (g.flags?.includes('cx_notas') ? 2 : 0) };
   mv.plan = undefined;
   say(cb, `Morvan alza las cuatro anclas y empieza el ritual: si llega a ${mv.ritual.of}/${mv.ritual.of}, la guardiana romperá otra cadena.`, 'big');
 }
@@ -1000,7 +1001,8 @@ const knotsUp = (cb: Combat) => cb.units.some(u => u.mon && MONSTERS[u.mon].knot
 function bossRound(g: Game, cb: Combat) {
   const cap = maxFoesFor(g.party.filter(c => !c.dead).length);
   // Vharzûl: llega un kobold de refuerzo al principio de los asaltos 3 y 6 si hay sitio delante.
-  if (cb.units.some(u => u.mon === DRAGON && alive(u)) && (cb.round === 3 || cb.round === 6)) {
+  // Sin la paga del almacén (sótano de la montaña), ningún kobold acude.
+  if (cb.units.some(u => u.mon === DRAGON && alive(u)) && (cb.round === 3 || cb.round === 6) && !g.flags?.includes('mx_paga')) {
     const foes = cb.units.filter(u => u.side === 'enemy' && alive(u));
     if (foes.filter(u => u.row === 'front').length < MAX_ROW && foes.length < cap) {
       const m = MONSTERS.Kobold;
@@ -1016,7 +1018,8 @@ function bossRound(g: Game, cb: Combat) {
   }
   const boss = cb.units.find(u => u.mon === 'Treant' && alive(u));
   if (!boss) return;
-  if (knotsUp(cb) && boss.hp < boss.maxHp) {
+  // Sin la savia de la bodega de Brezna (sótano del bosque), los nudos ya no lo curan.
+  if (knotsUp(cb) && boss.hp < boss.maxHp && !g.flags?.includes('bx_savia')) {
     const h = Math.min(5, boss.maxHp - boss.hp);
     boss.hp += h;
     say(cb, `Los nudos de raíz alimentan al Corazón: recupera ${h} PG.`, 'info');
@@ -1584,6 +1587,12 @@ function bossPrepFx(g: Game, cb: Combat) {
   if (knot && has('b4_promesa') && cb.units.some(x => x.mon === 'Treant')) {
     cb.units = cb.units.filter(x => x !== knot);
     say(cb, 'Una de las raíces que prometieron proteger no obedece: falta un nudo junto al Corazón.', 'info');
+  }
+  // Sin el vivero de hongos (sótano de la tumba), Xiximanter llega con un guardián menos.
+  const sprout = cb.units.find(x => x.mon === 'Fungus Goblin' && x.side === 'enemy');
+  if (sprout && has('sx_vivero') && cb.units.some(x => x.mon === 'Xiximanter')) {
+    cb.units = cb.units.filter(x => x !== sprout);
+    say(cb, 'El vivero ya no da brotes: falta uno de los guardianes de Xiximanter.', 'info');
   }
 }
 
@@ -3058,7 +3067,8 @@ function bossWarn(g: Game, cb: Combat, u: Unit) {
   const area = m.attacks.find(a => a.save);
   if (u.warn) return;
   if (u.mon === 'Orvane' && area) {
-    if (u.recharge![area.name] === false && die(g.rng, 6) >= area.save!.recharge!) u.recharge![area.name] = true;
+    // Sin los planos de la cisterna (sótano de Hondaroca) no recarga la Onda: solo la usa una vez.
+    if (u.recharge![area.name] === false && !g.flags?.includes('zx_planos') && die(g.rng, 6) >= area.save!.recharge!) u.recharge![area.name] = true;
     if (u.recharge![area.name] !== false) { u.warn = area.name; say(cb, `Orvane reúne energía: el próximo turno estallará contra ${warnZone(cb, u)}.`, 'big'); }
   } else if (u.mon === 'Xiximanter' && area) {
     // Una bola de fuego anunciada cada dos turnos, mientras le queden.

@@ -1606,6 +1606,13 @@
               "type": "prop",
               "prop": "cabin",
               "count": 1
+            },
+            {
+              "type": "secret",
+              "id": "b2_sot",
+              "detect_dc": 13,
+              "reveals": "cellar:bx",
+              "description": "Bajo el suelo de la cabaña, una trampilla de tablas baja a una bodega."
             }
           ]
         },
@@ -2404,6 +2411,18 @@
           "from": "b2_r06",
           "until": "b2_s01",
           "text": "Un rastro de animales señala un paso apartado del camino principal."
+        },
+        {
+          "id": "b2_j04",
+          "from": "b2_r04",
+          "until": "b2_sot",
+          "text": "Bajo la cabaña sopla aire frío entre las tablas. Con más luz o mejor vista quizá deis con la entrada."
+        },
+        {
+          "id": "b2_j05",
+          "from": "b2_sot",
+          "until": "bx_savia",
+          "text": "La trampilla de la cabaña baja a una bodega. Lo que hay allí abajo alimenta al Corazón."
         }
       ],
       "c_gold": true
@@ -4945,5 +4964,116 @@
       "scroll_sleep"
     ],
     "nota": "Iconos nuevos: alchemists_fire 6.27, acid_vial 6.28, holy_water 6.29, net 6.30, potion_poison_resistance 6.31, rope 6.19."
-  }
+  },
+  "cellars": [
+    {
+      "id": "bx",
+      "name": "La bodega de Brezna",
+      "description": "Una bodega excavada entre raíces, donde Brezna preparaba sus mezclas.",
+      "expected_party_level": 3,
+      "cellar": true,
+      "entry_dialogue": [
+        {
+          "speaker": "narrator",
+          "text": "Bajo la cabaña hay una bodega excavada entre raíces. Huele a savia agria."
+        }
+      ],
+      "rooms": [
+        {
+          "id": "bx_r01",
+          "name": "Escalera de raíces",
+          "description": "Raíces gruesas hacen de peldaños hasta el fondo.",
+          "kind": "room",
+          "size_hexes": 7,
+          "shape": "irregular",
+          "exits": [
+            {
+              "to": "bx_r02",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": []
+        },
+        {
+          "id": "bx_r02",
+          "name": "Despensa de Brezna",
+          "description": "Raíces vivas sujetan estantes llenos de frascos. Algo se mueve entre ellas.",
+          "kind": "room",
+          "size_hexes": 21,
+          "shape": "irregular",
+          "exits": [
+            {
+              "to": "bx_r01",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "bx_r03",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "encounter",
+              "id": "bx_e01",
+              "trigger": "seen",
+              "can_reinforce": [],
+              "enemies": [
+                {
+                  "srd_creature": "Giant Spider",
+                  "name": "Araña de la despensa",
+                  "count": 1,
+                  "row": "front",
+                  "weapon": null,
+                  "drop_weapon": false
+                },
+                {
+                  "srd_creature": "Awakened Shrub",
+                  "name": "Raíz despertada",
+                  "count": 2,
+                  "row": "front",
+                  "weapon": null,
+                  "drop_weapon": false
+                }
+              ],
+              "gold_drop": 0,
+              "xp_total": 220
+            }
+          ]
+        },
+        {
+          "id": "bx_r03",
+          "name": "Rincón de los tarros",
+          "description": "Tarros de savia negra, bien tapados, esperan junto a la pared.",
+          "kind": "room",
+          "size_hexes": 7,
+          "shape": "irregular",
+          "exits": [
+            {
+              "to": "bx_r02",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "chest",
+              "id": "bx_c01",
+              "locked": false,
+              "lock_dc": null,
+              "gold": 12,
+              "item": {
+                "id": "antidote"
+              },
+              "flag": "bx_savia",
+              "flag_text": "Es la savia con la que Brezna alimentaba al Corazón. La receta lleva la letra de un cartógrafo de gafas de latón. Rompéis los tarros. El Corazón no podrá regenerarse."
+            }
+          ]
+        }
+      ],
+      "pending": []
+    }
+  ]
 }

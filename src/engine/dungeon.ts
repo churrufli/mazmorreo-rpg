@@ -26,11 +26,15 @@ export type Zone = Design['zones'][number];
 export type Room = Zone['rooms'][number];
 type Content = Room['contents'][number] & Record<string, any>;
 
-const ZONES = ADV_LIST.flatMap(a => a.data.zones);
+// Los sótanos (cellars) son mapas pequeños y opcionales: se baja por una escalera secreta de su zona y se vuelve a ella.
+const ZONES = ADV_LIST.flatMap(a => [...a.data.zones, ...((a.data as unknown as { cellars?: Design['zones'] }).cellars ?? [])]);
 export const ZONE_IDS = ZONES.map(z => z.id);
 export const zoneById = (id: string) => ZONES.find(z => z.id === id)!;
 export const plan = (zone: string) => PLAN[zone];
-export const zoneArt = (z: string) => ADVS[advOf(z)].art[z];
+// Un sótano sin mapa pintado propio usa las texturas de su zona (nunca el mapa pintado de arriba).
+export const zoneArt = (z: string) => ADVS[advOf(z)].art[z] ?? { ...ADVS[advOf(z)].art[cellarParent(z)!], plano: undefined };
+/** Zona de la que cuelga un sótano (la que tiene su escalera); undefined si no es un sótano. */
+export const cellarParent = (zone: string) => Object.entries(PLAN).find(([, p]) => p.marks.some(m => m.kind === 'cellar' && m.id === zone))?.[0];
 
 const allContents = (): { zone: string; room: Room; c: Content }[] =>
   ZONES.flatMap(z => z.rooms.flatMap(room => room.contents.map(c => ({ zone: z.id, room, c: c as Content }))));
@@ -354,7 +358,7 @@ export type Ev =
   | { kind: 'trap'; id: string; name: string }
   /** Grupo lleno al unirse un aliado: hay que elegir quién vuelve a la posada. */
   | { kind: 'swap'; ally: string }
-  | { kind: 'zone'; to: string }
+  | { kind: 'zone'; to: string; down?: boolean }
   /** Secreto recién descubierto: el mapa se desplaza hasta él y lo ilumina antes de seguir (y antes de un combate). */
   | { kind: 'look'; id: string }
   | { kind: 'back' };
@@ -428,6 +432,8 @@ export function step(g: Game, to: Hex, free = false): Ev[] {
   }
   const roomIdx = cellMap(g.zone).get(k) ?? -1;
   const room = roomIdx >= 0 ? roomOf(g.zone, roomIdx) : undefined;
+  // La entrada de un sótano se puede ver más tarde (con más luz o alguien más atento): se mira en cada paso por su sala.
+  if (room && g.done.includes(room.id)) for (const c of room.contents as Content[]) if (c.reveals?.startsWith('cellar:')) evs.push(...spotSecret(g, c));
   if (room && !g.done.includes(room.id)) {
     g.done.push(room.id);
     // Primera vez en la sala: se cuenta cómo es en un aviso breve (el autor 2026-11-23).
@@ -456,6 +462,8 @@ export function step(g: Game, to: Hex, free = false): Ev[] {
       if (!needsRest(g.party, c.rest === 'long')) g.note = 'Nadie necesita descansar ahora. Este descanso seguirá aquí para cuando haga falta.';
       else evs.push({ kind: 'rest', id: m.id, long: c.rest === 'long', name: c.name, text: restText(g.zone, m.id, c.description) });
     }
+    // Escalera de un sótano: se baja solo si era el destino de la marcha (store.ts), como la escalera de la entrada.
+    if (m.kind === 'cellar') evs.push({ kind: 'zone', to: m.id, down: true });
     if (m.kind === 'exit') {
       // Queda un aliado sin encontrar: la primera vez se avisa y no se sale (pisar otra vez la salida para seguir).
       const warn = `${g.zone}_allywarn`;
@@ -615,12 +623,21 @@ function rescue(g: Game, escaped: boolean): Ev[] {
   return evs;
 }
 
+/** Secreto de la sala visto con la Percepción pasiva del más atento. Los que tienen pista se buscan con una prueba (una escena en el mapa). */
+function spotSecret(g: Game, c: Content): Ev[] {
+  const dim = dimLight(g.party);
+  const pp = bestPerception(g.party);
+  if (CLUED.has(c.id) || g.found.includes(c.id) || pp - (dim ? 5 : 0) < c.detect_dc) return [];
+  g.found.push(c.id);
+  const what = c.reveals?.startsWith('chest:') ? 'Dentro hay un cofre escondido: ya lo veis en el mapa.'
+    : c.reveals?.startsWith('cellar:') ? 'Una escalera baja a un sótano: ya aparece en el mapa.' : 'Se abre un pasadizo secreto: ya aparece en el mapa.';
+  return [{ kind: 'msg', title: 'Secreto descubierto', img: 'losa_secreta', lines: [c.description, what, `(Percepción pasiva ${pp}${dim ? DIM_TXT : ''} contra CD ${c.detect_dc})`] }, { kind: 'look', id: c.id }];
+}
+
 function enterRoom(g: Game, room: Room): Ev[] {
   const evs: Ev[] = [];
   if (room.id === CAPTURE.free) evs.push(...rescue(g, false));
   const adv = ADVS[advOf(g.zone)];
-  const dim = dimLight(g.party);
-  const pp = bestPerception(g.party);
   for (const c of room.contents as Content[]) {
     // Aviso al entrar si nadie lleva lo que conviene (antídoto en el nido de arañas…).
     // Si ya se lleva, el aviso se da igual pero recordando usarlo (text_ok).
@@ -628,14 +645,7 @@ function enterRoom(g: Game, room: Room): Ev[] {
       const has = g.party.some(p => !isDown(p) && p.items.some(i => (c.needs ?? []).includes(i.id)));
       if (!has || c.text_ok) evs.push({ kind: 'msg', title: c.title, img: c.img, lines: [has ? c.text_ok : c.text] });
     }
-    // Los secretos con pista se buscan con una prueba (una escena en el mapa), no con la percepción pasiva.
-    if (c.type === 'secret' && !CLUED.has(c.id) && !g.found.includes(c.id) && pp - (dim ? 5 : 0) >= c.detect_dc) {
-      g.found.push(c.id);
-      evs.push({ kind: 'msg', title: 'Secreto descubierto', img: 'losa_secreta', lines: [c.description,
-        c.reveals?.startsWith('chest:') ? 'Dentro hay un cofre escondido: ya lo veis en el mapa.' : 'Se abre un pasadizo secreto: ya aparece en el mapa.',
-        `(Percepción pasiva ${pp}${dim ? DIM_TXT : ''} contra CD ${c.detect_dc})`] });
-      evs.push({ kind: 'look', id: c.id });
-    }
+    if (c.type === 'secret') evs.push(...spotSecret(g, c));
     if (c.type === 'ally') {
       const hero = g.party.find(x => x.isHero)!;
       const id = allyFor(hero.cls, c.default_ally, adv.id);
@@ -929,6 +939,8 @@ function chest(g: Game, id: string): Ev {
     }
   }
   if (left.length) g.chestLeft = { ...g.chestLeft, [id]: left };
+  // Lo que guarda el cofre de un sótano debilita al jefe de la aventura (bossPrep).
+  if (c.flag && !g.flags?.includes(c.flag)) { g.flags = [...(g.flags ?? []), c.flag]; lines.push(c.flag_text); }
   return { kind: 'msg', title: 'Cofre', img: 'cofre_cerrado', img2: 'cofre_abierto', items: ['monedas', ...items], lines, save: true };
 }
 
@@ -1136,6 +1148,8 @@ export function itemOutside(g: Game, fromId: string, uid: string, toId: string):
 
 /** Zona anterior a la actual (la de la que se viene), si la hay. */
 export function previousZone(g: Game): string | undefined {
+  const up = cellarParent(g.zone);
+  if (up) return up;
   const ids = ADVS[advOf(g.zone)].data.zones.map(z => z.id);
   const i = ids.indexOf(g.zone);
   return i > 0 ? ids[i - 1] : undefined;
@@ -1276,6 +1290,7 @@ export function zoneProgress(g: Game) {
 
 /** Objetivo de la zona en una frase, sin decir dónde está (la auditoría de diseño, 2026-11-29). */
 export function objective(g: Game): string {
+  if (cellarParent(g.zone)) return zoneById(g.zone).rooms.every(r => g.done.includes(r.id)) ? 'Volved arriba por la escalera' : 'Explorad el sótano';
   const boss = bossEncounter(g.zone);
   if (CONTENTS.find(x => x.c.id === boss)!.zone === g.zone) return g.done.includes(boss) ? 'Volved al pueblo con la victoria' : 'Encontrad y derrotad al señor de este lugar';
   if (zoneProgress(g).key === 'missing') return 'Buscad la forma de abrir el paso';
@@ -1371,7 +1386,12 @@ export function bossPrep(g: Game, boss: string): string[] {
   if (boss === 'Orvane') {
     if (has('z4_compuertas')) out.push('El agua vuelve a cubrir el cristal: Orvane no podrá sacar de él tanta magia. Tendrá un Escudo menos.');
     if (g.goals?.z4_e03 === 'ok') out.push('Cortasteis su ritual: tendrá un Rayo abrasador menos.');
+    if (has('zx_planos')) out.push('Quemasteis los planos de la cisterna: no podrá recargar la Onda atronadora.');
   }
+  if (boss === 'Treant' && has('bx_savia')) out.push('Rompisteis los tarros de savia de Brezna: el Corazón no podrá regenerarse.');
+  if (boss === 'Young White Dragon' && has('mx_paga')) out.push('Os llevasteis la paga de los kobolds: ninguno vendrá a defender a Vharzûl.');
+  if (boss === 'Xiximanter' && has('sx_vivero')) out.push('Quemasteis el vivero de hongos: Xiximanter tendrá un guardián menos.');
+  if (boss === 'Hydra' && has('cx_notas')) out.push('Destruisteis las notas del ritual: a Morvan le costará dos asaltos más.');
   if (boss === 'Treant' && has('b4_promesa')) out.push('Recordasteis al Corazón su promesa: una de sus raíces ya no le obedece. Tendrá un nudo menos.');
   if (boss === 'Young White Dragon' && has('m3_valvulas')) out.push('Reparasteis las válvulas: el aire templado sube por la fortaleza. El primer aliento de Vharzûl hará la mitad de daño.');
   if (boss === 'Xiximanter' && has('s4_libres')) out.push('Los prisioneros que liberasteis rompieron sus pergaminos de fuego. Xiximanter tendrá una Bola de fuego menos.');

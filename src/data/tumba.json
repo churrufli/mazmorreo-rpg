@@ -1000,6 +1000,18 @@
           "from": "s2_r06",
           "until": "s2_r10",
           "text": "Sparamuntar no descansa en su cripta. Quizá haya otros reyes que tampoco reposen en paz."
+        },
+        {
+          "id": "s2_j03",
+          "from": "s2_r11",
+          "until": "s2_sot",
+          "text": "Entre las tablillas de la biblioteca huele a hongos. Con más luz o mejor vista quizá deis con la entrada."
+        },
+        {
+          "id": "s2_j04",
+          "from": "s2_sot",
+          "until": "sx_vivero",
+          "text": "La rampa de la biblioteca baja a unas cuevas. Lo que crece allí abajo sirve a Xiximanter."
         }
       ],
       "c_gold": true,
@@ -1825,6 +1837,13 @@
                   "text": "El imperio cayó, pero ese hechicero pudo sobrevivir a sus reyes."
                 }
               ]
+            },
+            {
+              "type": "secret",
+              "id": "s2_sot",
+              "detect_dc": 15,
+              "reveals": "cellar:sx",
+              "description": "Tras una estantería de tablillas, una rampa de barro baja a unas cuevas."
             }
           ]
         }
@@ -3759,5 +3778,116 @@
     ],
     "nota": "Arenaroja vende fuego de alquimista (percebes, momias y pozo de engendro), espejos de acero (basilisco) y pociones contra el veneno."
   },
-  "balance_notes": "Se entra con nivel 4 y se llega a la sala de Xiximanter con nivel 5 (tope y subida de las otras aventuras). Zona 1 con el héroe y un compañero de la montaña; Zeyna se une en s2, Hassim en s3 y Iskarra en s4 (Teodor sustituye al de la clase del héroe). Franbinzar (pudin negro) y Baltoplat (íncubo) son combates opcionales y avisados. El basilisco se puede evitar con la carne de las cocinas o calmándolo. Criaturas del SRD 5.2.1; los goblins de hongo usan las estadísticas del goblin y del jefe goblin, y el guardián cobra de piedra las de la gárgola."
+  "balance_notes": "Se entra con nivel 4 y se llega a la sala de Xiximanter con nivel 5 (tope y subida de las otras aventuras). Zona 1 con el héroe y un compañero de la montaña; Zeyna se une en s2, Hassim en s3 y Iskarra en s4 (Teodor sustituye al de la clase del héroe). Franbinzar (pudin negro) y Baltoplat (íncubo) son combates opcionales y avisados. El basilisco se puede evitar con la carne de las cocinas o calmándolo. Criaturas del SRD 5.2.1; los goblins de hongo usan las estadísticas del goblin y del jefe goblin, y el guardián cobra de piedra las de la gárgola.",
+  "cellars": [
+    {
+      "id": "sx",
+      "name": "El vivero de hongos",
+      "description": "Cuevas húmedas donde crecen los siervos de Xiximanter.",
+      "expected_party_level": 5,
+      "cellar": true,
+      "entry_dialogue": [
+        {
+          "speaker": "narrator",
+          "text": "Una rampa baja a unas cuevas húmedas. Por todas partes crecen hongos pálidos."
+        }
+      ],
+      "rooms": [
+        {
+          "id": "sx_r01",
+          "name": "Rampa de barro",
+          "description": "Una rampa resbaladiza baja desde la biblioteca.",
+          "kind": "room",
+          "size_hexes": 7,
+          "shape": "irregular",
+          "exits": [
+            {
+              "to": "sx_r02",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": []
+        },
+        {
+          "id": "sx_r02",
+          "name": "Cueva de los brotes",
+          "description": "Goblins a medio crecer brotan de los hongos. Sus cuidadores os han oído.",
+          "kind": "room",
+          "size_hexes": 19,
+          "shape": "irregular",
+          "exits": [
+            {
+              "to": "sx_r01",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "sx_r03",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "encounter",
+              "id": "sx_e01",
+              "trigger": "seen",
+              "can_reinforce": [],
+              "enemies": [
+                {
+                  "srd_creature": "Fungus Goblin",
+                  "name": "Goblin del vivero",
+                  "count": 2,
+                  "row": "front",
+                  "weapon": null,
+                  "drop_weapon": false
+                },
+                {
+                  "srd_creature": "Fungus Goblin Boss",
+                  "name": "Cuidador del vivero",
+                  "count": 1,
+                  "row": "back",
+                  "weapon": null,
+                  "drop_weapon": false
+                }
+              ],
+              "gold_drop": 0,
+              "xp_total": 300
+            }
+          ]
+        },
+        {
+          "id": "sx_r03",
+          "name": "Lecho de esporas",
+          "description": "Un lecho de esporas violetas late despacio, como si respirara.",
+          "kind": "room",
+          "size_hexes": 14,
+          "shape": "irregular",
+          "exits": [
+            {
+              "to": "sx_r02",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "chest",
+              "id": "sx_c01",
+              "locked": false,
+              "lock_dc": null,
+              "gold": 25,
+              "item": {
+                "id": "potion_healing"
+              },
+              "flag": "sx_vivero",
+              "flag_text": "Aquí crecen los siervos de Xiximanter. Junto al lecho hay instrucciones de cultivo firmadas «M.». Lo quemáis. Xiximanter tendrá un guardián menos."
+            }
+          ]
+        }
+      ],
+      "pending": []
+    }
+  ]
 }

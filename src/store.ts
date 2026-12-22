@@ -9,7 +9,7 @@ import { migrateGame } from './engine/copia';
 import { guide } from './engine/guia';
 import { stabilize } from './engine/muerte';
 import { finaleIntro, finaleNerea, finaleOver, gameOver, giveBack, rob, robLines } from './engine/isla';
-import { markReturn, react, atEntrance, atTownRest, backToPrevious, previousZone, rereadAt, bossEncounter, devPass, doRest, dropKey, enterZone, Ev, findPath, giveItem, storeTrophies, Hex, hkey, passable, pathToward, step, trap, logEvs, lastTime } from './engine/dungeon';
+import { plan, markReturn, react, atEntrance, atTownRest, backToPrevious, previousZone, rereadAt, bossEncounter, devPass, doRest, dropKey, enterZone, Ev, findPath, giveItem, storeTrophies, Hex, hkey, passable, pathToward, step, trap, logEvs, lastTime } from './engine/dungeon';
 import { ADVS, ADV_LIST, AdvId, TOWNS, TownId, advOf, firstZone, wonAdv } from './engine/aventuras';
 import { ITEMS } from './data/srd';
 import { Action, actionsFor, autoTurn, Combat, devWin, endTurn, enemyTurn, perform, startCombat, withDice, useInspiration, useMarked } from './engine/combat';
@@ -228,7 +228,13 @@ export const useStore = create<State>((set, get) => {
       const { game, queue, combat } = get();
       if (!game || queue.length || combat) return;
       // Tocar la escalera de entrada estando encima: se vuelve a la zona anterior.
-      if (hkey(h) === hkey(game.pos)) { if (atEntrance(game)) { if (previousZone(game)) get().goBack(); else set({ leaveAsk: true }); } return; }
+      if (hkey(h) === hkey(game.pos)) {
+        if (atEntrance(game)) { if (previousZone(game)) get().goBack(); else set({ leaveAsk: true }); }
+        // Sobre la escalera de un sótano (al volver de él se queda encima): tocarla otra vez baja.
+        const down = plan(game.zone).marks.find(m => m.kind === 'cellar' && hkey([m.q, m.r]) === hkey(h) && passable(game, game.zone).has(hkey(h)));
+        if (down) mutate(g => advance(g, [{ kind: 'zone', to: down.id, down: true }]), true);
+        return;
+      }
       // Modo desarrollador: salto directo; solo cuenta lo que haya en la casilla de destino.
       if (devOpt('salto')) {
         if (passable(game, game.zone).has(hkey(h))) mutate(g => ({ walking: [], goal: undefined, ...advance(g, step(g, h, true)) }), true);
@@ -249,7 +255,8 @@ export const useStore = create<State>((set, get) => {
         // Igual con los puntos de descanso: solo se ofrecen si es la casilla de destino,
         // salvo el primero de la partida, que se ofrece aunque solo se pase por encima.
         const dest = !rest.length && (!goal0 || hkey(goal0) === hkey(h));
-        const evs = step(g, h).filter(e => e.kind === 'back' ? dest : e.kind === 'rest' ? dest || !g.restSeen : true);
+        // La escalera de un sótano, igual: solo baja si era el destino.
+        const evs = step(g, h).filter(e => e.kind === 'back' || (e.kind === 'zone' && e.down) ? dest : e.kind === 'rest' ? dest || !g.restSeen : true);
         if (evs.some(e => e.kind === 'rest')) g.restSeen = true;
         // Abrir un cofre o coger la llave guarda la partida: no se pierde aunque caiga el grupo después.
         if (evs.some(e => e.kind === 'msg' && e.save)) storage.save(g);
