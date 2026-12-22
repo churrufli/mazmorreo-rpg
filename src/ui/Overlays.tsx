@@ -441,7 +441,7 @@ export function Message({ title, lines, choice, table, intro, img, img2, items, 
     </Animated.View>
   );
   const wait = <Pressable style={StyleSheet.absoluteFill} onPress={show} accessibilityLabel="Continuar" />;
-  if (bg) return <View style={StyleSheet.absoluteFill}><Bg src={IMG[bg]} dim={low ? 0.15 : 0.3} wash>{shown ? <View style={[st.center0, low && { justifyContent: 'flex-end', paddingBottom: 40 }]}>{panel}</View> : wait}</Bg></View>;
+  if (bg) return <View style={StyleSheet.absoluteFill}><Bg src={IMG[bg]} dim={low ? 0.15 : 0.3} wash entera>{shown ? <View style={[st.center0, low && { justifyContent: 'flex-end', paddingBottom: 40 }]}>{panel}</View> : wait}</Bg></View>;
   if (!shown) return wait;
   return <View style={st.center}>{panel}</View>;
 }
