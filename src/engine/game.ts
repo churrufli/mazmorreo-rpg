@@ -8,6 +8,9 @@ import type { AdvId, TownId } from './aventuras';
 /** Formato de la partida guardada. Se sube cuando un arreglo de migrateGame (copia.ts) dependa de él. */
 export const SAVE_FMT = 1;
 
+/** Lo que ha hecho un personaje en una aventura: daño, enemigos abatidos, críticos, PG curados y caídos levantados. */
+export interface Hechos { dmg: number; kills: number; crits: number; heal: number; saves: number }
+
 export interface Game {
   slot: number;
   /** Formato con el que se guardó (falta en las partidas anteriores a la v0.149). */
@@ -88,6 +91,8 @@ export interface Game {
   chestLeft?: Record<string, string[]>;
   /** Lo conseguido en cada zona, para el resumen al salir de ella. */
   stats?: Record<string, import('./dungeon').ZoneStats>;
+  /** Hazañas de cada personaje en cada aventura, para el resumen del final (el autor 2026-12-22). */
+  hechos?: Record<string, Record<string, Hechos>>;
   /** Aliado de otra aventura que acompaña al héroe al principio del bosque (hasta que se une el primero de allí). */
   escort?: string;
   /** Escenas con opciones: vías ya cerradas por un fallo. */
