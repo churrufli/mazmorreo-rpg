@@ -109,6 +109,8 @@ export const NOVEDADES: { version: string; items: string[] }[] = [
     'Música nueva en el bosque y en la isla. Las olas suenan, muy bajas, en la costa, los acantilados y el monasterio de la isla, y los pájaros del bosque casi no se oyen.',
     'Las cinco aventuras cuentan una misma historia: un grabado de los monjes viajeros, una concha con cuatro símbolos, aparece en cada una, y un cartógrafo de gafas de latón deja su rastro detrás de cada villano. El baúl de la posada cuenta las piezas de la concha que lleváis.',
     'Hondaroca deja ya su trofeo: la Esquirla de Hondaroca, lo que queda del cristal. Las partidas que ya la habían terminado la encuentran en el baúl.',
+    'Subclases del SRD al llegar a nivel 3: Campeón, Ladrón, Dominio de la vida, Evocador, Cazador, Juramento de entrega, Senda del berserker y Patrón infernal. Cada una trae sus rasgos (Arma sagrada, Preservar vida, Frenesí, Truco potente, Azote de colosos…) y se ve en la ficha, en Rasgos.',
+    'Proyectil mágico y Rayo abrasador ya no se desperdician: si el objetivo cae, lo que sobra va al enemigo más débil. Y el disparo de Vigilar no tiene desventaja por el enemigo que tengas al lado.',
     'Sótanos secretos: cada aventura esconde una escalera que baja a un mapa pequeño con enemigos y un cofre. Lo que guarda debilita al jefe: Orvane no recarga la Onda, el Corazón no se regenera, Vharzûl se queda sin kobolds de refuerzo, Xiximanter pierde un guardián y el ritual de Morvan tarda dos asaltos más. La entrada se ve con buena vista o más luz, y el objetivo desplegable da la pista.',
   ] },
   { version: 'v0.150', items: [

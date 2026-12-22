@@ -56,6 +56,10 @@ export interface Char {
   giantStr?: number;
   /** Ya ha usado la Perla de poder desde el último descanso largo. */
   pearl?: boolean;
+  /** Paladín de nivel 3: usos de Canalizar divinidad que le quedan (sin valor, todos). */
+  divinity?: number;
+  /** Brujo de nivel 6: usos de Suerte del oscuro que le quedan (sin valor, todos). */
+  luck?: number;
 }
 
 export const MAX_ITEMS = 12;
@@ -81,6 +85,26 @@ export const slotsLeft = (c: Char) => c.slots[0] + c.slots[1] + (c.slots[2] ?? 0
 /** Usos de Canalizar divinidad, Enemigo predilecto, Furia (bárbaro) o la reserva de Imposición de manos (paladín). */
 export const maxChannel = (c: { cls: ClassId; level: number }) =>
   c.cls === 'paladin' ? 5 * c.level : c.cls === 'barbarian' ? (c.level >= 6 ? 4 : 3) : c.cls === 'cleric' && c.level >= 6 ? 3 : 2;
+/** Subclase del SRD 5.2.1: una por clase, desde el nivel 3 y sin elegir (el autor 2026-12-22). */
+export const SUBCLASS: Record<ClassId, { name: string; blurb: string }> = {
+  fighter: { name: 'Campeón', blurb: 'Aspira a la excelencia física en combate: críticos con 19 o 20 y ventaja en la iniciativa y en Atletismo.' },
+  rogue: { name: 'Ladrón', blurb: 'Busca tesoros como los aventureros clásicos: usa objetos con la acción adicional y trepa sin esfuerzo.' },
+  cleric: { name: 'Dominio de la vida', blurb: 'Alivia las penas del mundo: curaciones más fuertes y Preservar vida.' },
+  wizard: { name: 'Evocador', blurb: 'Crea efectos elementales explosivos: sus trucos dañan aunque fallen.' },
+  ranger: { name: 'Cazador', blurb: 'Protege la naturaleza y a la gente: más daño a los enemigos heridos y conoce los puntos débiles de su presa.' },
+  paladin: { name: 'Juramento de entrega', blurb: 'Defiende los ideales de la justicia y el orden: Arma sagrada con Canalizar divinidad.' },
+  barbarian: { name: 'Senda del berserker', blurb: 'Canaliza la furia en una violencia indómita: Frenesí con Ataque temerario.' },
+  warlock: { name: 'Patrón infernal', blurb: 'Pacto con los Planos Inferiores: PG temporales al caer un enemigo y Suerte del oscuro.' },
+};
+export const subclassOf = (c: { cls: ClassId; level: number }) => (c.level >= 3 ? SUBCLASS[c.cls] : undefined);
+/** Canalizar divinidad del paladín (SRD 5.2.1): dos usos desde el nivel 3. */
+export const maxDivinity = (c: { cls: ClassId; level: number }) => (c.cls === 'paladin' && c.level >= 3 ? 2 : 0);
+export const divinityLeft = (c: Char) => Math.min(c.divinity ?? maxDivinity(c), maxDivinity(c));
+/** Suerte del oscuro (brujo infernal de nivel 6): tantos usos como su Carisma, mínimo uno, por descanso largo. */
+export const maxLuck = (c: Char) => (c.cls === 'warlock' && c.level >= 6 ? Math.max(1, abilMod(c, 'cha')) : 0);
+export const luckLeft = (c: Char) => Math.min(c.luck ?? maxLuck(c), maxLuck(c));
+/** Discípulo de la vida (clérigo de nivel 3): una curación con un espacio de ese nivel suma 2 + el nivel. */
+export const lifeBonus = (c: Char, slot: number) => (c.cls === 'cleric' && c.level >= 3 && slot > 0 ? 2 + slot : 0);
 export const isDown = (c: Char) => c.dead || c.hp <= 0;
 
 const CONSUMABLE = ['potion', 'throw', 'scroll'];
@@ -364,6 +388,7 @@ function addXp(c: Char, n: number): string[] {
     const racialUp = maxRacial(c) - maxRacial({ species: c.species, level: c.level - 1 });
     c.racial = (c.racial ?? 0) + racialUp;
     msgs.push(`¡${c.name} sube a nivel ${c.level}! (+${gain} PG)${featAt(c) ? ' Puede elegir una mejora de característica o una dote.' : ''}`);
+    if (c.level === 3) msgs.push(`Subclase: ${SUBCLASS[c.cls].name}. ${SUBCLASS[c.cls].blurb}`);
     msgs.push(...(LEVEL_FEATURES[c.level]?.[c.cls] ?? []));
     const extraSlots = c.cls === 'warlock' ? [] : s.map((slots, i) => slots - p[i] > 0 ? `+${slots - p[i]} de nivel ${i + 1}` : '').filter(Boolean);
     if (c.cls === 'warlock' && s.join() !== p.join()) msgs.push(`Magia del pacto: ${s.find(x => x)} espacios de nivel ${s.findIndex(x => x) + 1}.`);
@@ -392,11 +417,14 @@ export const LEVEL_FEATURES: Partial<Record<number, Partial<Record<ClassId, stri
     warlock: ['Nueva invocación: Descarga agónica. Descarga sobrenatural suma tu Carisma al daño.', 'Nueva habilidad: Astucia mágica. Una vez por descanso largo, tras un combate recuperas la mitad de tus espacios de pacto.'],
   },
   3: {
-    fighter: ['Nueva habilidad: Crítico mejorado. Los ataques con armas son críticos con 19 o 20.'],
-    rogue: ['Mejora de habilidad: Ataque furtivo aumenta de 1d6 a 2d6.'],
-    cleric: ['Nuevo conjuro: Arma espiritual. Ataque como acción adicional por 1d8 + Sabiduría.'],
-    wizard: ['Nuevo conjuro: Rayo abrasador. Lanza tres rayos de 2d6.'],
-    warlock: ['Patrón infernal: Manos ardientes y Rayo abrasador, con espacios de nivel 2.', 'Nueva habilidad: Bendición del oscuro. Al caer un enemigo por tu mano o delante de ti, ganas PG temporales.'],
+    fighter: ['Crítico mejorado. Los ataques con armas son críticos con 19 o 20.', 'Atleta sobresaliente. Ventaja en la iniciativa y en las pruebas de Atletismo, también al trepar a la cornisa.'],
+    rogue: ['Mejora de habilidad: Ataque furtivo aumenta de 1d6 a 2d6.', 'Manos rápidas. Lanzar un objeto, esparcir un polvo o usar una varita con la acción adicional.', 'Balconero. Trepas a la cornisa sin tirada.'],
+    cleric: ['Nuevo conjuro: Arma espiritual. Ataque como acción adicional por 1d8 + Sabiduría.', 'Discípulo de la vida. Tus curaciones con un espacio de conjuro suman 2 + el nivel del espacio.', 'Preservar vida. Con Canalizar divinidad, repartes 5 × tu nivel en PG entre los aliados malheridos, hasta la mitad de sus PG.'],
+    wizard: ['Nuevo conjuro: Rayo abrasador. Lanza tres rayos de 2d6.', 'Truco potente. Si fallas con Descarga de fuego o Rayo de escarcha, el objetivo recibe igualmente la mitad del daño.'],
+    ranger: ['Azote de colosos. Una vez por turno, +1d8 al acertar con un arma a un enemigo que ya esté herido.', 'Sabiduría del cazador. Al marcar a tu presa sabes sus resistencias e inmunidades.'],
+    paladin: ['Arma sagrada. Con Canalizar divinidad (2 usos), sumas tu Carisma a los ataques cuerpo a cuerpo hasta el final del combate, y el arma hace daño radiante si así hiere más.'],
+    barbarian: ['Frenesí. En Furia y con Ataque temerario, el primer golpe que aciertes en tu turno hace 2d6 más.'],
+    warlock: ['Conjuros del infernal: Manos ardientes y Rayo abrasador, con espacios de nivel 2.', 'Bendición del oscuro. Al caer un enemigo por tu mano o delante de ti, ganas PG temporales.'],
   },
   5: {
     fighter: ['Nueva habilidad: Ataque adicional. Ataca dos veces con tu arma.'],
@@ -410,6 +438,9 @@ export const LEVEL_FEATURES: Partial<Record<number, Partial<Record<ClassId, stri
   },
   6: {
     paladin: ['Nueva habilidad: Aura de protección. El grupo suma tu modificador de Carisma (mínimo +1) a las salvaciones mientras sigues en pie.'],
+    cleric: ['Sanador bendito. Al curar a otro con un espacio de conjuro, tú recuperas 2 + el nivel del espacio.'],
+    barbarian: ['Furia irracional. En Furia no te pueden asustar, y entrar en Furia te quita el miedo.'],
+    warlock: ['Suerte del oscuro. Tantas veces como tu Carisma (mínimo una) por descanso largo, sumas 1d10 a una prueba o salvación fallida si así la superas.'],
   },
 };
 
@@ -441,7 +472,7 @@ export function chooseFeat(c: Char, f: FeatId) {
 /** ¿Sirve de algo descansar? Corto: alguien herido. Largo: además, conjuros o usos gastados. */
 export function needsRest(party: Char[], long: boolean): boolean {
   return party.some(c => !c.dead && (c.hp < c.maxHp || c.secondWind < 2 || ((c.cls === 'warlock' || (c.cls === 'wizard' && !c.arcaneRec)) && slotsLeft(c) < slotsAt(c.cls, c.level).reduce((a, b) => a + b, 0)) || (long && (
-    (c.racial ?? 0) < maxRacial(c) || !!c.cunning ||
+    (c.racial ?? 0) < maxRacial(c) || !!c.cunning || divinityLeft(c) < maxDivinity(c) || luckLeft(c) < maxLuck(c) ||
     slotsLeft(c) < slotsAt(c.cls, c.level).reduce((a, b) => a + b, 0) || c.hitDice < c.level || c.channel < maxChannel(c) || c.actionSurge < 1))));
 }
 
@@ -485,6 +516,8 @@ export function shortRest(c: Char, rng: Rng, dice = c.hitDice): number {
   c.secondWind = Math.min(2, c.secondWind + 1);
   c.actionSurge = 1;
   if (c.cls !== 'paladin') c.channel = Math.min(maxChannel(c), c.channel + 1);
+  // Canalizar divinidad del paladín: un uso con el descanso corto.
+  if (c.divinity !== undefined) c.divinity = Math.min(maxDivinity(c), c.divinity + 1);
   // Magia del pacto: el brujo recupera todos sus espacios con un descanso corto.
   if (c.cls === 'warlock') c.slots = slotsAt(c.cls, c.level);
   // Recuperación arcana del mago: una vez por descanso largo, espacios gastados que sumen la mitad de su nivel (redondeando arriba).
@@ -515,7 +548,7 @@ export function longRest(c: Char) {
   if (c.dead) return;
   Object.assign(c, {
     hp: c.cursed ? Math.max(c.hp, c.hp + Math.floor((c.maxHp - c.hp) / 2)) : c.maxHp, hitDice: c.level, slots: slotsAt(c.cls, c.level), secondWind: 2, actionSurge: 1, channel: maxChannel(c),
-    racial: maxRacial(c), cunning: false, arcaneRec: false, pearl: false, relentless: false, stable: false, deathS: 0, deathF: 0,
+    racial: maxRacial(c), cunning: false, arcaneRec: false, pearl: false, relentless: false, stable: false, deathS: 0, deathF: 0, divinity: undefined, luck: undefined,
   });
 }
 
