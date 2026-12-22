@@ -300,7 +300,7 @@ const ZONE_NAME: Record<Zone, string> = { 'party-front': 'Vanguardia', 'party-ba
 const SIDES: FlankSide[] = ['left', 'right'];
 
 export function Combat() {
-  const { game, combat, act, endTurn, enemyStep, closeCombat, devWin, reroll, edit } = useStore();
+  const { game, combat, act, endTurn, enemyStep, closeCombat, devWin, reroll, edit, pickReward } = useStore();
   const g = game!;
   const cb = combat!;
   const ins = useSafeAreaInsets();
@@ -1266,9 +1266,15 @@ export function Combat() {
           lines={(cb.summary ?? []).filter(l => cb.result !== 'win' || !/^Nivel \d+ es el máximo/.test(l))}
           celebrate={cb.result === 'win'}
           items={cb.result === 'win' ? cb.loot : undefined}
-          onDone={closeCombat}
+          onDone={cb.choice ? () => undefined : closeCombat}
         >
-          {cb.result === 'win' ? <View style={{ marginTop: 6 }}><XpBar xp={g.party[0].xp} level={g.party[0].level} cap={ADVS[advOf(g.zone)].level} /><Btn primary label="Continuar" onPress={closeCombat} /></View> : undefined}
+          {cb.result === 'win' ? <View style={{ marginTop: 6 }}><XpBar xp={g.party[0].xp} level={g.party[0].level} cap={ADVS[advOf(g.zone)].level} />
+            {/* Guardián de la zona vencido: se elige una recompensa entre tres antes de seguir (el autor 2026-12-22). */}
+            {cb.choice ? <>
+              <Text style={[st.stripTxt, { textAlign: 'center', marginVertical: 6 }]}>Habéis vencido al guardián de la zona. Elegid una recompensa:</Text>
+              {cb.choice.map(id => <Btn key={id} small img={ITEMS[id].img as ImgKey} label={ITEMS[id].name} sub={ITEMS[id].desc} onPress={() => pickReward(id)} style={{ marginTop: 4 }} />)}
+            </> : <Btn primary label="Continuar" onPress={closeCombat} />}
+          </View> : undefined}
         </Message>
       ) : null}
       {banner && !cb.result ? <RoundBanner key={banner.round} round={banner.round} delay={banner.delay} onEnd={() => setBanner(b => (b?.round === banner.round ? undefined : b))} /> : null}
