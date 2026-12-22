@@ -140,6 +140,7 @@ export const ADVS: Record<AdvId, Adv> = {
       c2: { ...art('acantilados'), plano: { img: 'plano_c2', w: 1024, h: 1536 } },
       c3: { ...art('selva'), plano: { img: 'plano_c3', w: 1254, h: 1254 } },
       c4: { ...art('monasterio_isla'), plano: { img: 'plano_c4', w: 1254, h: 1254 } },
+      cx: { ...art('selva'), plano: { img: 'plano_cx', w: 728, h: 1091 } },
     },
     allyImg: { calixta: 'ally_calixta' },
     speakers: { calixta: 'Calixta', [ID.npc.id]: ID.npc.name, morvan: 'Morvan', rasca: 'Rasca Salmuera', monje: 'Monje', guardiana: ID.boss.name },

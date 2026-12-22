@@ -901,6 +901,7 @@ export const IMG = {
   plano_c2: require('../assets/img/plano_c2.webp'),
   plano_c3: require('../assets/img/plano_c3.webp'),
   plano_c4: require('../assets/img/plano_c4.webp'),
+  plano_cx: require('../assets/img/plano_cx.webp'),
   plesiosaurio: require('../assets/img/plesiosaurio.webp'),
   pnj_nerea: require('../assets/img/pnj_nerea.webp'),
   pteranodon: require('../assets/img/pteranodon.webp'),
