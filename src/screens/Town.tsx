@@ -23,6 +23,7 @@ import { entryLevel } from '../engine/desarrollador';
 import { shopStock } from '../engine/botin';
 import { chronicle, finaleShown, nereaDone, nereaLines, nereaNext, piezasEnBaul, robLines, robPending } from '../engine/isla';
 import { allyCap, finishTalk, nextTalk, short, talkLines, talksDone } from '../engine/posada';
+import { resumen } from '../engine/hechos';
 import { Dialogue } from '../ui/Overlays';
 import { Galeria } from './Galeria';
 import { OptionsButton } from '../ui/Settings';
@@ -550,7 +551,10 @@ export function Victory() {
   const team = game!.party.filter(c => !c.dead);
   // La isla cierra con la crónica de las cinco aventuras.
   const text = A.id === 'isla' && game!.flags?.some(f => f.startsWith('final_')) ? `${A.victoryText}\n\n${chronicle(game!)}` : A.victoryText;
-  const full = ending || last ? text : `${text}\n\nTodo el grupo llega al menos a nivel ${A.level}.`;
+  const done0 = ending || last ? text : `${text}\n\nTodo el grupo llega al menos a nivel ${A.level}.`;
+  // Resumen de la aventura (el autor 2026-12-22): lo que hizo cada uno y quién destacó.
+  const sum = resumen(game!, A.id);
+  const full = sum.length ? `${done0}\n\nLo que hizo el grupo\n${sum.join('\n')}` : done0;
   const [shown, setShown] = useState(false);
   const [n, setN] = useState(0);
   useEffect(() => {
