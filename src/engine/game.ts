@@ -105,6 +105,8 @@ export interface Game {
   weak?: string[];
   /** Casilla donde se venció a cada grupo (la del grupo al acabar el combate); las partidas de antes guardan la del enemigo. */
   wonAt?: Record<string, string>;
+  /** Zonas cuyo guardián ya dio su recompensa a elegir. */
+  rewarded?: string[];
   /** Baúl de la posada, el mismo en todos los pueblos. */
   chest?: Item[];
   /** Trofeos de las aventuras terminadas (se guardan en el baúl y no se venden). */
