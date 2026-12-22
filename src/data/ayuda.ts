@@ -115,6 +115,7 @@ export const NOVEDADES: { version: string; items: string[] }[] = [
     'Charlas de la posada: se abre una cada dos zonas superadas juntos, y todas dan algo. La primera, Inspiración heroica (una estrella dorada en la carta mientras la tenga); la segunda, una poción de curación mayor; la tercera, la inspiración vuelve en cada zona.',
     'Al terminar cada aventura, un resumen cuenta lo que hizo cada uno: daño, enemigos abatidos, críticos y curación, y quién destacó.',
     'Al vencer al guardián de cada zona, el enemigo más fuerte de la zona, elegís una recompensa entre tres: una poción de curación y dos objetos que sirven en esa aventura.',
+    'Sótanos secretos: cada aventura esconde una escalera que baja a un mapa pequeño con enemigos y un cofre. Lo que guarda debilita al jefe: Orvane no recarga la Onda, el Corazón no se regenera, Vharzûl se queda sin kobolds de refuerzo, Xiximanter pierde un guardián y el ritual de Morvan tarda dos asaltos más. La entrada se ve con buena vista o más luz, y el objetivo desplegable da la pista.',
   ] },
   { version: 'v0.150', items: [
     'En Android, las cartas de la mano de combate vuelven a verse con su ilustración y su marco, como en la web.',

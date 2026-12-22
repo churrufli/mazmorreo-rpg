@@ -2234,6 +2234,13 @@
               "type": "prop",
               "prop": "column",
               "count": 1
+            },
+            {
+              "type": "secret",
+              "id": "z2_sot",
+              "detect_dc": 13,
+              "reveals": "cellar:zx",
+              "description": "Bajo el archivo, una trampilla enana baja a una vieja cisterna."
             }
           ]
         },
@@ -2516,6 +2523,18 @@
           "from": "z2_r07",
           "until": "z2_s02",
           "text": "Los canteros enanos dejaron señales de un pequeño cofre escondido entre las ruinas."
+        },
+        {
+          "id": "z2_j05",
+          "from": "z2_r09",
+          "until": "z2_sot",
+          "text": "El suelo del archivo suena hueco. Con más luz o mejor vista quizá deis con la entrada."
+        },
+        {
+          "id": "z2_j06",
+          "from": "z2_sot",
+          "until": "zx_planos",
+          "text": "La trampilla del archivo baja a una cisterna. Lo que hay allí abajo ayuda a Orvane."
         }
       ],
       "c_gold": true
@@ -5528,5 +5547,116 @@
     "implementation_limits": "El esquema no incluye estadísticas individuales completas de todos los enemigos, algoritmos de IA, tiradas de iniciativa ni reglas completas de visibilidad por iluminación. Esos elementos deberán implementarse como reglas globales del motor. Los efectos de trampas se expresan en texto y requieren interpretación por el motor. Las clases, especies y niveles iniciales del protagonista deben generarse según las reglas de creación de personajes del SRD.",
     "difficulty_caveat": "La dificultad indicada es orientativa y se basa en el nivel y tamaño del grupo al entrar en cada zona. El motor debe considerar la composición real del grupo, los recursos restantes, los descansos, la iniciativa y las capacidades de cada clase. No se garantiza que todos los encuentros tengan idéntica dificultad para las cuatro composiciones posibles.",
     "difficulty_2026_12_05": "Desde 2026-12-05 (bot prudente, objetivo 30 de 80 partidas): la tejedora de z2_e02 son arañas pequeñas y la guardia de z2_e04, goblins esbirros. Se conservan sus PX declarados para no retrasar la subida de nivel."
-  }
+  },
+  "cellars": [
+    {
+      "id": "zx",
+      "name": "La cisterna de los copistas",
+      "description": "Una cisterna enana sin agua, convertida en taller de copias del culto.",
+      "expected_party_level": 2,
+      "cellar": true,
+      "entry_dialogue": [
+        {
+          "speaker": "narrator",
+          "text": "La escalera baja a una cisterna seca. Huele a tinta y a cera."
+        }
+      ],
+      "rooms": [
+        {
+          "id": "zx_r01",
+          "name": "Escalera de la cisterna",
+          "description": "Peldaños gastados bajan hasta el fondo de la cisterna.",
+          "kind": "room",
+          "size_hexes": 7,
+          "shape": "irregular",
+          "exits": [
+            {
+              "to": "zx_r02",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": []
+        },
+        {
+          "id": "zx_r02",
+          "name": "Sala de los copistas",
+          "description": "Entre columnas, unos cultistas copian planos a la luz de las velas.",
+          "kind": "room",
+          "size_hexes": 30,
+          "shape": "irregular",
+          "exits": [
+            {
+              "to": "zx_r01",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "zx_r03",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "encounter",
+              "id": "zx_e01",
+              "trigger": "seen",
+              "can_reinforce": [],
+              "enemies": [
+                {
+                  "srd_creature": "Cultist",
+                  "name": "Copista del culto",
+                  "count": 3,
+                  "row": "front",
+                  "weapon": "Hoz ritual",
+                  "drop_weapon": false
+                },
+                {
+                  "srd_creature": "Goblin Warrior",
+                  "name": "Goblin vigía",
+                  "count": 1,
+                  "row": "back",
+                  "weapon": "Arco corto",
+                  "drop_weapon": false
+                }
+              ],
+              "gold_drop": 0,
+              "xp_total": 125
+            }
+          ]
+        },
+        {
+          "id": "zx_r03",
+          "name": "Depósito de planos",
+          "description": "Mesas cubiertas de planos del monasterio, con anotaciones de otra mano.",
+          "kind": "room",
+          "size_hexes": 8,
+          "shape": "irregular",
+          "exits": [
+            {
+              "to": "zx_r02",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "chest",
+              "id": "zx_c01",
+              "locked": false,
+              "lock_dc": null,
+              "gold": 15,
+              "item": {
+                "id": "potion_healing"
+              },
+              "flag": "zx_planos",
+              "flag_text": "Los planos llevan el trazo de un cartógrafo de gafas de latón: explican a Orvane cómo sacar fuerza del cristal. Los quemáis. Orvane no podrá recargar su Onda atronadora."
+            }
+          ]
+        }
+      ],
+      "pending": []
+    }
+  ]
 }

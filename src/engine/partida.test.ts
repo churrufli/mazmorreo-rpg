@@ -1,7 +1,7 @@
 // Juega Hondaroca entera con un bot sencillo para comprobar que el motor no se rompe
 // con ninguna de las 16 combinaciones de héroe.
 import { newGame, Game } from './game';
-import { bumpable, bossEncounter, closedDoors, enterZone, step, findPath, plan, doRest, Ev, hkey, visibleCells, passable, trap } from './dungeon';
+import { backToPrevious, cellarParent, bumpable, bossEncounter, closedDoors, enterZone, step, findPath, plan, doRest, Ev, hkey, visibleCells, passable, trap } from './dungeon';
 import { startCombat, autoTurn, enemyTurn, actionsFor, targetsFor, perform, endTurn, current, Combat, hasUseful } from './combat';
 import { HERO_CLASSES, ITEMS, MONSTERS, SPECIES, ClassId, SpeciesId } from '../data/srd';
 import { elemAt, elemState } from './elementos';
@@ -145,6 +145,8 @@ function play(cls: ClassId, sp: SpeciesId, seed?: number, start = 'z1', xp = 0, 
         sendToInn(g, g.party.find(c => !c.isHero && c.id !== ev.ally)!);
       } else if (ev.kind === 'rest') log.push(...doRest(g, ev.id, ev.long));
       else if (ev.kind === 'zone') queue.push(...enterZone(g, ev.to));
+      // Al volver a la escalera de un sótano ya recorrido, sube a su zona.
+      else if (ev.kind === 'back' && cellarParent(g.zone)) backToPrevious(g);
       // Trampa vista: la desactiva el pícaro o, si no hay, el más diestro.
       else if (ev.kind === 'trap') trap(g, ev.id, (g.party.find(c => c.cls === 'rogue' && c.hp > 0) ?? g.party.filter(c => c.hp > 0).sort((a, b) => b.abil.dex - a.abil.dex)[0]).id);
       continue;
@@ -182,6 +184,8 @@ function play(cls: ClassId, sp: SpeciesId, seed?: number, start = 'z1', xp = 0, 
     // Con la llave de la zona en la mochila, vuelve a la salida cerrada.
     const key = g.party.some(c => c.items.some(i => KEYS.includes(i.id)));
     if (key) targets.push(...plan(g.zone).marks.filter(m => m.kind === 'exit').map(m => `${m.q},${m.r}`));
+    // Sótano recorrido: vuelve a la escalera para subir.
+    if (cellarParent(g.zone) && !targets.length) targets.push(hkey(plan(g.zone).start));
     for (const [k, list] of Object.entries(g.drops ?? {})) if (k.startsWith(`${g.zone}:`) && list.some(i => KEYS.includes(i.id))) targets.push(k.split(':')[1]);
     let best: ReturnType<typeof findPath> = null;
     for (const k of targets) {
@@ -193,7 +197,8 @@ function play(cls: ClassId, sp: SpeciesId, seed?: number, start = 'z1', xp = 0, 
     for (const h of best) {
       if (doors.has(hkey(h))) knocked.add(`${g.zone}:${hkey(h)}`);
       if (bump.has(hkey(h))) { knocked.add(bk(hkey(h))); BUMP.bumps++; }
-      const evs = step(g, h);
+      // Como en el juego, la escalera de un sótano solo baja si era el destino.
+      const evs = step(g, h).filter(e => e.kind !== 'zone' || !e.down || h === best[best.length - 1]);
       if (evs.length) { queue.push(...evs); break; }
     }
   }

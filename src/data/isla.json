@@ -2212,6 +2212,18 @@
           "from": "c3_r09",
           "until": "c3_r12",
           "text": "Morvan os espera en el templete de los vientos."
+        },
+        {
+          "id": "c3_j03",
+          "from": "c3_r10",
+          "until": "c3_sot",
+          "text": "Bajo las ruinas del vigía suena hueco. Con más luz o mejor vista quizá deis con la entrada."
+        },
+        {
+          "id": "c3_j04",
+          "from": "c3_sot",
+          "until": "cx_notas",
+          "text": "La escalera del vigía baja a un taller. Lo que hay allí abajo ayuda a Morvan."
         }
       ],
       "c_gold": true,
@@ -3067,6 +3079,13 @@
               "rest": "short",
               "name": "Ruinas del vigía",
               "description": "Punto seguro; permite volver a Puertosal porque es el último descanso de la zona."
+            },
+            {
+              "type": "secret",
+              "id": "c3_sot",
+              "detect_dc": 15,
+              "reveals": "cellar:cx",
+              "description": "Entre las piedras caídas del vigía, una escalera baja bajo las ruinas."
             }
           ]
         },
@@ -5293,5 +5312,116 @@
       "sin_poder": "Las anclas han perdido su poder, pero los objetos conservan su forma y la memoria de vuestros viajes.",
       "baul": "Guardáis los últimos recuerdos en el baúl. Cada uno tiene una historia que nadie contará como vosotros."
     }
-  }
+  },
+  "cellars": [
+    {
+      "id": "cx",
+      "name": "El taller del cartógrafo",
+      "description": "Una sala seca bajo las ruinas, llena de mapas y notas.",
+      "expected_party_level": 6,
+      "cellar": true,
+      "entry_dialogue": [
+        {
+          "speaker": "narrator",
+          "text": "Bajo las ruinas hay una sala seca, llena de mapas. Aquí trabajaba Morvan."
+        }
+      ],
+      "rooms": [
+        {
+          "id": "cx_r01",
+          "name": "Escalera del vigía",
+          "description": "Peldaños de piedra bajan bajo las ruinas del vigía.",
+          "kind": "room",
+          "size_hexes": 7,
+          "shape": "irregular",
+          "exits": [
+            {
+              "to": "cx_r02",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": []
+        },
+        {
+          "id": "cx_r02",
+          "name": "Sala de las cartas",
+          "description": "Cartas náuticas cubren las paredes. Los piratas de Morvan las vigilan.",
+          "kind": "room",
+          "size_hexes": 20,
+          "shape": "irregular",
+          "exits": [
+            {
+              "to": "cx_r01",
+              "type": "open",
+              "key_item_id": null
+            },
+            {
+              "to": "cx_r03",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "encounter",
+              "id": "cx_e01",
+              "trigger": "seen",
+              "can_reinforce": [],
+              "enemies": [
+                {
+                  "srd_creature": "Pirate",
+                  "name": "Pirata de guardia",
+                  "count": 2,
+                  "row": "front",
+                  "weapon": null,
+                  "drop_weapon": false
+                },
+                {
+                  "srd_creature": "Pirate",
+                  "name": "Pirata tirador",
+                  "count": 1,
+                  "row": "back",
+                  "weapon": null,
+                  "drop_weapon": false
+                }
+              ],
+              "gold_drop": 0,
+              "xp_total": 600
+            }
+          ]
+        },
+        {
+          "id": "cx_r03",
+          "name": "Mesa del ritual",
+          "description": "Una mesa llena de notas sobre las cuatro anclas.",
+          "kind": "room",
+          "size_hexes": 10,
+          "shape": "irregular",
+          "exits": [
+            {
+              "to": "cx_r02",
+              "type": "open",
+              "key_item_id": null
+            }
+          ],
+          "contents": [
+            {
+              "type": "chest",
+              "id": "cx_c01",
+              "locked": false,
+              "lock_dc": null,
+              "gold": 40,
+              "item": {
+                "id": "potion_greater_healing_1"
+              },
+              "flag": "cx_notas",
+              "flag_text": "Son las notas del ritual de las anclas y el plan para robar vuestro baúl. Las destruís. A Morvan el ritual le costará dos asaltos más."
+            }
+          ]
+        }
+      ],
+      "pending": []
+    }
+  ]
 }
