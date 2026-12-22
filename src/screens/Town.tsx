@@ -8,7 +8,7 @@ import { Bg, Btn, Icon, Panel, T, Tono, heading } from '../ui/kit';
 import { mdiCommentQuoteOutline, mdiMapMarkerPath } from '@mdi/js';
 import { ITEMS, MONSTERS } from '../data/srd';
 import { MAX_ITEMS, itemOwnership, keeps, longRest, needsRest, newItem, shortRest } from '../engine/rules';
-import { reopenScenes, sceneSpent } from '../engine/escenas';
+import { decisionNotes, reopenScenes, sceneSpent } from '../engine/escenas';
 import { FeatPicker } from '../ui/FeatPicker';
 import { CLASSES } from '../data/srd';
 import * as storage from '../storage';
@@ -479,6 +479,13 @@ function Diary() {
               <View style={{ marginVertical: 6 }}>
                 <Text style={st.diaryWho}>Pendientes</Text>
                 {pendingNotes(g, a.id).map((t, i) => <Text key={i} style={[st.itemDesc, { color: C.text }]}>• {t}</Text>)}
+              </View>
+            ) : null}
+            {/* Lo que decidió el grupo en las escenas de decisión (solo la opción elegida). */}
+            {decisionNotes(g, a.id).length ? (
+              <View style={{ marginVertical: 6 }}>
+                <Text style={st.diaryWho}>Decisiones</Text>
+                {decisionNotes(g, a.id).map((t, i) => <Text key={i} style={[st.itemDesc, { color: C.text }]}>• {t}</Text>)}
               </View>
             ) : null}
             {/* Lo que ya juega a vuestro favor contra el jefe de la aventura. */}

@@ -411,6 +411,15 @@ export function chooseOption(g: Game, id: string, i: number, charId?: string, fo
   return evs;
 }
 
+/** Diario: una línea por decisión tomada en esa aventura (título y opción elegida), en el orden en que se tomaron. */
+export function decisionNotes(g: Game, adv: string): string[] {
+  return g.done.flatMap(id => {
+    const s = advOf(id) === adv && contentById(id)?.c.type === 'scene' ? sceneById(id) : undefined;
+    const said = g.scenes?.[id]?.said?.[0];
+    return s?.decision && said ? [`${s.title}: ${said.replace(/\.$/, '')}`] : [];
+  });
+}
+
 /** Frase de un compañero en pie (no el héroe) sobre una decisión de ese tono. */
 function toneLine(g: Game, tone: Tone): Ev | undefined {
   const who = g.party.filter(c => !c.isHero && !isDown(c) && TONE_LINES[c.id]);
