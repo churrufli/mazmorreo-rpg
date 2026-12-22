@@ -522,7 +522,7 @@ export function Intro() {
   // Primero se ve la ilustración; el texto llega a los dos segundos (o al tocar).
   const [shown, show] = useHold(HOLD_MS);
   return (
-    <Bg src={IMG[A.intro]} dim={0.1} wash>
+    <Bg src={IMG[A.intro]} dim={0.1} wash entera>
       {shown ? <><View style={{ flex: 1 }} /><Dialogue lines={lines} hero={{ name: hero.name, img: hero.img }} onDone={closeIntro} /></>
         : <Pressable style={{ flex: 1 }} onPress={show} accessibilityLabel="Continuar" />}
       {/* Saltar la introducción (se puede volver a ver en el Diario). */}

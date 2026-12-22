@@ -69,27 +69,32 @@ export const finaleOver = (g: Game) => g.done.includes('c4_fin_aldamar');
 
 const pick = (g: Game, m: Record<string, string>) => Object.entries(m).find(([f]) => reached(g, f))?.[1];
 
-/** Crónica final: lo que hicisteis en cada aventura, el destino de Morvan y de Aldamar, los trofeos y las despedidas. */
-export function chronicle(g: Game): string {
+/** Una pantalla del recorrido final: ilustración, título y párrafos (los de `marcas`, en cursiva). */
+export interface Etapa { img: string; title: string; lines: string[]; marcas?: string[] }
+
+/** Recorrido final (el autor 2026-12-22): una pantalla por aventura con su imagen, y después el destino elegido, los trofeos y la despedida. */
+export function recorrido(g: Game): Etapa[] {
   const C = N.cronica;
-  const out: string[] = [C.titulo];
-  for (const cap of C.capitulos as { adv: AdvId; resumen: string; marcas: Record<string, (string | null)[]> }[]) {
+  const out: Etapa[] = [];
+  for (const cap of C.capitulos as { adv: AdvId; img: string; resumen: string; marcas: Record<string, (string | null)[]> }[]) {
     if (cap.adv !== 'isla' && !wonAdv(g, cap.adv)) continue;
-    const marks = Object.entries(cap.marcas).map(([f, [yes, no]]) => (reached(g, f) ? yes : no)).filter(Boolean);
-    out.push([`${ADVS[cap.adv].name}. ${cap.resumen}`, ...marks].join(' '));
+    const marks = Object.entries(cap.marcas).map(([f, [yes, no]]) => (reached(g, f) ? yes : no)).filter((m): m is string => !!m);
+    // Con muchas marcas, el texto sigue en otra pantalla con la misma imagen para que quepa en el móvil.
+    for (let i = 0; i === 0 || i < marks.length; i += 3) out.push({ img: cap.img, title: ADVS[cap.adv].name, lines: i ? [] : [cap.resumen], marcas: marks.slice(i, i + 3) });
   }
-  const morvan = pick(g, C.epilogo.morvan), aldamar = pick(g, C.epilogo.aldamar);
-  if (morvan) out.push(morvan);
-  if (aldamar) out.push(aldamar);
   const town = g.flags?.includes('final_sueno') ? 'A' : g.flags?.includes('final_libertad') ? 'B' : g.flags?.includes('final_viaje') ? 'C' : undefined;
-  if (town) out.push(N.pueblo.tras_final[town]);
+  const fin = finaleShown(g);
+  const eleccion = [pick(g, C.epilogo.aldamar), pick(g, C.epilogo.morvan), town && N.pueblo.tras_final[town]].filter((l): l is string => !!l);
+  if (eleccion.length) out.push({ img: fin?.img ?? 'victoria_isla', title: 'Vuestra elección', lines: eleccion });
   const T = N.trofeos;
-  out.push(`${T.recuperados} ${T.nuevos} ${T.sin_poder}`, T.baul);
+  out.push({ img: 'escena_altar_anclas', title: 'Los trofeos', lines: [T.recuperados, T.nuevos, T.sin_poder, T.baul] });
   const bye = g.party.filter(c => !c.dead && !c.isHero && N.despedidas[c.id]).map(c => `${c.name.split(' ')[0]}: «${N.despedidas[c.id]}»`);
-  if (bye.length) out.push(bye.join('\n'));
-  out.push((C.epilogo.cierre as Lines).map(l => l.text).join(' '), N.finales.frase_final, ...C.epilogo.fin);
-  return out.join('\n\n');
+  for (let i = 0; i < bye.length; i += 3) out.push({ img: 'victoria_isla', title: 'Despedidas', lines: [], marcas: bye.slice(i, i + 3) });
+  out.push({ img: 'victoria_isla', title: 'Junto al mar', lines: (C.epilogo.cierre as Lines).map(l => l.text) });
+  return out;
 }
+/** Lo que se lee en la pantalla «Fin»: la frase final y el agradecimiento. */
+export const finDelJuego = (): string[] => [N.finales.frase_final, ...(N.cronica.epilogo.fin as string[]).slice(1)];
 
 /** El final elegido: su ilustración y lo que se cuenta, para verlo a pantalla completa. */
 export function finaleShown(g: Game): { img: string; lines: Lines } | undefined {

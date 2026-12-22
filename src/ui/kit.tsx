@@ -15,12 +15,14 @@ import { useEscritorio } from './escritorio';
  * En la web apaisada (modo escritorio) la ilustración vertical se ajusta al alto, se amplía como mucho un 60 %
  * y se funde por los lados a negro con grano (opaco: no deja ver lo que hay debajo); el contenido va en una
  * columna centrada salvo con `full`. Con `wash`, a los lados va la misma ilustración estirada, desenfocada y muy
- * apagada en vez del negro con grano (decisiones, el autor 2026-11-25). */
-export function Bg({ src, dim = 0.35, children, style, full, wash }: { src: ImageSourcePropType; dim?: number; children?: React.ReactNode; style?: ViewStyle; full?: boolean; wash?: boolean }) {
+ * apagada en vez del negro con grano (decisiones, el autor 2026-11-25).
+ * Con `entera`, en el móvil la ilustración se ve completa a lo ancho, arriba, sobre ella misma desenfocada: sin
+ * recortar los lados (la cabeza de Aldamar se cortaba en el final, el autor 2026-12-22). */
+export function Bg({ src, dim = 0.35, children, style, full, wash, entera }: { src: ImageSourcePropType; dim?: number; children?: React.ReactNode; style?: ViewStyle; full?: boolean; wash?: boolean; entera?: boolean }) {
   // Tamaño explícito: en Android, una Image solo con absoluteFill puede salir a su tamaño natural.
   const { width, height } = useWindowDimensions();
   const esc = useEscritorio();
-  const ratio = useRatio(src, esc.on);
+  const ratio = useRatio(src, esc.on || !!entera);
   if (esc.on) {
     const iw = Math.min(width, height * ratio * BG_ZOOM), ih = iw / ratio;
     return (
@@ -37,6 +39,23 @@ export function Bg({ src, dim = 0.35, children, style, full, wash }: { src: Imag
     );
   }
   const box = { position: 'absolute' as const, left: 0, top: 0, width, height };
+  if (entera) {
+    const iw = Math.floor(Math.min(width, height * ratio)), ih = Math.floor(iw / ratio), fade = Math.round(ih * 0.22);
+    return (
+      <View style={[s.fill, style]}>
+        <Image source={src} style={box} resizeMode="cover" blurRadius={24} />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: `rgba(0,0,0,${WASH})` }]} />
+        <Image source={src} style={{ position: 'absolute', left: (width - iw) / 2, top: 0, width: iw, height: ih }} resizeMode="cover" />
+        {/* El pie de la ilustración se funde con el fondo desenfocado. */}
+        <Svg width={iw} height={fade} style={{ position: 'absolute', left: (width - iw) / 2, top: ih - fade }}>
+          <Defs><LinearGradient id="bgFade" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#000" stopOpacity={0} /><Stop offset="1" stopColor="#000" stopOpacity={0.62} /></LinearGradient></Defs>
+          <Rect width={iw} height={fade} fill="url(#bgFade)" />
+        </Svg>
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: `rgba(0,0,0,${dim})` }]} />
+        {children}
+      </View>
+    );
+  }
   return (
     <View style={[s.fill, style]}>
       <Image source={src} style={box} resizeMode="cover" />
@@ -67,16 +86,18 @@ const WASH = 0.6;
 const WASH_MASK = { maskImage: 'linear-gradient(to right, transparent, #000 24%, #000 76%, transparent)' } as unknown as ImageStyle;
 const BG_RATIO = 720 / 1279;
 const ratios: Record<string, number> = {};
-/** Proporción ancho/alto de una ilustración (solo hace falta en escritorio). */
+/** Proporción ancho/alto de una ilustración (en escritorio y en las ilustraciones enteras). */
 function useRatio(src: ImageSourcePropType, on: boolean) {
   const uri = (src as { uri?: string })?.uri;
+  // En Android las imágenes del paquete traen su tamaño.
+  const local = typeof src === 'number' ? Image.resolveAssetSource?.(src) : undefined;
   const [r, setR] = useState(uri ? ratios[uri] ?? BG_RATIO : BG_RATIO);
   useEffect(() => {
     if (!on || !uri) return;
     if (ratios[uri]) { setR(ratios[uri]); return; }
     Image.getSize(uri, (w, h) => { ratios[uri] = w / h; setR(w / h); }, () => undefined);
   }, [on, uri]);
-  return r;
+  return local?.width ? local.width / local.height : r;
 }
 
 /**

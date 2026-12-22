@@ -21,11 +21,12 @@ import { ADV_LIST, ADVS, MEJORES, TOWNS, TownId, advOf, speaker, wonAdv } from '
 import { bossPrep, pendingNotes, itemOutside, zoneArt, type DialogueLine } from '../engine/dungeon';
 import { entryLevel } from '../engine/desarrollador';
 import { shopStock } from '../engine/botin';
-import { chronicle, finaleShown, nereaDone, nereaLines, nereaNext, piezasEnBaul, robLines, robPending } from '../engine/isla';
+import { finaleShown, nereaDone, nereaLines, nereaNext, piezasEnBaul, robLines, robPending } from '../engine/isla';
 import { allyCap, finishTalk, nextTalk, short, talkLines, talksDone } from '../engine/posada';
 import { resumen } from '../engine/hechos';
 import { Dialogue } from '../ui/Overlays';
 import { Galeria } from './Galeria';
+import { Recorrido } from './Recorrido';
 import { OptionsButton } from '../ui/Settings';
 import { useEscritorio } from '../ui/escritorio';
 import { DadosMarcados } from '../ui/DadosMarcados';
@@ -543,14 +544,14 @@ function ItemRow({ img, name, desc, price, onPress, disabled }: { img: ImgKey; n
 export function Victory() {
   const { toTown, game, ending, showEnding, go } = useStore();
   const ins = useSafeAreaInsets();
-  // La isla cierra el juego: primero el final elegido a pantalla completa, después la crónica y al acabar el fin (sin vuelta al pueblo).
+  // La isla cierra el juego: primero el final elegido a pantalla completa, después su victoria como las demás aventuras
+  // y aparte el recorrido de las cinco hasta el fin (sin vuelta al pueblo; el autor 2026-12-22).
   const last = (ending ?? advOf(game!.zone)) === 'isla' ? finaleShown(game!) : undefined;
-  const [phase, setPhase] = useState<'final' | 'cronica' | 'fin'>(last ? 'final' : 'cronica');
+  const [phase, setPhase] = useState<'final' | 'cronica' | 'recorrido'>(last ? 'final' : 'cronica');
   // Desde el diario se vuelve a ver el final de una aventura ya completada (el autor 2026-11-20).
   const A = ADVS[ending ?? advOf(game!.zone)];
   const team = game!.party.filter(c => !c.dead);
-  // La isla cierra con la crónica de las cinco aventuras.
-  const text = A.id === 'isla' && game!.flags?.some(f => f.startsWith('final_')) ? `${A.victoryText}\n\n${chronicle(game!)}` : A.victoryText;
+  const text = A.victoryText;
   const done0 = ending || last ? text : `${text}\n\nTodo el grupo llega al menos a nivel ${A.level}.`;
   // Resumen de la aventura (el autor 2026-12-22): lo que hizo cada uno y quién destacó.
   const sum = resumen(game!, A.id);
@@ -573,34 +574,17 @@ export function Victory() {
   const hero = game!.party.find(c => c.isHero) ?? game!.party[0];
   if (last && phase === 'final') {
     return (
-      <Bg src={IMG[last.img as ImgKey]} dim={0.1} wash>
+      <Bg src={IMG[last.img as ImgKey]} dim={0.1} wash entera>
         <View style={{ flex: 1 }} />
         <Dialogue lines={last.lines} hero={{ name: hero.name, img: hero.img }} onDone={() => setPhase('cronica')} />
       </Bg>
     );
   }
-  if (last && phase === 'fin') {
-    return (
-      <Bg src={IMG[last.img as ImgKey]} dim={0.35} wash>
-        <View style={{ flex: 1, justifyContent: 'center', padding: 16, paddingTop: ins.top + 16, paddingBottom: ins.bottom + 16 }}>
-          <FadeIn duration={700}>
-            <Text {...heading(1)} style={st.endTitle}>Fin</Text>
-            <Text style={[st.endKicker, { textAlign: 'center' }]}>Gracias por jugar a Mazmorreo</Text>
-            <Panel style={{ marginTop: 16 }}>
-              <T>Vuestra historia termina aquí. Ya no hay más caminos que recorrer con este grupo.</T>
-              <T>Mazmorreo es y será siempre gratis, sin anuncios ni compras. Si te ha gustado y quieres apoyar el tiempo que lleva hacerlo y seguir mejorándolo, puedes invitar a un café en Ko-fi. Es totalmente voluntario.</T>
-              <Btn primary label="Apoyar en Ko-fi" sub="ko-fi.com/hernifreak" onPress={() => Linking.openURL(KOFI)} style={{ marginTop: 10 }} />
-              {ending
-                ? <Btn label="Volver" onPress={() => showEnding()} />
-                : <Btn label="Menú principal" onPress={() => go('title')} />}
-            </Panel>
-          </FadeIn>
-        </View>
-      </Bg>
-    );
+  if (last && phase === 'recorrido') {
+    return <Recorrido game={game!} finalImg={last.img as ImgKey} onKofi={() => Linking.openURL(KOFI)} onExit={ending ? () => showEnding() : () => go('title')} exitLabel={ending ? 'Volver' : 'Menú principal'} />;
   }
   return (
-    <Bg src={IMG[A.victoryImg]} dim={0} wash>
+    <Bg src={IMG[A.victoryImg]} dim={0} wash entera>
       <Pressable style={{ flex: 1 }} onPress={tap} disabled={shown && done} accessibilityLabel={shown ? 'Mostrar todo el texto' : 'Continuar'}>
         <FadeIn style={{ ...st.endTop, paddingTop: ins.top + 12 }} duration={700}>
           <Text {...heading(1)} style={st.endTitle}>¡Victoria!</Text>
@@ -626,7 +610,7 @@ export function Victory() {
               </ScrollView>
               {done
                 ? last
-                  ? <Btn primary label="Continuar" onPress={() => setPhase('fin')} style={{ marginTop: 10 }} />
+                  ? <Btn primary label="Continuar" onPress={() => setPhase('recorrido')} style={{ marginTop: 10 }} />
                   : ending
                   ? <Btn label="Volver" onPress={() => showEnding()} style={{ marginTop: 10 }} />
                   : <Btn img={TOWNS[A.town].bg.menu} label={`Volver a ${TOWNS[A.town].name}`} onPress={toTown} style={{ marginTop: 10 }} />
@@ -644,7 +628,7 @@ export function Defeat() {
   const ins = useSafeAreaInsets();
   const A = ADVS[advOf(game!.zone)];
   return (
-    <Bg src={IMG[A.defeatImg]} dim={0.25} wash>
+    <Bg src={IMG[A.defeatImg]} dim={0.25} wash entera>
       <View style={{ flex: 1, justifyContent: 'flex-end', padding: 16, paddingBottom: ins.bottom + 20 }}>
         <Panel>
           <T h={2} style={{ textAlign: 'center' }}>Derrota</T>

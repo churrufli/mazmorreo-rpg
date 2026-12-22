@@ -8,7 +8,7 @@ import type { Game } from './game';
 import { armorClass, createAlly, longRest, newItem, saveBonus, shortRest } from './rules';
 import { devSetup } from './desarrollador';
 import { ADVS, advOf } from './aventuras';
-import { chronicle, finaleOver, finaleShown, gameOver, giveBack, nereaDone, nereaNext, piezasEnBaul, rob, robPending } from './isla';
+import { finDelJuego, finaleOver, finaleShown, gameOver, giveBack, nereaDone, nereaNext, piezasEnBaul, recorrido, rob, robPending } from './isla';
 import { migrateGame } from './copia';
 import { chooseOption, optionShown, sceneById } from './escenas';
 import { sceneOn } from './dungeon';
@@ -294,8 +294,12 @@ test('el final: destino de Morvan y de Aldamar, y la crónica recoge lo que hici
   expect(evs.some(e => e.kind === 'msg' && e.img === 'final_b_libertad')).toBe(true);
   expect(evs.some(e => e.kind === 'dialogue' && e.lines.some(l => l.speaker === 'nerea'))).toBe(true);
   g.flags!.push('c4_llama');
-  const text = chronicle(g);
-  expect(text).toContain('Los caminos que recorrimos');
+  const etapas = recorrido(g);
+  const text = JSON.stringify(etapas) + finDelJuego().join(' ');
+  // Una pantalla por aventura jugada con su imagen, luego el destino elegido con la del final.
+  expect(etapas.map(e => e.img).slice(0, 5)).toEqual(['victoria_hondaroca', 'victoria_corazon', 'victoria_montana', 'victoria_tumba', 'escena_revelacion_aldamar']);
+  expect(etapas.find(e => e.title === 'Vuestra elección')!.img).toBe('final_b_libertad');
+  expect(etapas.every(e => e.lines.length + (e.marcas?.length ?? 0) <= 4)).toBe(true);
   expect(text).toContain('Recuperasteis la Llama de los monjes.');
   expect(text).toContain('Morvan puso su saber');
   expect(text).toContain('Aldamar recuperó su libertad');
