@@ -129,6 +129,9 @@ export interface Game {
   chosen?: string[];
   /** Estado de los elementos dinámicos del mapa que ha cambiado (id → estado). Falta en partidas anteriores a ellos. */
   elems?: Record<string, string>;
+  /** Estado de los acertijos de los sótanos (ver acertijos.ts) y los que la percepción ya marcó. */
+  acertijos?: Record<string, number[]>;
+  pistas?: string[];
   /** Cambios de elementos por acontecimiento ya contados al jugador. */
   elemNews?: string[];
   /** Modo desafío (elegido al crear la partida): sin las ayudas de la zona 1, combates a plena fuerza y sin poción tras una derrota. */

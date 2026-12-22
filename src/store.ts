@@ -9,7 +9,8 @@ import { migrateGame } from './engine/copia';
 import { guide } from './engine/guia';
 import { stabilize } from './engine/muerte';
 import { finaleIntro, finaleNerea, finaleOver, gameOver, giveBack, rob, robLines } from './engine/isla';
-import { plan, markReturn, react, atEntrance, atTownRest, backToPrevious, previousZone, rereadAt, bossEncounter, devPass, doRest, dropKey, enterZone, Ev, findPath, giveItem, storeTrophies, Hex, hkey, passable, pathToward, step, trap, logEvs, lastTime } from './engine/dungeon';
+import { plan, markReturn, react, atEntrance, atTownRest, backToPrevious, previousZone, rereadAt, bossEncounter, devPass, doRest, dropKey, enterZone, Ev, findPath, giveItem, storeTrophies, Hex, hkey, neighbors, passable, pathToward, step, trap, logEvs, lastTime } from './engine/dungeon';
+import { pieceAt, touchPiece } from './engine/acertijos';
 import { ADVS, ADV_LIST, AdvId, TOWNS, TownId, advOf, firstZone, wonAdv } from './engine/aventuras';
 import { ITEMS } from './data/srd';
 import { Action, actionsFor, autoTurn, Combat, devWin, endTurn, enemyTurn, perform, startCombat, withDice, useInspiration, useMarked, pickReward } from './engine/combat';
@@ -234,6 +235,14 @@ export const useStore = create<State>((set, get) => {
         // Sobre la escalera de un sótano (al volver de él se queda encima): tocarla otra vez baja.
         const down = plan(game.zone).marks.find(m => m.kind === 'cellar' && hkey([m.q, m.r]) === hkey(h) && passable(game, game.zone).has(hkey(h)));
         if (down) mutate(g => advance(g, [{ kind: 'zone', to: down.id, down: true }]), true);
+        return;
+      }
+      // Pieza de un acertijo: se toca desde una casilla de al lado; si está lejos, el grupo se acerca.
+      const piece = pieceAt(game.zone, hkey(h));
+      if (piece) {
+        if (neighbors(game.pos).some(n => hkey(n) === hkey(h))) { mutate(g => advance(g, touchPiece(g, piece.p, piece.i)), true); return; }
+        const near = neighbors(h).map(n => findPath(game, n, devOpt('mapa'))).filter((x): x is Hex[] => !!x?.length).sort((x, y) => x.length - y.length)[0];
+        if (near) set({ walking: near, goal: undefined, rush: undefined });
         return;
       }
       // Modo desarrollador: salto directo; solo cuenta lo que haya en la casilla de destino.
