@@ -2017,6 +2017,7 @@
             {
               "type": "encounter",
               "id": "c2_e07",
+              "elite": true,
               "trigger": "scene",
               "can_reinforce": [],
               "enemies": [
@@ -2031,22 +2032,14 @@
                 {
                   "srd_creature": "Pirate",
                   "name": "Pirata",
-                  "count": 2,
-                  "row": "front",
-                  "weapon": null,
-                  "drop_weapon": false
-                },
-                {
-                  "srd_creature": "Pirate",
-                  "name": "Pirata tirador",
                   "count": 1,
-                  "row": "back",
+                  "row": "front",
                   "weapon": null,
                   "drop_weapon": false
                 }
               ],
               "gold_drop": 60,
-              "xp_total": 2900,
+              "xp_total": 2500,
               "omen": "Rasca Salmuera desenvaina el estoque y apoya la pistola en el hombro. «Morvan ya se ha ido. Pero yo sigo aquí.»"
             },
             {
@@ -3881,6 +3874,7 @@
             {
               "type": "encounter",
               "id": "c4_e04",
+              "elite": true,
               "trigger": "enter",
               "can_reinforce": [],
               "enemies": [

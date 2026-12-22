@@ -116,6 +116,7 @@ export const NOVEDADES: { version: string; items: string[] }[] = [
     'Al terminar cada aventura, un resumen cuenta lo que hizo cada uno: daño, enemigos abatidos, críticos y curación, y quién destacó.',
     'Al vencer al guardián de cada zona, el enemigo más fuerte de la zona, elegís una recompensa entre tres: una poción de curación y dos objetos que sirven en esa aventura.',
     'Sótanos secretos: cada aventura esconde una escalera que baja a un mapa pequeño con enemigos y un cofre. Lo que guarda debilita al jefe: Orvane no recarga la Onda, el Corazón no se regenera, Vharzûl se queda sin kobolds de refuerzo, Xiximanter pierde un guardián y el ritual de Morvan tarda dos asaltos más. La entrada se ve con buena vista o más luz, y el objetivo desplegable da la pista.',
+    'La isla, algo más difícil: Rasca Salmuera ya no os espera sola en los acantilados, y en el monasterio las sagas de los mares son más.',
   ] },
   { version: 'v0.150', items: [
     'En Android, las cartas de la mano de combate vuelven a verse con su ilustración y su marco, como en la web.',
