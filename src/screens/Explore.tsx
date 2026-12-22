@@ -26,6 +26,8 @@ import { Bar, Btn, Icon, Panel, heading } from '../ui/kit';
 import { fxFull, useFxMode } from '../ui/movimiento';
 import { AmbienteAgua, AmbienteAire, AmbienteSuelo, Vineta, useAmbientActive } from '../ui/ambiente';
 import { ElementoMapa } from '../ui/ElementoMapa';
+import { AcertijoMapa } from '../ui/AcertijoMapa';
+import { pieceCells } from '../engine/acertijos';
 import { DadosMarcados } from '../ui/DadosMarcados';
 import { elemBlocked, elemPasses, elemState, zoneElements } from '../engine/elementos';
 import { getDevOpt } from '../storage';
@@ -299,6 +301,7 @@ export function Explore() {
     return new Set([...blockedCells(g.zone), ...gates, ...elemBlocked(g, g.zone)].filter(k => !hidden.has(k)));
   }, [g]);
   const rooms = useMemo(() => cellMap(g.zone), [g.zone]);
+  const pieces = pieceCells(g.zone);
   const elems = zoneElements(g.zone).map(el => ({ el, state: elemState(g, el) }));
   // Elemento que se abre (o se cierra): su casilla se ilumina como un pasadizo recién descubierto.
   const prevElems = useRef<{ zone: string; open: Record<string, boolean> } | undefined>(undefined);
@@ -489,7 +492,7 @@ export function Explore() {
   const visKey = `${g.zone}:${vis.size}:${pass.size}:${g.visited.length}`;
   const amb = {
     // Los decorados de las casillas con elemento no se dibujan: tampoco su luz ni su agua.
-    zone: g.zone, marks: zp.marks.filter(m => !(m.kind === 'prop' && elems.some(x => x.el.at === `${m.q},${m.r}`))), visKey, vis, floor: (k: string) => pass.has(k) || blocked.has(k), S, mode: fx, active: ambOn,
+    zone: g.zone, marks: zp.marks.filter(m => !(m.kind === 'prop' && (elems.some(x => x.el.at === `${m.q},${m.r}`) || pieces.has(`${m.q},${m.r}`)))), visKey, vis, floor: (k: string) => pass.has(k) || blocked.has(k), S, mode: fx, active: ambOn,
     toXY: (q: number, r: number): [number, number] => { const [x, y] = center(q, r); return [X(x), Y(y)]; },
     cells: zp.cells as unknown as [number, number][],
   };
@@ -516,7 +519,7 @@ export function Explore() {
               if (!vis.has(k)) return null;
               if (!pass.has(k) && !blocked.has(k) && m.kind !== 'gate') return null;
               // En la casilla de un elemento dinámico manda el elemento: el decorado de debajo no se dibuja.
-              if (m.kind === 'prop' && elems.some(x => x.el.at === k)) return null;
+              if (m.kind === 'prop' && (elems.some(x => x.el.at === k) || pieces.has(k))) return null;
               const [x, y] = center(m.q, m.r);
               let img: ImgKey | undefined;
               // Decorados bloqueantes y capas de suelo; el agua bajo una pasarela también se ve.
@@ -664,6 +667,7 @@ export function Explore() {
           </Svg>
           <AmbienteAgua {...amb} />
           {/* La niebla que se aparta va en su propio lienzo: animarla no obliga a redibujar fichas ni suelo. */}
+          <AcertijoMapa g={g} vis={vis} w={box.w} h={box.h} s={S} at={k => { const [x, y] = center(...(k.split(',').map(Number) as [number, number])); return [X(x), Y(y)]; }} />
           {reveals.length ? (
             <Svg width={box.w} height={box.h} style={StyleSheet.absoluteFill} pointerEvents="none">
               {reveals.map(({ k, n }, i) => {

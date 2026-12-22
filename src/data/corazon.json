@@ -2416,13 +2416,13 @@
           "id": "b2_j04",
           "from": "b2_r04",
           "until": "b2_sot",
-          "text": "Bajo la cabaña sopla aire frío entre las tablas. Con más luz o mejor vista quizá deis con la entrada."
+          "text": "Bajo la cabaña sopla aire frío entre las tablas. Las setas luminosas se encienden en un orden: quizá haya que tocarlas igual."
         },
         {
           "id": "b2_j05",
           "from": "b2_sot",
           "until": "bx_savia",
-          "text": "La trampilla de la cabaña baja a una bodega. Lo que hay allí abajo alimenta al Corazón."
+          "text": "La trampilla de la cabaña baja a una bodega. Lo que hay allí abajo alimenta algo en lo más hondo del bosque."
         }
       ],
       "c_gold": true
@@ -4968,8 +4968,8 @@
   "cellars": [
     {
       "id": "bx",
-      "name": "La bodega de Brezna",
-      "description": "Una bodega excavada entre raíces, donde Brezna preparaba sus mezclas.",
+      "name": "La bodega de las raíces",
+      "description": "Una bodega excavada entre raíces, donde alguien prepara mezclas a escondidas.",
       "expected_party_level": 3,
       "cellar": true,
       "entry_dialogue": [
@@ -4997,7 +4997,7 @@
         },
         {
           "id": "bx_r02",
-          "name": "Despensa de Brezna",
+          "name": "La despensa",
           "description": "Raíces vivas sujetan estantes llenos de frascos. Algo se mueve entre ellas.",
           "kind": "room",
           "size_hexes": 21,
@@ -5068,7 +5068,7 @@
                 "id": "antidote"
               },
               "flag": "bx_savia",
-              "flag_text": "Es la savia con la que Brezna alimentaba al Corazón. La receta lleva la letra de un cartógrafo de gafas de latón. Rompéis los tarros. El Corazón no podrá regenerarse."
+              "flag_text": "Es savia negra, preparada para alimentar algo que vive en lo más hondo del bosque. La receta lleva la letra de un cartógrafo de gafas de latón. Rompéis los tarros: lo que se alimente de ella ya no podrá curarse así."
             }
           ]
         }

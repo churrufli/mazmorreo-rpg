@@ -5,6 +5,8 @@ import B from '../data/corazon.json';
 import M from '../data/montana.json';
 import T from '../data/tumba.json';
 import I from '../data/isla.json';
+import P from '../data/plano.json';
+import { XP_LEVELS } from '../data/srd';
 import type { ImgKey } from '../assets';
 
 export type AdvId = 'hondaroca' | 'corazon_hueco' | 'montana' | 'tumba' | 'isla';
@@ -44,7 +46,8 @@ export interface Adv {
   /**
    * Multiplicador de los PX de sus combates (por defecto 1): el nivel objetivo llega hacia la mitad de la aventura.
    * El autor 2026-12-02: se subía ya en la primera zona; ahora 2, 1, 2 y 4 (Hondaroca sigue en 2 porque su zona 1 es la más dura).
-   * Desde 2026-12-22 los PX solo llenan la barra: el nivel llega al cruzar a la zona `levelAt`.
+   * Desde 2026-12-22 los PX solo llenan la barra (ver `xpRatio`) y el nivel llega al cruzar a la zona `levelAt`;
+   * este multiplicador ya solo cuenta para el oro de los PX sobrantes.
    */
   xpScale?: number;
   /**
@@ -79,7 +82,7 @@ export const ADVS: Record<AdvId, Adv> = {
     intro: 'intro', victoryImg: 'victoria_hondaroca', defeatImg: 'derrota',
     victoryText: H.boss.victory_reward, defeatText: 'Todo el grupo ha caído en la oscuridad de Hondaroca.',
     reward: { gold: 150, item: 'hondaroca_shard' },
-    art: { z1: { ...art('mina'), plano: { img: 'plano_z1', w: 1024, h: 1536 } }, z2: { ...art('ruinas'), plano: { img: 'plano_z2', w: 1024, h: 1536 } }, z3: { ...art('cripta'), plano: { img: 'plano_z3', w: 1024, h: 1536 } }, z4: { ...art('monasterio'), plano: { img: 'plano_z4', w: 1024, h: 1536 } } },
+    art: { z1: { ...art('mina'), plano: { img: 'plano_z1', w: 1024, h: 1536 } }, z2: { ...art('ruinas'), plano: { img: 'plano_z2', w: 1024, h: 1536 } }, z3: { ...art('cripta'), plano: { img: 'plano_z3', w: 1024, h: 1536 } }, z4: { ...art('monasterio'), plano: { img: 'plano_z4', w: 1024, h: 1536 } }, zx: { ...art('ruinas'), plano: { img: 'plano_zx', w: 570, h: 855 } } },
     allyImg: { brunna: 'ally_brunna', tiko: 'ally_tiko', edmund: 'ally_edmund', liss: 'ally_liss' },
     speakers: { brunna: 'Brunna', tiko: 'Tiko', edmund: 'Hermano Edmund', liss: 'Liss', orvane: 'Maese Orvane' },
     faces: { brunna: 'ally_brunna', tiko: 'ally_tiko', edmund: 'ally_edmund', liss: 'ally_liss', orvane: 'orvane' },
@@ -91,7 +94,7 @@ export const ADVS: Record<AdvId, Adv> = {
     victoryText: 'El Corazón Hueco cae y sus raíces liberan a los desaparecidos. Los caminos vuelven a abrirse.\nLos cautivos despiertan y regresan a Vegaumbría. Sin Brezna, nadie volverá a alimentarse de ellos.\nEntre los restos encontráis 75 monedas de oro y la Astilla del Corazón.',
     defeatText: 'El Corazón Hueco derrota al grupo. Los desaparecidos siguen presos entre sus raíces.',
     reward: { gold: 75, item: 'heart_fragment' },
-    art: { b1: { ...art('linde'), plano: { img: 'plano_b1', w: 1254, h: 1254 } }, b2: { ...art('bosque_profundo'), plano: { img: 'plano_b2', w: 1254, h: 1254 } }, b3: { ...art('cienaga'), plano: { img: 'plano_b3', w: 1240, h: 1269 } }, b4: { ...art('claro_maldito'), bg: 'ambiente_interior_corazon', combat: 'combate_interior_corazon', plano: { img: 'plano_b4', w: 1024, h: 1535 } } },
+    art: { b1: { ...art('linde'), plano: { img: 'plano_b1', w: 1254, h: 1254 } }, b2: { ...art('bosque_profundo'), plano: { img: 'plano_b2', w: 1254, h: 1254 } }, b3: { ...art('cienaga'), plano: { img: 'plano_b3', w: 1240, h: 1269 } }, b4: { ...art('claro_maldito'), bg: 'ambiente_interior_corazon', combat: 'combate_interior_corazon', plano: { img: 'plano_b4', w: 1024, h: 1535 } }, bx: { ...art('bosque_profundo'), plano: { img: 'plano_bx', w: 624, h: 935 } } },
     allyImg: { maren: 'ally_maren', anselmo: 'ally_kallux', ivelle: 'ally_ivelle', telmo: 'ally_telmo' },
     speakers: {
       ...Object.fromEntries(BD.allies.map(a => [a.id, a.name])), [BD.traitor.id]: BD.traitor.name, corazon: BD.boss.name,
@@ -106,7 +109,7 @@ export const ADVS: Record<AdvId, Adv> = {
     victoryText: 'Vharzûl cae sobre el oro del tributo. El hielo de la cumbre empieza a quebrarse y el paso podrá abrirse de nuevo.\nCumbrenieve ya no tendrá que pagar al dragón. Entre el botín hay 120 monedas de oro y el Sello del Deshielo.',
     defeatText: 'Todo el grupo ha caído en el hielo de la montaña.',
     reward: { gold: 120, item: 'relic_dwarf' },
-    art: { m1: { ...art('paso_nevado'), plano: { img: 'plano_m1', w: 1024, h: 1536 } }, m2: { ...art('pinos_helados'), plano: { img: 'plano_m2', w: 1024, h: 1536 } }, m3: { ...art('fortaleza_enana'), plano: { img: 'plano_m3', w: 1024, h: 1536 } }, m4: { ...art('cueva_glaciar'), plano: { img: 'plano_m4', w: 1024, h: 1536 } } },
+    art: { m1: { ...art('paso_nevado'), plano: { img: 'plano_m1', w: 1024, h: 1536 } }, m2: { ...art('pinos_helados'), plano: { img: 'plano_m2', w: 1024, h: 1536 } }, m3: { ...art('fortaleza_enana'), plano: { img: 'plano_m3', w: 1024, h: 1536 } }, m4: { ...art('cueva_glaciar'), plano: { img: 'plano_m4', w: 1024, h: 1536 } }, mx: { ...art('fortaleza_enana'), plano: { img: 'plano_mx', w: 546, h: 819 } } },
     allyImg: { vurka: 'ally_vurka', durnok: 'ally_durnok', syrael: 'ally_ghaldra', aldric: 'ally_aldric' },
     speakers: { ...Object.fromEntries(MD.allies.map(a => [a.id, a.name])), sabio: MD.sage.name, dragon: MD.boss.name },
     faces: { vurka: 'ally_vurka', durnok: 'ally_durnok', syrael: 'ally_ghaldra', aldric: 'ally_aldric', sabio: 'ally_telmo', dragon: 'dragon_blanco_joven' },
@@ -121,7 +124,7 @@ export const ADVS: Record<AdvId, Adv> = {
     defeatText: 'Todo el grupo ha caído en la tumba. Xiximanter añade nuevos frascos a su colección.',
     reward: { gold: 150, item: 'serpent_crown' },
     // Paredes más oscuras en todas las zonas para distinguirlas del suelo (el autor 2026-11-19 y 2026-11-20).
-    art: { s1: { ...art('tumba_falsa'), wallDim: 0.6, plano: { img: 'plano_s1', w: 1024, h: 1536 } }, s2: { ...art('tumba_superior'), wallDim: 0.45, plano: { img: 'plano_s2', w: 1024, h: 1536 } }, s3: { ...art('salas_sacrificio'), wallDim: 0.5, plano: { img: 'plano_s3', w: 1024, h: 1536 } }, s4: { ...art('madrigueras'), wallDim: 0.5, plano: { img: 'plano_s4', w: 1024, h: 1536 } } },
+    art: { s1: { ...art('tumba_falsa'), wallDim: 0.6, plano: { img: 'plano_s1', w: 1024, h: 1536 } }, s2: { ...art('tumba_superior'), wallDim: 0.45, plano: { img: 'plano_s2', w: 1024, h: 1536 } }, s3: { ...art('salas_sacrificio'), wallDim: 0.5, plano: { img: 'plano_s3', w: 1024, h: 1536 } }, s4: { ...art('madrigueras'), wallDim: 0.5, plano: { img: 'plano_s4', w: 1024, h: 1536 } }, sx: { ...art('tumba_superior'), wallDim: 0.45, plano: { img: 'plano_sx', w: 702, h: 1052 } } },
     allyImg: { zeyna: 'ally_zeyna', hassim: 'ally_hassim', yara: 'ally_iskarra', teodor: 'ally_teodor' },
     speakers: { ...Object.fromEntries(TD.allies.map(a => [a.id, a.name])), [TD.npc.id]: TD.npc.name, xiximanter: TD.boss.name },
     faces: { zeyna: 'ally_zeyna', hassim: 'ally_hassim', yara: 'ally_iskarra', teodor: 'ally_teodor', baltoplat: 'baltoplat', xiximanter: 'xiximanter' },
@@ -140,6 +143,7 @@ export const ADVS: Record<AdvId, Adv> = {
       c2: { ...art('acantilados'), plano: { img: 'plano_c2', w: 1024, h: 1536 } },
       c3: { ...art('selva'), plano: { img: 'plano_c3', w: 1254, h: 1254 } },
       c4: { ...art('monasterio_isla'), plano: { img: 'plano_c4', w: 1254, h: 1254 } },
+      cx: { ...art('selva'), plano: { img: 'plano_cx', w: 728, h: 1091 } },
     },
     allyImg: { calixta: 'ally_calixta' },
     speakers: { calixta: 'Calixta', [ID.npc.id]: ID.npc.name, morvan: 'Morvan', rasca: 'Rasca Salmuera', monje: 'Monje', guardiana: ID.boss.name },
@@ -155,13 +159,29 @@ export const advOf = (zoneOrId: string): AdvId => PREFIX[zoneOrId[0]] ?? 'hondar
 /** ¿Ha terminado esa aventura? (Hondaroca guardaba antes la victoria en g.won) */
 export const wonAdv = (g: { won: boolean; wins?: AdvId[] }, a: AdvId) => !!g.wins?.includes(a) || (a === 'hondaroca' && g.won);
 export const firstZone = (a: AdvId) => ADVS[a].data.zones[0].id;
-/** Índice de la zona en su aventura y zona en la que se sube de nivel (ver `levelAt`). */
-const zoneIdx = (zone: string) => ADVS[advOf(zone)].data.zones.findIndex(z => z.id === zone);
+/** Zona de la que cuelga un sótano (la que tiene su escalera), o la propia zona si no es un sótano. */
+const upZone = (zone: string) =>
+  Object.entries(P.zones as Record<string, { marks: { kind: string; id: string }[] }>).find(([, p]) => p.marks.some(m => m.kind === 'cellar' && m.id === zone))?.[0] ?? zone;
+/** Índice de la zona en su aventura (un sótano cuenta como la zona de su escalera) y zona en la que se sube de nivel (ver `levelAt`). */
+const zoneIdx = (zone: string) => ADVS[advOf(zone)].data.zones.findIndex(z => z.id === upZone(zone));
 export const levelZone = (a: AdvId) => ADVS[a].data.zones[ADVS[a].levelAt ?? 2];
 /** Si aún no se ha llegado a la zona del nivel, su nombre (los PX esperan a la puerta); si no, undefined. */
 export const levelWait = (zone: string): string | undefined => {
   const a = ADVS[advOf(zone)], at = a.levelAt ?? 2;
   return zoneIdx(zone) < at ? a.data.zones[at]?.name : undefined;
+};
+/**
+ * Proporción de PX de la aventura (el autor 2026-12-22): cada victoria da a cada personaje los PX del SRD del encuentro
+ * por esta cifra, para que los combates obligatorios hasta la zona del nivel llenen justo la barra. Obligatorios: los que
+ * saltan al entrar o al ser vistos, fuera de salas secretas y sótanos (los de escenas son opcionales). Se calcula de los datos.
+ */
+export const xpRatio = (a: AdvId) => {
+  const adv = ADVS[a];
+  const need = XP_LEVELS[adv.level - 1] - XP_LEVELS[adv.level - 2];
+  const path = adv.data.zones.slice(0, adv.levelAt ?? 2).flatMap(z => z.rooms.filter(r => !/_s\d/.test(r.id)).flatMap(r => r.contents as any[]))
+    .filter(c => c.type === 'encounter' && (c.trigger === 'enter' || c.trigger === 'seen'))
+    .reduce((n, c) => n + (c.xp_total ?? 0), 0);
+  return path ? need / path : 1;
 };
 
 export interface Town { name: string; adv: AdvId; bg: Record<'menu' | 'tienda' | 'templo' | 'posada' | 'puerta', ImgKey>; stock: string[] }

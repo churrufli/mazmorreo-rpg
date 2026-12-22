@@ -10,6 +10,7 @@ import {
 } from './rules';
 import type { Game } from './game';
 import { bleed } from './muerte';
+import { pieceCells, puzzleFor, puzzleHint } from './acertijos';
 import { bumpElement, restElems, elemAt, elemBlocked, elemCells, elemNews, elemPasses, elemState, enterElement, isMechanism, zoneElements } from './elementos';
 
 export type Hex = [number, number];
@@ -156,7 +157,8 @@ export function blockedCells(zone: string): Set<string> {
     return seen;
   };
   const base = [reach(new Set(), false), reach(new Set(), true)];
-  const blocked = new Set<string>();
+  // Las piezas de un acertijo (estatuas, setas, válvulas…) no se pisan: se tocan desde al lado.
+  const blocked = new Set<string>(pieceCells(zone));
   // Junto a una reja con palanca no se cierra el paso con decorado (si se llega a esa casilla sin abrirla): al abrirla, la roca seguiría tapando la entrada del pasadizo.
   const levered = new Set(p.marks.filter(m => m.kind === 'lever').map(m => (contentById(m.id)?.c as any)?.gate));
   const byGate = new Set(p.marks.filter(m => m.kind === 'gate' && levered.has(m.id) && advOf(zone) !== 'hondaroca').flatMap(m => neighbors([m.q, m.r]).map(hkey)).filter(k => base[0].has(k)));
@@ -628,6 +630,9 @@ function spotSecret(g: Game, c: Content): Ev[] {
   const dim = dimLight(g.party);
   const pp = bestPerception(g.party);
   if (CLUED.has(c.id) || g.found.includes(c.id) || pp - (dim ? 5 : 0) < c.detect_dc) return [];
+  // Sótano con acertijo: la percepción no abre la escalera, marca la pieza por la que empezar.
+  const puzzle = puzzleFor(c.id);
+  if (puzzle) { puzzleHint(g, puzzle); return []; }
   g.found.push(c.id);
   const what = c.reveals?.startsWith('chest:') ? 'Dentro hay un cofre escondido: ya lo veis en el mapa.'
     : c.reveals?.startsWith('cellar:') ? 'Una escalera baja a un sótano: ya aparece en el mapa.' : 'Se abre un pasadizo secreto: ya aparece en el mapa.';
@@ -1397,7 +1402,7 @@ export function bossPrep(g: Game, boss: string): string[] {
     if (g.goals?.z4_e03 === 'ok') out.push('Cortasteis su ritual: tendrá un Rayo abrasador menos.');
     if (has('zx_planos')) out.push('Quemasteis los planos de la cisterna: no podrá recargar la Onda atronadora.');
   }
-  if (boss === 'Treant' && has('bx_savia')) out.push('Rompisteis los tarros de savia de Brezna: el Corazón no podrá regenerarse.');
+  if (boss === 'Treant' && has('bx_savia')) out.push('Rompisteis los tarros de savia negra de la bodega: el Corazón no podrá regenerarse.');
   if (boss === 'Young White Dragon' && has('mx_paga')) out.push('Os llevasteis la paga de los kobolds: ninguno vendrá a defender a Vharzûl.');
   if (boss === 'Xiximanter' && has('sx_vivero')) out.push('Quemasteis el vivero de hongos: Xiximanter tendrá un guardián menos.');
   if (boss === 'Hydra' && has('cx_notas')) out.push('Destruisteis las notas del ritual: a Morvan le costará dos asaltos más.');

@@ -103,6 +103,7 @@ export const AYUDA_COMBATE: { title: string; text: string }[] = [
 
 export const NOVEDADES: { version: string; items: string[] }[] = [
   { version: 'v0.151', items: [
+    'La experiencia de cada aventura va en proporción: los combates del camino llenan la barra justo al llegar a la pantalla en la que se sube. Los combates opcionales, las salas secretas y los sótanos la llenan antes, y lo que sobra se queda en oro como hasta ahora.',
     'Se sube de nivel al pasar de pantalla: en Hondaroca y el Corazón Hueco, al llegar a la segunda; en las demás aventuras, a la tercera. Las victorias siguen dando PX y llenan la barra, que avisa de dónde subiréis; lo que sobre se queda en botín.',
     'Nuevas tipografías en todo el juego: Marcellus SC en los títulos y Barlow Semi Condensed en el texto.',
     'Cartas del campo de batalla: los espacios de conjuro van en la misma línea que los PG y la CA, y los nombres caben mejor (en una línea si hay sitio).',
@@ -115,7 +116,7 @@ export const NOVEDADES: { version: string; items: string[] }[] = [
     'Charlas de la posada: se abre una cada dos zonas superadas juntos, y todas dan algo. La primera, Inspiración heroica (una estrella dorada en la carta mientras la tenga); la segunda, una poción de curación mayor; la tercera, la inspiración vuelve en cada zona.',
     'Al terminar cada aventura, un resumen cuenta lo que hizo cada uno: daño, enemigos abatidos, críticos y curación, y quién destacó.',
     'Al vencer al guardián de cada zona, el enemigo más fuerte de la zona, elegís una recompensa entre tres: una poción de curación y dos objetos que sirven en esa aventura.',
-    'Sótanos secretos: cada aventura esconde una escalera que baja a un mapa pequeño con enemigos y un cofre. Lo que guarda debilita al jefe: Orvane no recarga la Onda, el Corazón no se regenera, Vharzûl se queda sin kobolds de refuerzo, Xiximanter pierde un guardián y el ritual de Morvan tarda dos asaltos más. La entrada se ve con buena vista o más luz, y el objetivo desplegable da la pista.',
+    'Sótanos secretos: cada aventura esconde una escalera que baja a un mapa pequeño con enemigos y un cofre. Lo que guarda debilita al jefe: Orvane no recarga la Onda, el Corazón no se regenera, Vharzûl se queda sin kobolds de refuerzo, Xiximanter pierde un guardián y el ritual de Morvan tarda dos asaltos más. La escalera se abre con un acertijo en la sala: estatuas que girar, luces que seguir en orden o válvulas que cerrar. Las piezas brillan; tocadlas desde la casilla de al lado. Con buena vista, una brilla más: es por la que empezar.',
     'La isla, algo más difícil: Rasca Salmuera ya no os espera sola en los acantilados, y en el monasterio las sagas de los mares son más.',
     'Dificultad más pareja entre aventuras: la primera pantalla de Hondaroca es más suave (los goblins son esbirros también con el aliado) y en la cripta hay menos centinelas; la Tumba trae una poción de curación mayor al principio y algún enemigo menos, y Vharzûl es más duro (más PG, mejor puntería y un aliento más fuerte).',
   ] },
