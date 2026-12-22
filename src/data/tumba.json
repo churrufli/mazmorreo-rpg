@@ -337,7 +337,7 @@
               "lock_dc": null,
               "gold": 4,
               "item": {
-                "id": "oil_flask"
+                "id": "potion_greater_healing_1"
               }
             }
           ]
@@ -940,18 +940,10 @@
                   "row": "front",
                   "weapon": null,
                   "drop_weapon": false
-                },
-                {
-                  "srd_creature": "Swarm of Bats",
-                  "name": "Enjambre de murciélagos",
-                  "count": 1,
-                  "row": "back",
-                  "weapon": null,
-                  "drop_weapon": false
                 }
               ],
               "gold_drop": 0,
-              "xp_total": 100
+              "xp_total": 50
             },
             {
               "type": "chest",
@@ -3461,7 +3453,7 @@
                 {
                   "srd_creature": "Fungus Goblin",
                   "name": "Goblin sirviente",
-                  "count": 2,
+                  "count": 1,
                   "row": "front",
                   "weapon": null,
                   "drop_weapon": false

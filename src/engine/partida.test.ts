@@ -13,6 +13,8 @@ export interface Rec { combats: { id: string; rounds: number; lost: number; down
 export const REC: { cur?: Rec } = {};
 /** El bot va al pueblo a curarse (como una persona) solo si se activa: los tests normales siguen igual. */
 // low: vuelve al pueblo por debajo de esa parte de los PG; calm: en las escenas evita las peleas opcionales (bot prudente, el autor 2026-12-05).
+declare const process: { env: Record<string, string | undefined> };
+const SINSOTANOS = !!process.env.SINSOTANOS;
 export const TOWN = { on: false, trips: 0, low: 0.4, calm: false };
 /** El bot topa con los elementos dinámicos cerrados (derrumbe, puerta...) para resolverlos, solo si se activa. */
 export const BUMP = { on: false, bumps: 0 };
@@ -207,8 +209,8 @@ function play(cls: ClassId, sp: SpeciesId, seed?: number, start = 'z1', xp = 0, 
     for (const h of best) {
       if (doors.has(hkey(h))) knocked.add(`${g.zone}:${hkey(h)}`);
       if (bump.has(hkey(h))) { knocked.add(bk(hkey(h))); BUMP.bumps++; }
-      // Como en el juego, la escalera de un sótano solo baja si era el destino.
-      const evs = step(g, h).filter(e => e.kind !== 'zone' || !e.down || h === best[best.length - 1]);
+      // Como en el juego, la escalera de un sótano solo baja si era el destino (con SINSOTANOS=1, nunca).
+      const evs = step(g, h).filter(e => e.kind !== 'zone' || !e.down || (!SINSOTANOS && h === best[best.length - 1]));
       if (evs.length) { queue.push(...evs); break; }
     }
   }

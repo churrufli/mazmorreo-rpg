@@ -120,6 +120,7 @@ export const NOVEDADES: { version: string; items: string[] }[] = [
     'Al vencer al guardián de cada zona, el enemigo más fuerte de la zona, elegís una recompensa entre tres: una poción de curación y dos objetos que sirven en esa aventura.',
     'Sótanos secretos: cada aventura esconde una escalera que baja a un mapa pequeño con enemigos y un cofre. Lo que guarda debilita al jefe: Orvane no recarga la Onda, el Corazón no se regenera, Vharzûl se queda sin kobolds de refuerzo, Xiximanter pierde un guardián y el ritual de Morvan tarda dos asaltos más. La escalera se abre con un acertijo en la sala: estatuas que girar, luces que seguir en orden o válvulas que cerrar. Las piezas brillan; tocadlas desde la casilla de al lado. Con buena vista, una brilla más: es por la que empezar.',
     'La isla, algo más difícil: Rasca Salmuera ya no os espera sola en los acantilados, y en el monasterio las sagas de los mares son más.',
+    'Dificultad más pareja entre aventuras: la primera pantalla de Hondaroca es más suave (los goblins son esbirros también con el aliado) y en la cripta hay menos centinelas; la Tumba trae una poción de curación mayor al principio y algún enemigo menos, y Vharzûl es más duro (más PG, mejor puntería y un aliento más fuerte).',
   ] },
   { version: 'v0.150', items: [
     'En Android, las cartas de la mano de combate vuelven a verse con su ilustración y su marco, como en la web.',

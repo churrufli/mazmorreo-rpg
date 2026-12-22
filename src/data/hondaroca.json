@@ -141,7 +141,7 @@
                   "drop_weapon": true
                 },
                 {
-                  "srd_creature": "Giant Rat",
+                  "srd_creature": "Rat",
                   "name": "Rata de la galería",
                   "count": 1,
                   "row": "front",
@@ -3093,7 +3093,7 @@
                 {
                   "srd_creature": "Skeleton",
                   "name": "Centinelas de Aldric",
-                  "count": 3,
+                  "count": 1,
                   "row": "front",
                   "weapon": "Espada corta",
                   "drop_weapon": true
