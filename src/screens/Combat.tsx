@@ -13,7 +13,7 @@ import { Action, BLESS_MAX, FlankSide, HIGH_MARK, conscious, HEALS, MASTERY_NAME
 import { Card, CardInfo, CardModal, FIELD_RATIO, resetFx, slotsOf } from '../ui/Card';
 import { Pieza } from '../ui/pieza';
 import { statesOf } from '../ui/estados';
-import { ADVS, TOWNS, advOf } from '../engine/aventuras';
+import { ADVS, TOWNS, advOf, levelWait } from '../engine/aventuras';
 import { LogModal } from '../ui/LogModal';
 import { Bg, Btn, sentence, heading } from '../ui/kit';
 import { FaceImage } from '../ui/FaceImage';
@@ -300,7 +300,7 @@ const ZONE_NAME: Record<Zone, string> = { 'party-front': 'Vanguardia', 'party-ba
 const SIDES: FlankSide[] = ['left', 'right'];
 
 export function Combat() {
-  const { game, combat, act, endTurn, enemyStep, closeCombat, devWin, reroll, edit } = useStore();
+  const { game, combat, act, endTurn, enemyStep, closeCombat, devWin, reroll, edit, pickReward } = useStore();
   const g = game!;
   const cb = combat!;
   const ins = useSafeAreaInsets();
@@ -1266,9 +1266,15 @@ export function Combat() {
           lines={(cb.summary ?? []).filter(l => cb.result !== 'win' || !/^Nivel \d+ es el máximo/.test(l))}
           celebrate={cb.result === 'win'}
           items={cb.result === 'win' ? cb.loot : undefined}
-          onDone={closeCombat}
+          onDone={cb.choice ? () => undefined : closeCombat}
         >
-          {cb.result === 'win' ? <View style={{ marginTop: 6 }}><XpBar xp={g.party[0].xp} level={g.party[0].level} cap={ADVS[advOf(g.zone)].level} /><Btn primary label="Continuar" onPress={closeCombat} /></View> : undefined}
+          {cb.result === 'win' ? <View style={{ marginTop: 6 }}><XpBar xp={g.party[0].xp} level={g.party[0].level} cap={ADVS[advOf(g.zone)].level} wait={levelWait(g.zone)} />
+            {/* Guardián de la zona vencido: se elige una recompensa entre tres antes de seguir (el autor 2026-12-22). */}
+            {cb.choice ? <>
+              <Text style={[st.stripTxt, { textAlign: 'center', marginVertical: 6 }]}>Habéis vencido al guardián de la zona. Elegid una recompensa:</Text>
+              {cb.choice.map(id => <Btn key={id} small img={ITEMS[id].img as ImgKey} label={ITEMS[id].name} sub={ITEMS[id].desc} onPress={() => pickReward(id)} style={{ marginTop: 4 }} />)}
+            </> : <Btn primary label="Continuar" onPress={closeCombat} />}
+          </View> : undefined}
         </Message>
       ) : null}
       {banner && !cb.result ? <RoundBanner key={banner.round} round={banner.round} delay={banner.delay} onEnd={() => setBanner(b => (b?.round === banner.round ? undefined : b))} /> : null}
@@ -1774,13 +1780,15 @@ const st = StyleSheet.create({
 });
 
 /** Barra de experiencia del héroe hasta el siguiente nivel (o el tope de la aventura). */
-function XpBar({ xp, level, cap }: { xp: number; level: number; cap: number }) {
+function XpBar({ xp, level, cap, wait }: { xp: number; level: number; cap: number; wait?: string }) {
   const top = level >= cap || level >= XP_LEVELS.length;
   const from = XP_LEVELS[level - 1], to = XP_LEVELS[level] ?? from;
   const pct = top ? 1 : Math.max(0, Math.min(1, (xp - from) / (to - from)));
+  // Con la barra llena se sube al llegar a la zona del nivel (el autor 2026-12-22).
+  const ready = !top && wait && xp >= to;
   return (
     <View style={xb.box}>
-      <Text style={xb.txt}>{top ? `Nivel ${level}: el máximo en esta aventura` : `${xp} / ${to} PX para el nivel ${level + 1}`}</Text>
+      <Text style={xb.txt}>{top ? `Nivel ${level}: el máximo en esta aventura` : ready ? `Barra llena: nivel ${level + 1} al llegar a «${wait}»` : `${xp} / ${to} PX para el nivel ${level + 1}`}</Text>
       <View style={xb.bar}><View style={[xb.fill, { width: `${pct * 100}%` }]} /></View>
     </View>
   );

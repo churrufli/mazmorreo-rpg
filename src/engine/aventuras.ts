@@ -44,8 +44,14 @@ export interface Adv {
   /**
    * Multiplicador de los PX de sus combates (por defecto 1): el nivel objetivo llega hacia la mitad de la aventura.
    * El autor 2026-12-02: se subía ya en la primera zona; ahora 2, 1, 2 y 4 (Hondaroca sigue en 2 porque su zona 1 es la más dura).
+   * Desde 2026-12-22 los PX solo llenan la barra: el nivel llega al cruzar a la zona `levelAt`.
    */
   xpScale?: number;
+  /**
+   * Zona (índice, desde 0) en la que se sube al nivel objetivo al entrar (el autor 2026-12-22): antes, los PX llenan
+   * la barra pero no suben de nivel. Hondaroca y el Corazón Hueco, en la segunda zona; las demás, en la tercera (por defecto).
+   */
+  levelAt?: number;
   /** Dónde acompaña el aliado de la aventura anterior («por la linde»). */
   escortWhere?: string;
   /**
@@ -77,7 +83,7 @@ export const ADVS: Record<AdvId, Adv> = {
     allyImg: { brunna: 'ally_brunna', tiko: 'ally_tiko', edmund: 'ally_edmund', liss: 'ally_liss' },
     speakers: { brunna: 'Brunna', tiko: 'Tiko', edmund: 'Hermano Edmund', liss: 'Liss', orvane: 'Maese Orvane' },
     faces: { brunna: 'ally_brunna', tiko: 'ally_tiko', edmund: 'ally_edmund', liss: 'ally_liss', orvane: 'orvane' },
-    level: 2, xpScale: 2, restImg: 'punto_descanso', trapImg: 'trampa',
+    level: 2, xpScale: 2, levelAt: 1, restImg: 'punto_descanso', trapImg: 'trampa',
   },
   corazon_hueco: {
     id: 'corazon_hueco', name: BD.dungeon.name, data: BD, town: 'vegahumbria', boss: 'Treant', sub: 'telmo',
@@ -91,7 +97,7 @@ export const ADVS: Record<AdvId, Adv> = {
       ...Object.fromEntries(BD.allies.map(a => [a.id, a.name])), [BD.traitor.id]: BD.traitor.name, corazon: BD.boss.name,
     },
     faces: { maren: 'ally_maren', anselmo: 'ally_kallux', ivelle: 'ally_ivelle', telmo: 'ally_telmo', ortiga: 'abuela_ortiga', corazon: 'corazon_hueco' },
-    prev: 'hondaroca', level: 3, xpScale: 1, escortWhere: 'por la linde', restImg: 'campamento',
+    prev: 'hondaroca', level: 3, xpScale: 1, levelAt: 1, escortWhere: 'por la linde', restImg: 'campamento',
     trapImg: 'trampa_bosque',
   },
   montana: {
@@ -149,6 +155,14 @@ export const advOf = (zoneOrId: string): AdvId => PREFIX[zoneOrId[0]] ?? 'hondar
 /** ¿Ha terminado esa aventura? (Hondaroca guardaba antes la victoria en g.won) */
 export const wonAdv = (g: { won: boolean; wins?: AdvId[] }, a: AdvId) => !!g.wins?.includes(a) || (a === 'hondaroca' && g.won);
 export const firstZone = (a: AdvId) => ADVS[a].data.zones[0].id;
+/** Índice de la zona en su aventura y zona en la que se sube de nivel (ver `levelAt`). */
+const zoneIdx = (zone: string) => ADVS[advOf(zone)].data.zones.findIndex(z => z.id === zone);
+export const levelZone = (a: AdvId) => ADVS[a].data.zones[ADVS[a].levelAt ?? 2];
+/** Si aún no se ha llegado a la zona del nivel, su nombre (los PX esperan a la puerta); si no, undefined. */
+export const levelWait = (zone: string): string | undefined => {
+  const a = ADVS[advOf(zone)], at = a.levelAt ?? 2;
+  return zoneIdx(zone) < at ? a.data.zones[at]?.name : undefined;
+};
 
 export interface Town { name: string; adv: AdvId; bg: Record<'menu' | 'tienda' | 'templo' | 'posada' | 'puerta', ImgKey>; stock: string[] }
 const COMUNES = B.shops.comunes;

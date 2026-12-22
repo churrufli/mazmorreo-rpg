@@ -342,7 +342,11 @@ export const sightRadius = (party: Char[]) =>
  * `deeds`: lo que ha hecho cada personaje en el combate (por id). Con ellos, la mitad de los PX se reparte a partes
  * iguales y la otra mitad según lo hecho, para que cada uno suba a su ritmo (el autor 2026-12-09).
  */
-export function gainXp(party: Char[], total: number, cap = MAX_LEVEL, spare?: { xp: number }, deeds?: Record<string, number>): string[] {
+/**
+ * `wait`: nombre de la zona en la que se sube (el autor 2026-12-22). Hasta llegar, los PX llenan la barra hasta el
+ * umbral del nivel objetivo, pero no suben de nivel; lo que sobra va al botín como con el tope.
+ */
+export function gainXp(party: Char[], total: number, cap = MAX_LEVEL, spare?: { xp: number }, deeds?: Record<string, number>, wait?: string): string[] {
   const alive = party.filter(c => !c.dead);
   if (!alive.length || !total) return [];
   const sum = alive.reduce((n, c) => n + (deeds?.[c.id] ?? 0), 0);
@@ -356,9 +360,9 @@ export function gainXp(party: Char[], total: number, cap = MAX_LEVEL, spare?: { 
     const each = gains[i];
     const n = Math.max(0, Math.min(each, top - c.xp));
     if (n < each && c.level <= cap) { capped = true; if (spare) spare.xp += each - n; }
-    msgs.push(...addXp(c, n));
+    msgs.push(...addXp(c, n, !!wait));
   });
-  if (capped) msgs.push(`Nivel ${cap} es el máximo en esta aventura: los PX de más no cuentan.`);
+  if (capped) msgs.push(wait ? `Ya tenéis los PX del nivel ${cap}: subiréis al llegar a «${wait}».` : `Nivel ${cap} es el máximo en esta aventura: los PX de más no cuentan.`);
   return msgs;
 }
 
@@ -366,10 +370,10 @@ export function gainXp(party: Char[], total: number, cap = MAX_LEVEL, spare?: { 
 const featAt = (c: Char) => c.level === 4 || (c.level === 6 && c.cls === 'fighter');
 
 /** Suma PX a un personaje y le sube los niveles que toquen. */
-function addXp(c: Char, n: number): string[] {
+function addXp(c: Char, n: number, hold = false): string[] {
   const msgs: string[] = [];
   c.xp += n;
-  while (c.level < MAX_LEVEL && levelForXp(c.xp) > c.level) {
+  while (!hold && c.level < MAX_LEVEL && levelForXp(c.xp) > c.level) {
     c.level++;
     // El jugador elige entre +2 a la característica principal o una dote (ver chooseFeat).
     if (featAt(c)) c.featPending = true;

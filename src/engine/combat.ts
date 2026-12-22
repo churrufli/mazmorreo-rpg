@@ -11,7 +11,8 @@ import {
 } from './rules';
 import { prof } from '../data/srd';
 import type { Game, Hechos } from './game';
-import { ADVS, advOf, type AdvId } from './aventuras';
+import { rewardChoices, zoneGuardian } from './botin';
+import { ADVS, advOf, levelWait, type AdvId } from './aventuras';
 import { bossEncounter, dropKey, encounterById, encounterGroup, tally } from './dungeon';
 import { GOALS, Goal, Piece } from '../data/objetivos';
 
@@ -239,6 +240,8 @@ export interface Combat {
   summary?: string[];
   /** Objetos ganados en la victoria, para enseñarlos con su dibujo. */
   loot?: string[];
+  /** Al vencer al guardián de una zona: tres objetos para elegir uno (el autor 2026-12-22). */
+  choice?: string[];
   /** Objetivo opcional de este combate. */
   goal?: { g: Goal; status: 'open' | 'ok' | 'fail' };
   /** Lo último que pasó antes de acabar (sale en un cartel grande). */
@@ -1514,6 +1517,16 @@ const highMark = (g: Game, d20: number) => { const v = Math.max(0, ...(g.marked 
 export const lowMark = (g: Game) => { const v = (g.marked ?? []).filter(x => x <= LOW_MARK); return v.length ? Math.min(...v) : undefined; };
 const spendMark = (g: Game, v: number) => { const m = [...(g.marked ?? [])]; m.splice(m.indexOf(v), 1); g.marked = m; };
 
+/** Recompensa elegida tras vencer al guardián de la zona: para el héroe o, si no cabe, para quien tenga sitio o el baúl. */
+export function pickReward(g: Game, cb: Combat, id: string) {
+  if (!cb.choice?.includes(id)) return;
+  cb.choice = undefined;
+  g.rewarded = [...(g.rewarded ?? []), g.zone];
+  const who = [g.party.find(c => c.isHero), ...g.party].find(c => c && !c.dead && c.items.length < MAX_ITEMS);
+  if (who) who.items.push(newItem(id)); else g.chest = [...(g.chest ?? []), newItem(id)];
+  cb.summary = [...(cb.summary ?? []), `Recompensa: ${ITEMS[id].name}${who ? ` (para ${who.name.split(' ')[0]})` : ', al baúl de la posada'}.`];
+}
+
 /** El jugador gasta un dado marcado alto: el d20 del último ataque fallado pasa a ser ese número. */
 export function useMarked(g: Game, cb: Combat) {
   const r = cb.reroll;
@@ -1877,6 +1890,9 @@ function finish(g: Game, cb: Combat, result: 'win' | 'lose' | 'fled') {
     }
     const drops = cb.units.filter(u => u.side === 'enemy' && u.dead && u.drop).map(u => u.drop!);
     cb.loot = [...drops];
+    // Guardián de la zona vencido: se elige una recompensa entre tres, una vez por zona.
+    const guard = zoneGuardian(advOf(g.zone), g.zone);
+    if (guard && cb.encounters.includes(guard) && !g.rewarded?.includes(g.zone)) cb.choice = rewardChoices(advOf(g.zone), () => rand(g.rng));
     // Como en el SRD, los caídos no se levantan solos ni se estabilizan al acabar el combate: en el mapa siguen
     // tirando salvaciones hasta que alguien los estabilice o los cure (el autor 2026-11-25; ver muerte.ts).
     // Héroe solo: tras cada victoria recupera el aliento (ajuste de equilibrio de la zona 1).
@@ -1886,7 +1902,7 @@ function finish(g: Game, cb: Combat, result: 'win' | 'lose' | 'fled') {
     xp = Math.round(xp * (adv.xpScale ?? 1));
     tally(g, { kills: cb.units.filter(u => u.side === 'enemy' && u.dead).length, gold, xp: alive0 ? Math.floor(xp / alive0) : 0 });
     const spare = { xp: 0 };
-    msgs.push(...gainXp(g.party, xp, adv.level, spare, cb.deeds));
+    msgs.push(...gainXp(g.party, xp, adv.level, spare, cb.deeds, levelWait(g.zone)));
     // Con el nivel ya al tope, la experiencia de más se convierte en botín (1 mo por cada 10 PX) para que explorar compense.
     const extra = Math.floor(spare.xp / 10);
     if (extra) { g.gold += extra; msgs.push(`Lo que ya no os hace subir de nivel se queda en botín: ${extra} monedas de oro.`); }

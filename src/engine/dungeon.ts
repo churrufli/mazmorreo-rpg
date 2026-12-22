@@ -1,6 +1,6 @@
 // Exploración del plano hexagonal: niebla, movimiento y lo que pasa al pisar cada casilla.
 import P from '../data/plano.json';
-import { ADVS, ADV_LIST, Design, TOWNS, advOf, speaker } from './aventuras';
+import { ADVS, ADV_LIST, Design, TOWNS, advOf, levelZone, speaker } from './aventuras';
 import type { ImgKey } from '../assets';
 import { DESIGN_ITEM, ITEMS } from '../data/srd';
 import { PLACE_LINES } from '../data/comentarios';
@@ -1248,6 +1248,12 @@ export function enterZone(g: Game, zone: string): Ev[] {
   // Un compañero comenta el lugar si es de su propia aventura (una sola vez por zona).
   const local = g.party.find(c => !c.isHero && !isDown(c) && PLACE_LINES[c.id]?.[zone]);
   if (local) evs.push({ kind: 'dialogue', lines: [{ speaker: local.id, text: PLACE_LINES[local.id][zone] }] });
+  // Al cruzar por primera vez a la zona del nivel, todo el grupo sube al nivel objetivo (el autor 2026-12-22).
+  const adv = ADVS[advOf(zone)];
+  if (levelZone(adv.id)?.id === zone) {
+    const up = g.party.flatMap(c => raiseTo(c, adv.level));
+    if (up.length) evs.push({ kind: 'msg', title: `Nivel ${adv.level}`, lines: up });
+  }
   logEvs(g, evs);
   return [...evs, ...step(g, g.pos)];
 }

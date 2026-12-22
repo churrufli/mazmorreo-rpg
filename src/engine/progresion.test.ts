@@ -107,3 +107,27 @@ test('PX por lo hecho: la mitad a partes iguales y la otra mitad según las acci
   gainXp([a, b], 100, MAX_LEVEL, undefined, {});
   expect([a.xp, b.xp]).toEqual([175, 125]);
 });
+
+test('antes de la zona del nivel, los PX llenan la barra pero no suben; al cruzar, raiseTo sube', () => {
+  const hero = createHero('Prueba', 'fighter', 'human');
+  const spare = { xp: 0 };
+  const messages = gainXp([hero], 500, 2, spare, undefined, 'Las ruinas enanas');
+  expect(hero.level).toBe(1);
+  expect(hero.xp).toBe(300);
+  expect(spare.xp).toBe(200);
+  expect(messages.join(' ')).toContain('subiréis al llegar a «Las ruinas enanas»');
+  raiseTo(hero, 2);
+  expect(hero.level).toBe(2);
+  expect(hero.xp).toBe(300);
+});
+
+test('al cruzar por primera vez a la zona del nivel, el grupo sube al nivel de la aventura', () => {
+  const { newGame } = require('./game');
+  const { enterZone } = require('./dungeon');
+  const { levelWait, levelZone } = require('./aventuras');
+  const g = newGame(0, 'Prueba', 'fighter', 'human');
+  expect(levelWait('z1')).toBe(levelZone('hondaroca').name);
+  expect(levelWait('m3')).toBeUndefined();
+  enterZone(g, 'z2');
+  expect(g.party.find((c: any) => c.isHero)!.level).toBe(2);
+});

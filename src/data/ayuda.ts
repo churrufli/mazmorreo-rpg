@@ -103,6 +103,7 @@ export const AYUDA_COMBATE: { title: string; text: string }[] = [
 
 export const NOVEDADES: { version: string; items: string[] }[] = [
   { version: 'v0.151', items: [
+    'Se sube de nivel al pasar de pantalla: en Hondaroca y el Corazón Hueco, al llegar a la segunda; en las demás aventuras, a la tercera. Las victorias siguen dando PX y llenan la barra, que avisa de dónde subiréis; lo que sobre se queda en botín.',
     'Nuevas tipografías en todo el juego: Marcellus SC en los títulos y Barlow Semi Condensed en el texto.',
     'Cartas del campo de batalla: los espacios de conjuro van en la misma línea que los PG y la CA, y los nombres caben mejor (en una línea si hay sitio).',
     'Dado marcado: cuando pesa sobre un enemigo, su número sale fijo y rotulado «Dado marcado», sin girar como si fuese otra tirada.',
@@ -113,6 +114,7 @@ export const NOVEDADES: { version: string; items: string[] }[] = [
     'Proyectil mágico y Rayo abrasador ya no se desperdician: si el objetivo cae, lo que sobra va al enemigo más débil. Y el disparo de Vigilar no tiene desventaja por el enemigo que tengas al lado.',
     'Charlas de la posada: se abre una cada dos zonas superadas juntos, y todas dan algo. La primera, Inspiración heroica (una estrella dorada en la carta mientras la tenga); la segunda, una poción de curación mayor; la tercera, la inspiración vuelve en cada zona.',
     'Al terminar cada aventura, un resumen cuenta lo que hizo cada uno: daño, enemigos abatidos, críticos y curación, y quién destacó.',
+    'Al vencer al guardián de cada zona, el enemigo más fuerte de la zona, elegís una recompensa entre tres: una poción de curación y dos objetos que sirven en esa aventura.',
     'Sótanos secretos: cada aventura esconde una escalera que baja a un mapa pequeño con enemigos y un cofre. Lo que guarda debilita al jefe: Orvane no recarga la Onda, el Corazón no se regenera, Vharzûl se queda sin kobolds de refuerzo, Xiximanter pierde un guardián y el ritual de Morvan tarda dos asaltos más. La entrada se ve con buena vista o más luz, y el objetivo desplegable da la pista.',
   ] },
   { version: 'v0.150', items: [
