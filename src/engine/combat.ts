@@ -1031,7 +1031,7 @@ function bossRound(g: Game, cb: Combat) {
   }
   const boss = cb.units.find(u => u.mon === 'Treant' && alive(u));
   if (!boss) return;
-  // Sin la savia de la bodega de Brezna (sótano del bosque), los nudos ya no lo curan.
+  // Sin la savia negra de la bodega (sótano del bosque), los nudos ya no lo curan.
   if (knotsUp(cb) && boss.hp < boss.maxHp && !g.flags?.includes('bx_savia')) {
     const h = Math.min(5, boss.maxHp - boss.hp);
     boss.hp += h;

@@ -1397,7 +1397,7 @@ export function bossPrep(g: Game, boss: string): string[] {
     if (g.goals?.z4_e03 === 'ok') out.push('Cortasteis su ritual: tendrá un Rayo abrasador menos.');
     if (has('zx_planos')) out.push('Quemasteis los planos de la cisterna: no podrá recargar la Onda atronadora.');
   }
-  if (boss === 'Treant' && has('bx_savia')) out.push('Rompisteis los tarros de savia de Brezna: el Corazón no podrá regenerarse.');
+  if (boss === 'Treant' && has('bx_savia')) out.push('Rompisteis los tarros de savia negra de la bodega: el Corazón no podrá regenerarse.');
   if (boss === 'Young White Dragon' && has('mx_paga')) out.push('Os llevasteis la paga de los kobolds: ninguno vendrá a defender a Vharzûl.');
   if (boss === 'Xiximanter' && has('sx_vivero')) out.push('Quemasteis el vivero de hongos: Xiximanter tendrá un guardián menos.');
   if (boss === 'Hydra' && has('cx_notas')) out.push('Destruisteis las notas del ritual: a Morvan le costará dos asaltos más.');

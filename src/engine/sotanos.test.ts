@@ -125,7 +125,7 @@ describe('efectos de los sótanos en los jefes', () => {
     expect(kobolds(['mx_paga'])).toBe(0);
   });
 
-  it('sin la savia de Brezna el Corazón no se regenera', () => {
+  it('sin la savia de la bodega el Corazón no se regenera', () => {
     const healed = (f: string[]) => {
       const { g, cb } = bossFight('b4', f, ALLIES);
       const b = cb.units.find(u => u.mon === 'Treant')!;
