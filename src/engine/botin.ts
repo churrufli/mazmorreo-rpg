@@ -1,6 +1,6 @@
 // Objetos contra una amenaza concreta (veneno, fuego, no muertos, basilisco...): solo se ofrecen en las
 // tiendas y se guardan en los cofres de las aventuras donde algún enemigo la trae (el autor 2026-11-20).
-import { MONSTERS } from '../data/srd';
+import { ITEMS, MONSTERS } from '../data/srd';
 import { ADVS, AdvId, TOWNS, TownId } from './aventuras';
 
 /** Amenaza de la que protege cada objeto: un tipo de daño, los no muertos o una criatura concreta. */
@@ -47,4 +47,35 @@ export function shopStock(town: TownId): string[] {
   const base = TOWNS[town].stock.filter(id => usefulIn(id, adv));
   const extra = Object.keys(COUNTERS).filter(id => usefulIn(id, adv) && !base.includes(id));
   return [...base, ...extra];
+}
+
+/** Guardián de cada zona: su encuentro con más PX (en la última, el jefe de la aventura). */
+const GUARDS = new Map<string, string>();
+export function zoneGuardian(adv: AdvId, zone: string): string | undefined {
+  if (GUARDS.has(zone)) return GUARDS.get(zone);
+  const z = ADVS[adv].data.zones.find(x => x.id === zone);
+  const encs = (z?.rooms ?? []).flatMap(r => r.contents as { type: string; id: string; trigger?: string; xp_total?: number }[])
+    .filter(c => c.type === 'encounter' && c.trigger !== 'scene');
+  const best = encs.sort((a, b) => (b.xp_total ?? 0) - (a.xp_total ?? 0))[0]?.id;
+  if (best) GUARDS.set(zone, best);
+  return best;
+}
+
+/** Consumibles que se pueden elegir al vencer al guardián de una zona, por su valor según el nivel de la aventura. */
+const REWARDS = [
+  'potion_healing', 'potion_greater_healing_1', 'antidote', 'restorative_ointment', 'potion_poison_resistance', 'cold_resistance_potion',
+  'potion_resistance_fire', 'potion_resistance_necrotic', 'potion_resistance_acid', 'potion_growth', 'potion_giant_strength', 'potion_heroism',
+  'potion_speed', 'elixir_health', 'dust_disappearance', 'alchemists_fire', 'acid_vial', 'holy_water',
+  'scroll_cure_wounds', 'scroll_bless', 'scroll_guiding_bolt', 'scroll_magic_missile', 'scroll_sleep', 'scroll_burning_hands',
+];
+const CAP: Record<number, number> = { 2: 150, 3: 200, 4: 300, 5: 500, 6: 500 };
+
+/** Tres objetos para elegir uno (el autor 2026-12-22): siempre una poción de curación y dos más distintos que sirvan allí. */
+export function rewardChoices(adv: AdvId, rand: () => number): string[] {
+  const lvl = ADVS[adv].level;
+  const heal = lvl >= 4 ? 'potion_greater_healing_1' : 'potion_healing';
+  const pool = REWARDS.filter(id => id !== heal && ITEMS[id] && ITEMS[id].value <= (CAP[lvl] ?? 500) && usefulIn(id, adv));
+  const out = [heal];
+  while (out.length < 3 && pool.length) out.push(pool.splice(Math.floor(rand() * pool.length), 1)[0]);
+  return out;
 }

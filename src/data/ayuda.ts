@@ -113,6 +113,7 @@ export const NOVEDADES: { version: string; items: string[] }[] = [
     'Proyectil mágico y Rayo abrasador ya no se desperdician: si el objetivo cae, lo que sobra va al enemigo más débil. Y el disparo de Vigilar no tiene desventaja por el enemigo que tengas al lado.',
     'Charlas de la posada: se abre una cada dos zonas superadas juntos, y todas dan algo. La primera, Inspiración heroica (una estrella dorada en la carta mientras la tenga); la segunda, una poción de curación mayor; la tercera, la inspiración vuelve en cada zona.',
     'Al terminar cada aventura, un resumen cuenta lo que hizo cada uno: daño, enemigos abatidos, críticos y curación, y quién destacó.',
+    'Al vencer al guardián de cada zona, el enemigo más fuerte de la zona, elegís una recompensa entre tres: una poción de curación y dos objetos que sirven en esa aventura.',
   ] },
   { version: 'v0.150', items: [
     'En Android, las cartas de la mano de combate vuelven a verse con su ilustración y su marco, como en la web.',
