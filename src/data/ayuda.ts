@@ -103,6 +103,7 @@ export const AYUDA_COMBATE: { title: string; text: string }[] = [
 
 export const NOVEDADES: { version: string; items: string[] }[] = [
   { version: 'v0.151', items: [
+    'Algunas victorias tienen un precio: desde la tercera aventura, un compañero puede caer para siempre. Su despedida se ve a pantalla completa, con sus últimas palabras mientras su imagen se apaga, y su nombre queda en la crónica del final. Solo cae quien tenga en el grupo o en la posada a otro de su misma clase.',
     'Recompensa del guardián de la zona: los tres objetos se ven enteros; al tocar uno sale su ficha completa, como en el inventario, y desde ahí lo elegís.',
     'Las armas +1 de Hondaroca, el Corazón Hueco y la Montaña ya no están en cofres del camino: os esperan en el cofre del sótano secreto.',
     'Al conseguir un arma mejor que la que lleva alguien, va para esa persona, se la equipa y sale un aviso especial con el arma.',

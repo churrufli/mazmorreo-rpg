@@ -81,6 +81,8 @@ export interface Game {
   town?: TownId;
   /** Aventuras terminadas. */
   wins?: AdvId[];
+  /** Compañeros caídos para siempre (despedidas.ts), con sus últimas palabras. */
+  lost?: { id: string; name: string; img: ImgKey; adv: AdvId; words: string; where: string }[];
   /** Aliados que esperan en el pueblo mientras el héroe está en otra aventura. */
   bench?: Char[];
   /** Aliado apresado por los kobolds en El Invierno del Dragón, hasta que se le rescata. */

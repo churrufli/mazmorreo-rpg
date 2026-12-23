@@ -366,6 +366,8 @@ export type Ev =
   | { kind: 'zone'; to: string; down?: boolean }
   /** Secreto recién descubierto: el mapa se desplaza hasta él y lo ilumina antes de seguir (y antes de un combate). */
   | { kind: 'look'; id: string }
+  /** Un compañero cae para siempre (despedidas.ts): su despedida a pantalla completa. `win`: al cerrarla, la victoria. */
+  | { kind: 'farewell'; id: string; name: string; img: ImgKey; pasa: string; words: string; given: string[]; win?: boolean }
   | { kind: 'back' };
 
 const marksAt = (zone: string, k: string) => plan(zone).marks.filter(m => `${m.q},${m.r}` === k);
