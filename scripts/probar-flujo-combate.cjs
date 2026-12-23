@@ -29,7 +29,7 @@ const {chromium}=require('playwright');
             }
             enterZone(g,'z1'); const cb=startCombat(g,o.many?'z1_e06':'z1_e01');
             for(let i=0;i<30&&current(cb).charId!==c.id;i++)endTurn(g,cb);
-            cb.units.filter(u=>u.side==='enemy').forEach((u,i)=>{u.maxHp=100;u.hp=100-i;});
+            cb.units.filter(u=>u.side==='enemy').forEach((u,i)=>{u.maxHp=100;u.hp=100-i;if(o.many)u.row='front';});
             cb.acted=!!o.spent;
             useStore.setState({game:g,combat:cb,screen:'game'});
           },
