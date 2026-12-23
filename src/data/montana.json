@@ -371,7 +371,7 @@
                 },
                 {
                   "speaker": "narrator",
-                  "text": "Entre su oro brillan monedas con una serpiente enroscada. «Las paga el hombre de los mapas, el de las gafas de latón»."
+                  "text": "Entre su oro brillan monedas con una serpiente enroscada. «Las paga el hombre de los mapas, un tal Morvan»."
                 },
                 {
                   "speaker": "hero",
@@ -4659,7 +4659,7 @@
                 "description": "Hacha de guerra mágica con +1 a ataque y daño."
               },
               "flag": "mx_paga",
-              "flag_text": "Es la paga de los kobolds: monedas de Arenaroja que les trajo un cartógrafo de gafas de latón. Os la lleváis. Sin paga, ningún kobold acudirá a defender a Vharzûl."
+              "flag_text": "Es la paga de los kobolds: monedas de Arenaroja que les trajo un cartógrafo llamado Morvan. Os la lleváis. Sin paga, ningún kobold acudirá a defender a Vharzûl."
             }
           ]
         }

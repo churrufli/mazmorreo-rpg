@@ -67,6 +67,26 @@ export function traitsOf(mon: string): string {
   return `${m.name}: CA ${m.ac}${t.length ? `, ${t.join('; ')}` : ', sin rasgos especiales'}.`;
 }
 
+/** Criaturas que el grupo ya conoce: las estudiadas con éxito y las que ha derrotado alguna vez. */
+export function knownKinds(g: Game): Set<string> {
+  const k = new Set(g.known ?? []);
+  for (const [id, fell] of Object.entries(g.fallen ?? {})) {
+    const list = (encounterById(id)?.enemies ?? []).flatMap((e: any) => [e, ...(e.alt ?? [])]);
+    for (const name of Object.keys(fell)) { const e = list.find((x: any) => x.name === name); if (e) k.add(e.srd_creature); }
+  }
+  return k;
+}
+
+/**
+ * Lo que ya se sabe de un grupo si se conocen todas sus criaturas (el autor 2026-12-23): entonces no se
+ * ofrece estudiarlos, se enseñan sus datos. Si falta alguna por conocer, no devuelve nada.
+ */
+export function knownTraits(g: Game, id: string): string[] | undefined {
+  const k = knownKinds(g);
+  const kinds = [...new Set(foesNow(g, id).map(e => e.srd_creature))];
+  return kinds.length && kinds.every(x => k.has(x)) ? kinds.map(traitsOf) : undefined;
+}
+
 /** Estudiar a los enemigos: con éxito, se cuenta lo que tienen de especial. Solo una vez por grupo. */
 export function study(g: Game, id: string): Ev {
   const { c, skill } = studyWho(g);
@@ -77,6 +97,7 @@ export function study(g: Game, id: string): Ev {
   const foes = foesNow(g, id);
   const one = foeCount(g, id) === 1;
   const kinds = [...new Set(foes.map(e => e.srd_creature))];
+  if (ok) g.known = [...new Set([...(g.known ?? []), ...kinds])];
   return {
     kind: 'msg', title: one ? 'Estudiarlo' : 'Estudiarlos',
     rolls: [{ d20: d, bonus, dc: STUDY_DC, ok, text: `${SKILLS[skill].name} de ${c.name}` }],

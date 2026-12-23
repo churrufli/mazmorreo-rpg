@@ -128,7 +128,7 @@ export const ADVS: Record<AdvId, Adv> = {
     allyImg: { zeyna: 'ally_zeyna', hassim: 'ally_hassim', yara: 'ally_iskarra', teodor: 'ally_teodor' },
     speakers: { ...Object.fromEntries(TD.allies.map(a => [a.id, a.name])), [TD.npc.id]: TD.npc.name, xiximanter: TD.boss.name },
     faces: { zeyna: 'ally_zeyna', hassim: 'ally_hassim', yara: 'ally_iskarra', teodor: 'ally_teodor', baltoplat: 'baltoplat', xiximanter: 'xiximanter' },
-    prev: 'montana', level: 5, xpScale: 4, escortWhere: 'por la tumba falsa', restImg: 'campamento_tumba',
+    prev: 'montana', level: 5, xpScale: 4, escortWhere: 'por la tumba', restImg: 'campamento_tumba',
     trapImg: 'trampa_tumba',
   },
   // La quinta y última aventura: cierra el hilo de las cuatro anteriores.

@@ -3,6 +3,7 @@ import { newGame, Game } from './game';
 import { backToPrevious, bossEncounter, bossPrep, cellarParent, contentById, enterZone, hkey, objective, objectiveHints, passable, plan, previousZone, step, zoneArt, zoneById, Hex } from './dungeon';
 import { applyDamage, current, endTurn, enemyTurn, startCombat } from './combat';
 import { createAlly } from './rules';
+import { foesNow } from './escenas';
 
 const SOTANOS = [
   { zone: 'zx', up: 'z2', secret: 'z2_sot', chest: 'zx_c01', flag: 'zx_planos', boss: 'Orvane' },
@@ -168,5 +169,19 @@ describe('arte de los sótanos', () => {
       expect(art.floor).toBe(zoneArt(s.up).floor);
       expect(art.plano?.img).not.toBe(zoneArt(s.up).plano?.img);
     }
+  });
+});
+
+describe('enemigos de los sótanos', () => {
+  const ENC: Record<string, string> = { zx: 'zx_e01', bx: 'bx_e01', mx: 'mx_e01', sx: 'sx_e01', cx: 'cx_e01' };
+  const total = (g: Game, id: string) => foesNow(g, id).reduce((n, e) => n + e.count, 0);
+  it.each(Object.keys(ENC))('%s: 2 con el héroe solo y 3 con grupo', z => {
+    const solo = newGame(1, 'Prueba', 'fighter', 'human');
+    expect(total(solo, ENC[z])).toBe(2);
+    const grupo = newGame(1, 'Prueba', 'fighter', 'human');
+    grupo.party.push(createAlly('brunna', 2, 300));
+    expect(total(grupo, ENC[z])).toBe(3);
+    grupo.party.push(createAlly('tiko', 2, 300));
+    expect(total(grupo, ENC[z])).toBe(3);
   });
 });

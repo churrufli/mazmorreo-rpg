@@ -48,6 +48,8 @@ export interface Game {
   lit?: Record<string, string[]>;
   /** Grupos de enemigos ya estudiados (no se pueden estudiar dos veces). */
   studied?: string[];
+  /** Criaturas estudiadas con éxito (las derrotadas se sacan de `fallen`): ya no se ofrece estudiarlas. */
+  known?: string[];
   /** Enemigos que cayeron en cada encuentro ganado (nombre → cuántos). Los que huyeron no cuentan. */
   fallen?: Record<string, Record<string, number>>;
   /** Objetivos opcionales de combate ya resueltos (por encuentro). */

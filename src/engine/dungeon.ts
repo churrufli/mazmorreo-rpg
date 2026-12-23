@@ -19,8 +19,10 @@ export const DIRS: Hex[] = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
 export const hdist = (a: Hex, b: Hex) => (Math.abs(a[0] - b[0]) + Math.abs(a[0] + a[1] - b[0] - b[1]) + Math.abs(a[1] - b[1])) / 2;
 export const neighbors = (h: Hex): Hex[] => DIRS.map(d => [h[0] + d[0], h[1] + d[1]]);
 
-export interface Mark { q: number; r: number; kind: string; id: string; path?: string[] }
-interface ZonePlan { rooms: string[]; start: Hex; cells: [number, number, number][]; marks: Mark[] }
+/** off: bandera que apaga ese decorado (una decisión lo ha dejado inservible y se ve en gris). */
+export interface Mark { q: number; r: number; kind: string; id: string; path?: string[]; off?: string }
+/** pintado: casillas donde el mapa pintado ya enseña la hoguera o la escalera (no se dibuja el icono encima). */
+interface ZonePlan { rooms: string[]; start: Hex; cells: [number, number, number][]; marks: Mark[]; pintado?: string[] }
 const PLAN = P.zones as unknown as Record<string, ZonePlan>;
 
 export type Zone = Design['zones'][number];
@@ -522,8 +524,9 @@ export function secretPotions(g: Game) {
   for (const m of plan(g.zone).marks) {
     const done = `${m.id}_potion`;
     if (m.kind !== 'secret' || !m.path?.length || !g.found.includes(m.id) || g.done.includes(done)) continue;
-    const taken = new Set(plan(g.zone).marks.filter(o => o.kind !== 'secret').map(o => `${o.q},${o.r}`));
-    const cell = [...m.path].reverse().find(k => !taken.has(k)) ?? m.path[m.path.length - 1];
+    // Nunca encima de lo que se usa (la trampilla de un sótano, un cofre, la entrada del pasadizo).
+    const taken = new Set([...plan(g.zone).marks.filter(o => o.kind !== 'secret').map(o => `${o.q},${o.r}`), ...busyCells(g.zone)]);
+    const cell = [...m.path].reverse().find(k => !taken.has(k)) ?? freeCellNear(g, g.zone, m.path[m.path.length - 1]);
     const k = `${g.zone}:${cell}`;
     g.drops = { ...g.drops, [k]: [...(g.drops?.[k] ?? []), newItem('potion_healing')] };
     g.done.push(done);
@@ -547,7 +550,48 @@ export function encounterCell(id: string): string | undefined {
 /** Casilla donde se venció a cada grupo (donde estaba el grupo al luchar); si no se apuntó, la de origen del enemigo. */
 export function wonCell(g: Game, id: string): string | undefined {
   if (!g.done.includes(id) || (g.fallen?.[id] && !Object.keys(g.fallen[id]).length)) return undefined;
-  return g.wonAt?.[id] ?? encounterCell(id);
+  const k = g.wonAt?.[id] ?? encounterCell(id);
+  const zone = contentById(id)?.zone;
+  return k && zone ? freeCellNear(g, zone, k) : k;
+}
+
+/** Marcas que se usan al pisarlas o tocarlas: hogueras, escaleras, entradas, salidas, puertas, cofres, escenas... */
+const BUSY_KINDS = new Set(['rest', 'exit', 'cellar', 'stairs', 'door', 'lever', 'gate', 'chest', 'scene', 'secret']);
+/** Casillas con algo que se usa: encima no se deja ni se dibuja nada más (objetos, espadas de un combate) (el autor 2026-12-23). */
+export function busyCells(zone: string): Set<string> {
+  const p = plan(zone);
+  return new Set([hkey(p.start), ...p.marks.filter(m => BUSY_KINDS.has(m.kind)).map(m => `${m.q},${m.r}`)]);
+}
+
+/** La casilla libre que se pisa más cerca de k (la propia k si no tiene nada que se use). */
+export function freeCellNear(g: Game, zone: string, k: string): string {
+  const busy = busyCells(zone);
+  if (!busy.has(k)) return k;
+  const pass = passable(g, zone);
+  const seen = new Set([k]);
+  const queue = [k];
+  while (queue.length) {
+    for (const n of neighbors(queue.shift()!.split(',').map(Number) as Hex)) {
+      const nk = hkey(n);
+      if (seen.has(nk) || !pass.has(nk)) continue;
+      if (!busy.has(nk)) return nk;
+      seen.add(nk);
+      queue.push(nk);
+    }
+  }
+  return k;
+}
+
+/** Partidas con objetos en el suelo de una casilla que se usa (la poción en la trampilla del archivo): al lado. */
+export function fixBusyDrops(g: Game) {
+  for (const [key, items] of Object.entries(g.drops ?? {})) {
+    const [zone, k] = key.split(':');
+    if (!items.length || !plan(zone)) continue;
+    const to = `${zone}:${freeCellNear(g, zone, k)}`;
+    if (to === key) continue;
+    g.drops![to] = [...(g.drops![to] ?? []), ...items];
+    delete g.drops![key];
+  }
 }
 
 /** Los que cayeron en los combates ganados en esta casilla, con su número. */
@@ -1000,7 +1044,10 @@ function chestLeftovers(g: Game, id: string): Ev[] {
 }
 
 /** Clave de una casilla para los objetos tirados en el suelo. */
-export const dropKey = (g: Game) => `${g.zone}:${hkey(g.pos)}`;
+/** Donde se deja lo que cae al suelo: la casilla del grupo o, si en ella hay algo que se usa, la libre más cercana. */
+export const dropKey = (g: Game) => `${g.zone}:${freeCellNear(g, g.zone, hkey(g.pos))}`;
+/** Lo que hay en el suelo de la casilla del grupo (lo que se puede recoger). */
+export const hereKey = (g: Game) => `${g.zone}:${hkey(g.pos)}`;
 
 /**
  * Trampas a una casilla del grupo: si la Percepción pasiva del más atento llega a la CD, se ven antes de pisarlas.

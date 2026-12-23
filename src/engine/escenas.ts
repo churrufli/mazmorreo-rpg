@@ -5,7 +5,7 @@ import { ABIL_NAME, Ability, ClassId, ITEMS, MONSTERS, SKILLS, Skill, SpeciesId 
 import { GOALS } from '../data/objetivos';
 import { TONE_LINES, Tone } from '../data/comentarios';
 import { ADVS, advOf } from './aventuras';
-import { logEvs, reached, contentById, dropKey, encounterById, encounterGroup, rolledEnemies, Ev, giveItem, newWeaponEv, ShownRoll } from './dungeon';
+import { logEvs, reached, cellarParent, contentById, dropKey, encounterById, encounterGroup, rolledEnemies, Ev, giveItem, newWeaponEv, ShownRoll } from './dungeon';
 import type { Game } from './game';
 import { die, pick, roll } from './rng';
 import { setElems } from './elementos';
@@ -269,7 +269,9 @@ export function sizeEncounter(g: Game, ids: string[], boss: boolean) {
   const elite = ids.some(x => (encounterById(x) as { elite?: boolean } | undefined)?.elite);
   const target = (boss || elite || g.hard ? BUDGET[lvl][0] : LOW[lvl]) * team.length;
   // Las decisiones que añaden o quitan un enemigo no cuentan aquí: se aplican encima (ver enemiesOf).
-  const cap = maxFoesFor(team.length);
+  // Los sótanos: 2 enemigos con el héroe solo y 3 con grupo, sin recortar por presupuesto (el autor 2026-12-23).
+  const cellar = !!cellarParent(contentById(id)?.zone ?? '');
+  const cap = cellar ? (team.length === 1 ? 2 : 3) : maxFoesFor(team.length);
   const xpOf = (e: any) => MONSTERS[e.srd_creature]?.xp ?? 0;
   const all = () => ids.flatMap(x => enemiesOf(g, x, false));
   const total = () => all().reduce((n, e) => n + xpOf(e) * e.count, 0);
@@ -280,7 +282,7 @@ export function sizeEncounter(g: Game, ids: string[], boss: boolean) {
 
   // No se añaden criaturas a los jefes. En combates normales solo se permite
   // un esbirro adicional y siempre que quepa en su fila (máximo tres).
-  if (!boss) {
+  if (!boss && !cellar) {
     const candidate = enemiesOf(g, id, false).filter(e => e.srd_creature !== bossType && xpOf(e) > 0)
       .sort((x, y) => xpOf(x) - xpOf(y))[0];
     if (candidate && count() < cap && total() + xpOf(candidate) <= target &&
@@ -290,7 +292,7 @@ export function sizeEncounter(g: Game, ids: string[], boss: boolean) {
   }
   // Los grupos pequeños combaten contra menos adversarios. Si hay un jefe,
   // nunca se le elimina para cumplir el presupuesto o el límite de unidades.
-  while ((total() > target || count() > cap) && count() > 1) {
+  while (((!cellar && total() > target) || count() > cap) && count() > 1) {
     const before = count();
     g.encSize[id]--;
     if (count() === before) { g.encSize[id]++; break; }
