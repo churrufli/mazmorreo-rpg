@@ -103,6 +103,7 @@ export const AYUDA_COMBATE: { title: string; text: string }[] = [
 
 export const NOVEDADES: { version: string; items: string[] }[] = [
   { version: 'v0.151', items: [
+    'Objetivos de combate más claros: los que se juegan todo el combate dicen que hay que ganar («Venced al pudin negro sin que se divida»), los de «venced antes del asalto 4» se tachan en cuanto empieza ese asalto, y la catapulta cuenta si cortáis su cuerda aunque ya haya disparado.',
     'La experiencia de cada aventura va en proporción: los combates del camino llenan la barra justo al llegar a la pantalla en la que se sube. Los combates opcionales, las salas secretas y los sótanos la llenan antes, y lo que sobra se queda en oro como hasta ahora.',
     'Se sube de nivel al pasar de pantalla: en Hondaroca y el Corazón Hueco, al llegar a la segunda; en las demás aventuras, a la tercera. Las victorias siguen dando PX y llenan la barra, que avisa de dónde subiréis; lo que sobre se queda en botín.',
     'Nuevas tipografías en todo el juego: Marcellus SC en los títulos y Barlow Semi Condensed en el texto.',

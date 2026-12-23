@@ -721,7 +721,8 @@ function goalCheck(cb: Combat, newRound = false, g?: Game) {
   const k = goalOpen(cb, 'kill');
   if (k && goalUnits(cb, k.who!).every(u => u.dead)) goalDone(cb, true);
   const open = cb.goal?.status === 'open' ? cb.goal.g : undefined;
-  if (newRound && open?.by && cb.round >= open.by && open.kind !== 'win' && open.kind !== 'piece') {
+  // «Antes del asalto N»: al empezar ese asalto ya no se puede cumplir (también «venced antes de…», para que se vea tachado ya).
+  if (newRound && open?.by && cb.round >= open.by && open.kind !== 'piece') {
     if (open.leave) for (const u of goalUnits(cb, open.who!).filter(conscious)) { u.fled = true; u.plan = undefined; say(cb, `${u.name} ${open.leave}.`, 'big'); }
     goalDone(cb, false);
   }
@@ -838,7 +839,8 @@ function firePiece(g: Game, cb: Combat) {
   const pc = cb.goal!.g.piece!;
   const p = livePiece(cb)!;
   const eff = pc.fx;
-  if (goalOpen(cb, 'piece')) goalDone(cb, false);
+  // La catapulta (repeat) pide cortar su cuerda, no impedir el primer disparo: se cumple si se corta, aunque sea tarde.
+  if (goalOpen(cb, 'piece') && !eff.repeat) goalDone(cb, false);
   if (eff.spawn) {
     // Lo que anuncia la pieza se cumple siempre (el autor 2026-11-27: «suena el cuerno y no acude nadie»):
     // los refuerzos llegan aunque se pase el tope de enemigos del grupo; con las dos filas llenas, van atrás.
@@ -1863,7 +1865,8 @@ function finish(g: Game, cb: Combat, result: 'win' | 'lose' | 'fled') {
     msgs.push(why);
     cb.endLine = lastEvent?.replace(/[.!¡]+$/g, '') ?? why;
     const open = cb.goal?.status === 'open' ? cb.goal.g : undefined;
-    if (open) goalDone(cb, ['noflee', 'nodown', 'nosplit', 'noshriek', 'nostone', 'guard', 'piece'].includes(open.kind) || (open.kind === 'win' && cb.round < (open.by ?? 99)));
+    const intact = open?.kind === 'piece' && open.piece?.fx.repeat && !!livePiece(cb);
+    if (open) goalDone(cb, !intact && (['noflee', 'nodown', 'nosplit', 'noshriek', 'nostone', 'guard', 'piece'].includes(open.kind) || (open.kind === 'win' && cb.round < (open.by ?? 99))));
     let xp = cb.bonusXp ?? 0, gold = 0;
     // PX del SRD de los encuentros tal como están diseñados: llenan la barra con la proporción de la aventura (xpRatio).
     let srdXp = cb.bonusXp ?? 0;
