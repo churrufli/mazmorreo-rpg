@@ -12,7 +12,21 @@ test('las espadas del combate ganado quedan donde se luchó, no en la casilla de
   for (const u of cb.units.filter(x => x.side === 'enemy')) { u.hp = 0; u.dead = true; }
   devWin(g, cb);
   expect(g.wonAt?.z1_e01).toBe(hkey(g.pos));
-  expect(wonCell(g, 'z1_e01')).toBe(hkey(g.pos));
+  // El grupo luchó en la entrada: las espadas van a la casilla de al lado, no encima de la puerta (el autor 2026-12-23).
+  g.pos = [3, 8];
+  const cb2 = startCombat(g, 'z1_e01');
+  for (const u of cb2.units.filter(x => x.side === 'enemy')) { u.hp = 0; u.dead = true; }
+  devWin(g, cb2);
+  expect(wonCell(g, 'z1_e01')).toBe('3,8');
+});
+
+test('las espadas no tapan la entrada ni nada que se use', () => {
+  const g = game();
+  const cb = startCombat(g, 'z1_e01');
+  for (const u of cb.units.filter(x => x.side === 'enemy')) { u.hp = 0; u.dead = true; }
+  devWin(g, cb);
+  expect(g.wonAt?.z1_e01).toBe(hkey(plan('z1').start));
+  expect(wonCell(g, 'z1_e01')).not.toBe(hkey(plan('z1').start));
 });
 
 test('las partidas sin casilla apuntada usan la del grupo enemigo', () => {

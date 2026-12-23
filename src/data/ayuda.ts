@@ -123,6 +123,10 @@ export const NOVEDADES: { version: string; items: string[] }[] = [
     'Dificultad más pareja entre aventuras: la primera pantalla de Hondaroca es más suave (los goblins son esbirros también con el aliado) y en la cripta hay menos centinelas; la Tumba trae una poción de curación mayor al principio y algún enemigo menos, y Vharzûl es más duro (más PG, mejor puntería y un aliento más fuerte).',
     'El diario de la posada recoge las decisiones de cada aventura: qué escena era y qué elegisteis, sin las opciones que dejasteis atrás.',
     'Tiradas de sigilo, percepción y demás: mientras rueda el dado, el aviso solo dice qué se tira («Tirada de sigilo»). El resultado y su título salen al pararse el dado.',
+    'Nada tapa ya las hogueras, escaleras, entradas, salidas ni cofres del mapa: lo que cae al suelo y las espadas de un combate ganado quedan en la casilla libre de al lado. La poción del archivo de Hondaroca ya no cae sobre la trampilla del sótano.',
+    'Donde el mapa pintado ya trae la hoguera, en la playa de los restos, el descanso está encima de ella y solo brilla, sin otro icono. En la tumba falsa ya no hay un montón de arena que parecía otra escalera junto a la entrada.',
+    'Lo que apagáis con una decisión se queda en gris en el mapa: la hoguera del vigía y los cristales que alimentan el ritual en la isla.',
+    'Acertijos de los sótanos: en vez de flechas amarillas, una runa de oro que late en el borde de cada pieza y apunta hacia donde mira.',
   ] },
   { version: 'v0.150', items: [
     'En Android, las cartas de la mano de combate vuelven a verse con su ilustración y su marco, como en la web.',
