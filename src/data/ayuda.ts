@@ -124,6 +124,7 @@ export const NOVEDADES: { version: string; items: string[] }[] = [
     'El diario de la posada recoge las decisiones de cada aventura: qué escena era y qué elegisteis, sin las opciones que dejasteis atrás.',
     'Objetos nuevos del SRD. En las tiendas: estoque, lucero del alba, mangual, hacha de mano, ballesta pesada, cuero tachonado, camisa de malla, coraza, armadura de bandas y de placas, poción de trepar, poción de curación superior y la Lengua de fuego. En los cofres: capa élfica, brazales de arquería, diadema de intelecto, escudo centinela, anillo de resistencia, cuero tachonado +1 y poción de invulnerabilidad.',
     'En el pueblo, el Diario y la Galería llevan también su imagen.',
+    'Tiradas de sigilo, percepción y demás: mientras rueda el dado, el aviso solo dice qué se tira («Tirada de sigilo»). El resultado y su título salen al pararse el dado.',
   ] },
   { version: 'v0.150', items: [
     'En Android, las cartas de la mano de combate vuelven a verse con su ilustración y su marco, como en la web.',

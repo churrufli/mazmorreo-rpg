@@ -14,7 +14,7 @@ import type { DialogueLine, ShownRoll } from '../engine/dungeon';
 import type { Roll } from '../engine/combat';
 import { speaker } from '../engine/aventuras';
 import { dado } from '../sonido';
-import { ITEMS } from '../data/srd';
+import { ABIL_NAME, ITEMS, SKILLS } from '../data/srd';
 import { useEscritorio } from './escritorio';
 import { victoryLines } from './victoria';
 import { FichaObjeto } from './FichaObjeto';
@@ -212,9 +212,12 @@ function RollBadge({ r }: { r: ShownRoll }) {
       <View style={{ flex: 1, marginLeft: 10 }}>
         <Text style={st.rollTxt}>{r.text}</Text>
         {/* Si el resultado no cabe en una línea: letra algo menor, en dos líneas centradas. */}
-        {long
-          ? <Text style={[st.rollRes, st.rollResLong, { color: tc }]}>{calc}{'\n'}{res}</Text>
-          : <Text style={[st.rollRes, { color: tc }]}>{calc} · {res}</Text>}
+        {/* Mientras gira, el resultado no se ve (el autor 2026-12-23): así no parece decidido de antemano. */}
+        {rolling
+          ? <Text style={[st.rollRes, long && st.rollResLong, { color: C.textDim }]}>…{long ? '\n ' : ''}</Text>
+          : long
+            ? <Text style={[st.rollRes, st.rollResLong, { color: tc }]}>{calc}{'\n'}{res}</Text>
+            : <Text style={[st.rollRes, { color: tc }]}>{calc} · {res}</Text>}
       </View>
     </Animated.View>
   );
@@ -356,6 +359,15 @@ function SceneResult({ res, items }: { res: ReturnType<typeof sceneResult>; item
  * Ventana de aviso con entrada animada. Va mostrando por pasos: la imagen (el cofre se abre),
  * cada tirada con su dado y al final el texto y los botones. Tocarla enseña todo de golpe.
  */
+/** Título neutro mientras rueda el dado («Tirada de sigilo»): el de verdad desvelaría el resultado. */
+export function rollTitle(r: ShownRoll) {
+  const test = [...Object.values(SKILLS).map(x => x.name), ...Object.values(ABIL_NAME), 'Salvación']
+    .sort((a, b) => b.length - a.length)
+    .find(n => r.text.startsWith(`${n} de `) || r.text.endsWith(`: ${n}`));
+  if (test) return `Tirada de ${test.toLowerCase()}`;
+  return / intenta desactivar/.test(r.text) ? 'Tirada para desactivar' : 'Tirada';
+}
+
 export function Message({ title, lines, choice, table, intro, img, img2, items, portrait, rolls = [], bg, low, onDone, children, celebrate, foe, hold = 0 }: MessageProps) {
   const pop = useRef(new Animated.Value(0)).current;
   const [shown, show] = useHold(hold);
@@ -377,7 +389,16 @@ export function Message({ title, lines, choice, table, intro, img, img2, items, 
   }, [steps, img2]);
   const opened = img2 && k >= 1;
   const rollsShown = rolls.slice(0, Math.max(0, k - (img2 ? 1 : 0)));
-  const done = k >= steps;
+  // El último dado tarda en pararse: hasta entonces ni título de resultado ni texto (también si se toca para adelantar).
+  const [still, setStill] = useState(!rolls.length);
+  const allRolled = rollsShown.length >= rolls.length;
+  useEffect(() => {
+    if (!allRolled || still) return;
+    const t = setTimeout(() => setStill(true), pace(550));
+    return () => clearTimeout(t);
+  }, [allRolled]); // eslint-disable-line react-hooks/exhaustive-deps
+  const done = k >= steps && still;
+  const shownTitle = rolls.length && !done ? rollTitle(rolls[0]) : title;
   const scale = pop.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] });
   // Las líneas del final entran en cascada (muy rápida: el texto se puede leer enseguida).
   const step = fxOn() ? 70 : 0;
@@ -386,7 +407,7 @@ export function Message({ title, lines, choice, table, intro, img, img2, items, 
   const shownItems = res ? undefined : items;
   const panel = (
     <Animated.View style={{ width: esc.on ? Math.min(480, esc.col * 0.88) : '88%', opacity: pop, transform: [{ scale }] }}>
-      <Pressable onPress={() => setK(steps)} accessibilityLabel={title}>
+      <Pressable onPress={() => setK(steps)} accessibilityLabel={shownTitle}>
         <Panel style={st.msgPanel}>
           {portrait ? <View style={{ alignSelf: 'center', marginBottom: 6 }}><Portrait img={portrait} size={84} /></View> : null}
           {img && foe ? <FoeMedal img={img} /> : img ? (
@@ -395,7 +416,10 @@ export function Message({ title, lines, choice, table, intro, img, img2, items, 
               {opened && fxFull() ? <Glints size={110} /> : null}
             </View>
           ) : null}
-          {celebrate ? <TitlePunch><Text {...heading(1)} style={[st.msgTitle, st.winTitle]}>{title}</Text></TitlePunch> : <Text {...heading(1)} style={st.msgTitle}>{title}</Text>}
+          {celebrate ? <TitlePunch><Text {...heading(1)} style={[st.msgTitle, st.winTitle]}>{title}</Text></TitlePunch>
+            : shownTitle !== title ? <Text {...heading(1)} style={st.msgTitle}>{shownTitle}</Text>
+            : rolls.length ? <FadeIn key="t" from={0} duration={fxOn() ? DUR.panel : 0}><Text {...heading(1)} style={st.msgTitle}>{title}</Text></FadeIn>
+            : <Text {...heading(1)} style={st.msgTitle}>{title}</Text>}
           <View style={st.rule} />
           {intro ? <Text style={[st.msgLine, TYPE.subtitle]}>{intro}</Text> : null}
           {choice ? <View style={st.choice}><Text style={st.choiceTag}>ELEGISTEIS</Text><Text style={st.choiceTxt}>{choice}</Text></View> : null}
