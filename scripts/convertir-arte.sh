@@ -48,7 +48,7 @@ for f in "$SRC"/mapa/transparentes/*.png; do n=$(name "$f"); case "$n" in poza_r
 # Sin recorte ni recentrado (los estados de un elemento deben conservar el mismo encuadre): ver convertir-dinamicos.py.
 for f in "$SRC"/mapa/dinamicos/*.png; do [ -e "$f" ] || continue; python3 "$(dirname "$0")/convertir-dinamicos.py" "$f" "$OUT/$(name "$f").webp"; done
 for f in "$SRC"/objetos/*.* "$SRC"/efectos/*.*; do
-  n=$(name "$f"); case "$n" in llave) cutout "$f" 256 "$OUT/$n.webp" 882,294;; arco_*|periapto_*|red|simbolo_sagrado|amuleto_corteza|anillo_calor|anillo_colmillo|sello_deshielo) cutout "$f" 256 "$OUT/$n.webp" todo;; *) cutout "$f" 256 "$OUT/$n.webp";; esac; done
+  n=$(name "$f"); case "$n" in llave) cutout "$f" 256 "$OUT/$n.webp" 882,294;; arco_*|periapto_*|red|simbolo_sagrado|amuleto_corteza|anillo_calor|anillo_colmillo|sello_deshielo|mangual|ballesta_pesada|armadura_bandas|diadema_intelecto|anillo_resistencia) cutout "$f" 256 "$OUT/$n.webp" todo;; *) cutout "$f" 256 "$OUT/$n.webp";; esac; done
 # Aliados del bosque y de la montaña (banco de PNJ) y la abuela Brezna.
 for p in 3.37_abuela_ortiga:abuela_ortiga pnj_exploradora_elfa_pelirroja:ally_maren pnj_monje_calvo_farol:ally_anselmo \
   pnj_guerrera_escudo_arbol_v1:ally_ivelle pnj_mago_anciano_v1:ally_telmo \
