@@ -371,7 +371,7 @@
                 },
                 {
                   "speaker": "narrator",
-                  "text": "Entre su oro brillan monedas con una serpiente enroscada. «Las paga el hombre de los mapas, el de las gafas de latón»."
+                  "text": "Entre su oro brillan monedas con una serpiente enroscada. «Las paga el hombre de los mapas, un tal Morvan»."
                 },
                 {
                   "speaker": "hero",
@@ -1480,10 +1480,7 @@
               "lock_dc": null,
               "gold": 9,
               "item": {
-                "id": "battleaxe_plus_one",
-                "name": "Hacha de guerra +1",
-                "srd_item": "Weapon, +1",
-                "description": "Hacha de guerra mágica con +1 a ataque y daño."
+                "id": "potion_healing"
               }
             },
             {
@@ -2451,10 +2448,7 @@
               "lock_dc": null,
               "gold": 8,
               "item": {
-                "id": "old_map",
-                "name": "Plano de los túneles",
-                "srd_item": null,
-                "description": "Plano deteriorado de las galerías de la fortaleza."
+                "id": "headband_intellect"
               }
             },
             {
@@ -3687,10 +3681,7 @@
               "lock_dc": null,
               "gold": 12,
               "item": {
-                "id": "gem_ice",
-                "name": "Cuarzo glaciar",
-                "srd_item": null,
-                "description": "Piedra semipreciosa extraída de la cueva."
+                "id": "sentinel_shield"
               }
             },
             {
@@ -4546,7 +4537,11 @@
       "spear",
       "cold_resistance_potion",
       "scroll_guiding_bolt",
-      "scroll_burning_hands"
+      "scroll_burning_hands",
+      "heavy_crossbow",
+      "breastplate",
+      "splint_armor",
+      "potion_climbing"
     ],
     "prices_gp": {
       "hide_armor": 10,
@@ -4656,10 +4651,13 @@
               "lock_dc": null,
               "gold": 60,
               "item": {
-                "id": "potion_healing"
+                "id": "battleaxe_plus_one",
+                "name": "Hacha de guerra +1",
+                "srd_item": "Weapon, +1",
+                "description": "Hacha de guerra mágica con +1 a ataque y daño."
               },
               "flag": "mx_paga",
-              "flag_text": "Es la paga de los kobolds: monedas de Arenaroja que les trajo un cartógrafo de gafas de latón. Os la lleváis. Sin paga, ningún kobold acudirá a defender a Vharzûl."
+              "flag_text": "Es la paga de los kobolds: monedas de Arenaroja que les trajo un cartógrafo llamado Morvan. Os la lleváis. Sin paga, ningún kobold acudirá a defender a Vharzûl."
             }
           ]
         }

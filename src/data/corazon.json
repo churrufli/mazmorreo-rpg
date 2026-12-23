@@ -1304,10 +1304,7 @@
               "lock_dc": null,
               "gold": 5,
               "item": {
-                "id": "longbow_plus1",
-                "name": "Arco largo +1",
-                "srd_item": "Longbow +1",
-                "description": "+1 a las tiradas de ataque y daño. Arco élfico de tejo."
+                "id": "antidote"
               }
             },
             {
@@ -2164,7 +2161,7 @@
               "lock_dc": null,
               "gold": 12,
               "item": {
-                "id": "antidote"
+                "id": "bracers_archery"
               }
             },
             {
@@ -2852,7 +2849,7 @@
               "decision": true,
               "on_return": true,
               "after": "b4_r05",
-              "text": "Un bandido deja caer su arma. «Brezna me prometió una salida. Ahora sé que nos trajo para atraparnos». Añade que a Brezna la visitaba un forastero con gafas de latón y abrigo azul: «Él le enseñó a escuchar bajo las raíces».",
+              "text": "Un bandido deja caer su arma. «Brezna me prometió una salida. Ahora sé que nos trajo para atraparnos». Añade que a Brezna la visitaba un cartógrafo llamado Morvan: «Él le enseñó a escuchar bajo las raíces».",
               "question": "¿Qué le decís?",
               "options": [
                 {
@@ -3238,7 +3235,7 @@
               "lock_dc": null,
               "gold": 4,
               "item": {
-                "id": "antidote"
+                "id": "elven_cloak"
               }
             },
             {
@@ -4063,7 +4060,7 @@
         },
         {
           "id": "b4_r05",
-          "name": "Máscara caída",
+          "name": "La puerta de raíces",
           "description": "Brezna espera junto a una puerta de raíces.",
           "kind": "room",
           "size_hexes": 6,
@@ -4131,7 +4128,7 @@
               "enemies": [
                 {
                   "srd_creature": "Green Hag",
-                  "name": "Brezna, la bruja del bosque",
+                  "name": "Brezna",
                   "count": 1,
                   "row": "back",
                   "weapon": null,
@@ -4950,7 +4947,11 @@
       "oil_flask",
       "potion_resistance_fire",
       "scroll_cure_wounds",
-      "scroll_magic_missile"
+      "scroll_magic_missile",
+      "rapier",
+      "handaxe",
+      "studded_leather",
+      "chain_shirt"
     ],
     "vegahumbria": [
       "dagger",
@@ -4961,7 +4962,11 @@
       "potion_poison_resistance",
       "basic_poison",
       "scroll_bless",
-      "scroll_sleep"
+      "scroll_sleep",
+      "morningstar",
+      "flail",
+      "studded_leather",
+      "potion_climbing"
     ],
     "nota": "Iconos nuevos: alchemists_fire 6.27, acid_vial 6.28, holy_water 6.29, net 6.30, potion_poison_resistance 6.31, rope 6.19."
   },
@@ -5065,10 +5070,13 @@
               "lock_dc": null,
               "gold": 12,
               "item": {
-                "id": "antidote"
+                "id": "longbow_plus1",
+                "name": "Arco largo +1",
+                "srd_item": "Longbow +1",
+                "description": "+1 a las tiradas de ataque y daño. Arco élfico de tejo."
               },
               "flag": "bx_savia",
-              "flag_text": "Es savia negra, preparada para alimentar algo que vive en lo más hondo del bosque. La receta lleva la letra de un cartógrafo de gafas de latón. Rompéis los tarros: lo que se alimente de ella ya no podrá curarse así."
+              "flag_text": "Es savia negra, preparada para alimentar algo que vive en lo más hondo del bosque. La receta va firmada por un tal Morvan, cartógrafo. Rompéis los tarros: lo que se alimente de ella ya no podrá curarse así."
             }
           ]
         }

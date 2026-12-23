@@ -10,7 +10,7 @@ import { migrateGame } from './engine/copia';
 import { guide } from './engine/guia';
 import { stabilize } from './engine/muerte';
 import { finaleIntro, finaleNerea, finaleOver, gameOver, giveBack, rob, robLines } from './engine/isla';
-import { plan, markReturn, react, atEntrance, atTownRest, backToPrevious, previousZone, rereadAt, bossEncounter, devPass, doRest, dropKey, enterZone, Ev, findPath, giveItem, storeTrophies, Hex, hkey, neighbors, passable, pathToward, step, trap, logEvs, lastTime } from './engine/dungeon';
+import { plan, markReturn, react, atEntrance, atTownRest, backToPrevious, previousZone, rereadAt, bossEncounter, devPass, doRest, dropKey, hereKey, enterZone, Ev, findPath, giveItem, storeTrophies, Hex, hkey, neighbors, passable, pathToward, step, trap, logEvs, lastTime } from './engine/dungeon';
 import { pieceAt, touchPiece } from './engine/acertijos';
 import { ADVS, ADV_LIST, AdvId, TOWNS, TownId, advOf, firstZone, wonAdv } from './engine/aventuras';
 import { ITEMS } from './data/srd';
@@ -438,7 +438,7 @@ export const useStore = create<State>((set, get) => {
       c.items = c.items.filter(i => i.uid !== uid);
       const k = dropKey(g);
       g.drops = { ...g.drops, [k]: [...(g.drops?.[k] ?? []), it] };
-      g.note = `${c.name} deja ${ITEMS[it.id].name} en el suelo. Seguirá aquí cuando vuelvas.`;
+      g.note = `${c.name} deja ${ITEMS[it.id].name} en el suelo${k === hereKey(g) ? '' : ', justo al lado'}. Seguirá aquí cuando vuelvas.`;
     }, true),
     sceneChoose: (i, charId, force20) => {
       const ev = get().queue[0];
@@ -467,7 +467,7 @@ export const useStore = create<State>((set, get) => {
       return ev ? advance(g, [ev, ...get().queue]) : undefined;
     }, true),
     pickUp: () => mutate(g => {
-      const k = dropKey(g);
+      const k = hereKey(g);
       const left = [];
       const got: string[] = [];
       for (const it of g.drops?.[k] ?? []) {

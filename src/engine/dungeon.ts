@@ -6,7 +6,7 @@ import { DESIGN_ITEM, ITEMS } from '../data/srd';
 import { PLACE_LINES } from '../data/comentarios';
 import { die, pick, roll } from './rng';
 import {
-  Char, MAX_ITEMS, abilMod, allyFor, createAlly, isDown, newItem, passivePerception, raiseTo, sightRadius, shortRest, shortRestGain, longRest, needsRest,
+  Char, Item, MAX_ITEMS, abilMod, allyFor, createAlly, isDown, newItem, passivePerception, raiseTo, sightRadius, shortRest, shortRestGain, longRest, needsRest, weapons,
 } from './rules';
 import type { Game } from './game';
 import { bleed } from './muerte';
@@ -19,8 +19,10 @@ export const DIRS: Hex[] = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
 export const hdist = (a: Hex, b: Hex) => (Math.abs(a[0] - b[0]) + Math.abs(a[0] + a[1] - b[0] - b[1]) + Math.abs(a[1] - b[1])) / 2;
 export const neighbors = (h: Hex): Hex[] => DIRS.map(d => [h[0] + d[0], h[1] + d[1]]);
 
-export interface Mark { q: number; r: number; kind: string; id: string; path?: string[] }
-interface ZonePlan { rooms: string[]; start: Hex; cells: [number, number, number][]; marks: Mark[] }
+/** off: bandera que apaga ese decorado (una decisión lo ha dejado inservible y se ve en gris). */
+export interface Mark { q: number; r: number; kind: string; id: string; path?: string[]; off?: string }
+/** pintado: casillas donde el mapa pintado ya enseña la hoguera o la escalera (no se dibuja el icono encima). */
+interface ZonePlan { rooms: string[]; start: Hex; cells: [number, number, number][]; marks: Mark[]; pintado?: string[] }
 const PLAN = P.zones as unknown as Record<string, ZonePlan>;
 
 export type Zone = Design['zones'][number];
@@ -353,6 +355,7 @@ export type Ev =
   | { kind: 'approach'; id: string }
   | { kind: 'dialogue'; lines: DialogueLine[] }
   | { kind: 'msg'; title: string; lines: string[]; /** Resultado de una decisión: la opción elegida (es la primera línea). */ choice?: string; table?: [string, string][]; intro?: string; bg?: ImgKey; img?: ImgKey; img2?: ImgKey; /** Objetos (id de ITEMS, que se pueden tocar para leerlos) o imágenes sueltas. */ items?: string[]; portrait?: ImgKey; rolls?: ShownRoll[]; save?: boolean; pass?: string;
+      /** Título con celebración (arma mejor). */ celebrate?: boolean;
       /** «La última vez…»: los mismos datos por partes, para enseñarlos como resumen visual. */ recap?: { adv: string; place: string; room?: string; goal: string; last?: string } }
   | { kind: 'rest'; id: string; long: boolean; name: string; text: string }
   | { kind: 'scene'; id: string }
@@ -446,7 +449,7 @@ export function step(g: Game, to: Hex, free = false): Ev[] {
   }
   if (hkey(g.prev) !== k && atEntrance(g)) return [{ kind: 'back' }];
   for (const m of marksAt(g.zone, k)) {
-    if (m.kind === 'chest' && g.chestLeft?.[m.id]?.length) evs.push(chestLeftovers(g, m.id));
+    if (m.kind === 'chest' && g.chestLeft?.[m.id]?.length) evs.push(...chestLeftovers(g, m.id));
     const fled = m.kind === 'scene' ? sceneFight(g, m.id) : undefined;
     if (fled && !evs.some(x => x.kind === 'combat')) evs.push({ kind: 'combat', id: fled });
     if (g.done.includes(m.id)) continue;
@@ -458,7 +461,7 @@ export function step(g: Game, to: Hex, free = false): Ev[] {
       const o = contentById(m.id)!.c.obstacle as Obstacle | undefined;
       const pass = o ? (m.id === door ? tried : obstacle(g, m.id, o)) : undefined;
       if (pass) evs.push(pass.ev);
-      if (!o || pass?.open) evs.push(chest(g, m.id));
+      if (!o || pass?.open) evs.push(...chest(g, m.id));
     }
     if (m.kind === 'rest') {
       const c = contentById(m.id)!.c;
@@ -523,8 +526,9 @@ export function secretPotions(g: Game) {
   for (const m of plan(g.zone).marks) {
     const done = `${m.id}_potion`;
     if (m.kind !== 'secret' || !m.path?.length || !g.found.includes(m.id) || g.done.includes(done)) continue;
-    const taken = new Set(plan(g.zone).marks.filter(o => o.kind !== 'secret').map(o => `${o.q},${o.r}`));
-    const cell = [...m.path].reverse().find(k => !taken.has(k)) ?? m.path[m.path.length - 1];
+    // Nunca encima de lo que se usa (la trampilla de un sótano, un cofre, la entrada del pasadizo).
+    const taken = new Set([...plan(g.zone).marks.filter(o => o.kind !== 'secret').map(o => `${o.q},${o.r}`), ...busyCells(g.zone)]);
+    const cell = [...m.path].reverse().find(k => !taken.has(k)) ?? freeCellNear(g, g.zone, m.path[m.path.length - 1]);
     const k = `${g.zone}:${cell}`;
     g.drops = { ...g.drops, [k]: [...(g.drops?.[k] ?? []), newItem('potion_healing')] };
     g.done.push(done);
@@ -548,7 +552,48 @@ export function encounterCell(id: string): string | undefined {
 /** Casilla donde se venció a cada grupo (donde estaba el grupo al luchar); si no se apuntó, la de origen del enemigo. */
 export function wonCell(g: Game, id: string): string | undefined {
   if (!g.done.includes(id) || (g.fallen?.[id] && !Object.keys(g.fallen[id]).length)) return undefined;
-  return g.wonAt?.[id] ?? encounterCell(id);
+  const k = g.wonAt?.[id] ?? encounterCell(id);
+  const zone = contentById(id)?.zone;
+  return k && zone ? freeCellNear(g, zone, k) : k;
+}
+
+/** Marcas que se usan al pisarlas o tocarlas: hogueras, escaleras, entradas, salidas, puertas, cofres, escenas... */
+const BUSY_KINDS = new Set(['rest', 'exit', 'cellar', 'stairs', 'door', 'lever', 'gate', 'chest', 'scene', 'secret']);
+/** Casillas con algo que se usa: encima no se deja ni se dibuja nada más (objetos, espadas de un combate) (el autor 2026-12-23). */
+export function busyCells(zone: string): Set<string> {
+  const p = plan(zone);
+  return new Set([hkey(p.start), ...p.marks.filter(m => BUSY_KINDS.has(m.kind)).map(m => `${m.q},${m.r}`)]);
+}
+
+/** La casilla libre que se pisa más cerca de k (la propia k si no tiene nada que se use). */
+export function freeCellNear(g: Game, zone: string, k: string): string {
+  const busy = busyCells(zone);
+  if (!busy.has(k)) return k;
+  const pass = passable(g, zone);
+  const seen = new Set([k]);
+  const queue = [k];
+  while (queue.length) {
+    for (const n of neighbors(queue.shift()!.split(',').map(Number) as Hex)) {
+      const nk = hkey(n);
+      if (seen.has(nk) || !pass.has(nk)) continue;
+      if (!busy.has(nk)) return nk;
+      seen.add(nk);
+      queue.push(nk);
+    }
+  }
+  return k;
+}
+
+/** Partidas con objetos en el suelo de una casilla que se usa (la poción en la trampilla del archivo): al lado. */
+export function fixBusyDrops(g: Game) {
+  for (const [key, items] of Object.entries(g.drops ?? {})) {
+    const [zone, k] = key.split(':');
+    if (!items.length || !plan(zone)) continue;
+    const to = `${zone}:${freeCellNear(g, zone, k)}`;
+    if (to === key) continue;
+    g.drops![to] = [...(g.drops![to] ?? []), ...items];
+    delete g.drops![key];
+  }
 }
 
 /** Los que cayeron en los combates ganados en esta casilla, con su número. */
@@ -873,9 +918,36 @@ export function storeTrophies(g: Game) {
 
 export function giveItem(g: Game, itemId: string): Char | undefined {
   if (isTrophy(itemId)) { g.trophies = [...new Set([...(g.trophies ?? []), itemId])]; return g.party.find(c => c.isHero); }
-  const holder = g.party.find(c => !c.dead && c.items.length < MAX_ITEMS);
+  const room = g.party.filter(c => !c.dead && c.items.length < MAX_ITEMS);
+  // Un arma va a quien la vaya a llevar en lugar de la suya (el autor 2026-12-23).
+  const holder = (ITEMS[itemId]?.weapon && room.find(c => upgradeOver(c, itemId))) || room[0];
   if (holder) holder.items.push(newItem(itemId));
   return holder;
+}
+
+/** El arma que c lleva ahora y que esa arma nueva superaría (misma clase: cuerpo a cuerpo o distancia). */
+function upgradeOver(c: Char, itemId: string): Item | undefined {
+  const w = ITEMS[itemId]?.weapon;
+  if (!w) return undefined;
+  const now = weapons(c).find(i => !!ITEMS[i.id].weapon!.ranged === !!w.ranged);
+  return now && weapons({ ...c, items: [...c.items, newItem(itemId)] }).every(i => i !== now) ? now : undefined;
+}
+
+/**
+ * Anuncio especial al conseguir un arma mejor que la que se lleva (el autor 2026-12-23): qué es y que se la equipa.
+ * Se llama justo después de giveItem: el arma nueva es la última de la mochila.
+ */
+export function newWeaponEv(c: Char | undefined, itemId: string): Ev | undefined {
+  const w = ITEMS[itemId]?.weapon;
+  const it = c && [...c.items].reverse().find(i => i.id === itemId);
+  if (!c || !w || !it || !weapons(c).includes(it)) return undefined;
+  const before = upgradeOver({ ...c, items: c.items.filter(i => i !== it) }, itemId);
+  if (!before) return undefined;
+  const name = c.name.split(' ')[0];
+  return {
+    kind: 'msg', title: '¡Arma mejor!', img: ITEMS[itemId].img as ImgKey, celebrate: true, save: true,
+    lines: [`${name} consigue: ${ITEMS[itemId].name}.`, `Es mejor que su ${ITEMS[before.id].name.toLowerCase()}: ${name} se la equipa.`, ITEMS[itemId].desc],
+  };
 }
 
 /** Obstáculo que guarda un cofre: lo que hace falta para pasarlo y qué pasa si no se tiene. */
@@ -920,13 +992,13 @@ function obstacle(g: Game, id: string, o: Obstacle): { ev: Ev; open: boolean } {
 
 /** Modo desarrollador: supera un obstáculo cerrado (se abre su cofre) o abre la salida de la zona sin la llave. */
 export function devPass(g: Game, id: string): Ev[] {
-  if (contentById(id)?.c.obstacle) return g.done.includes(id) ? [] : [chest(g, id)];
+  if (contentById(id)?.c.obstacle) return g.done.includes(id) ? [] : chest(g, id);
   g.done.push(`${g.zone}_open`);
   const sum = zoneSummary(g);
   return [...(sum ? [sum] : []), { kind: 'zone', to: id }];
 }
 
-function chest(g: Game, id: string): Ev {
+function chest(g: Game, id: string): Ev[] {
   g.done.push(id);
   const c = contentById(id)!.c;
   g.gold += c.gold;
@@ -934,6 +1006,7 @@ function chest(g: Game, id: string): Ev {
   const lines = [`Dentro hay ${c.gold} monedas de oro.`];
   const items: string[] = [];
   const left: string[] = [];
+  const news: Ev[] = [];
   // Algunos cofres guardan más de un objeto (`more_items`), como el del rodeo del Bosque profundo.
   for (const it of [c.item, ...(c.more_items ?? [])]) {
     if (!it) continue;
@@ -942,33 +1015,41 @@ function chest(g: Game, id: string): Ev {
       const who = giveItem(g, itemId);
       items.push(itemId);
       if (!who) left.push(itemId);
+      const up = newWeaponEv(who, itemId);
+      if (up) news.push(up);
       lines.push(isTrophy(itemId) ? `${ITEMS[itemId].name}: trofeo de la aventura. Se guardará en el baúl de la posada.` : who ? `${who.name} guarda: ${ITEMS[itemId].name}.` : NO_ROOM(ITEMS[itemId].name));
     }
   }
   if (left.length) g.chestLeft = { ...g.chestLeft, [id]: left };
   // Lo que guarda el cofre de un sótano debilita al jefe de la aventura (bossPrep).
   if (c.flag && !g.flags?.includes(c.flag)) { g.flags = [...(g.flags ?? []), c.flag]; lines.push(c.flag_text); }
-  return { kind: 'msg', title: 'Cofre', img: 'cofre_cerrado', img2: 'cofre_abierto', items: ['monedas', ...items], lines, save: true };
+  return [{ kind: 'msg', title: 'Cofre', img: 'cofre_cerrado', img2: 'cofre_abierto', items: ['monedas', ...items], lines, save: true }, ...news];
 }
 
 const NO_ROOM = (name: string) => `No hay sitio para ${name}: se queda en el cofre. Deja algo en el suelo (toca una carta del grupo) y vuelve a por él; lo que sobre lo puedes vender en la tienda del pueblo.`;
 
 /** Cofre ya abierto con objetos que no cupieron: se intenta guardarlos otra vez. */
-function chestLeftovers(g: Game, id: string): Ev {
+function chestLeftovers(g: Game, id: string): Ev[] {
   const left = g.chestLeft![id];
   const lines: string[] = [];
   const keep: string[] = [];
+  const news: Ev[] = [];
   for (const itemId of left) {
     const who = giveItem(g, itemId);
+    const up = newWeaponEv(who, itemId);
+    if (up) news.push(up);
     if (who) lines.push(`${who.name} guarda: ${ITEMS[itemId].name}.`);
     else { keep.push(itemId); lines.push(NO_ROOM(ITEMS[itemId].name)); }
   }
   g.chestLeft = { ...g.chestLeft, [id]: keep };
-  return { kind: 'msg', title: 'Cofre', img: 'cofre_abierto', items: left, lines, save: true };
+  return [{ kind: 'msg', title: 'Cofre', img: 'cofre_abierto', items: left, lines, save: true }, ...news];
 }
 
 /** Clave de una casilla para los objetos tirados en el suelo. */
-export const dropKey = (g: Game) => `${g.zone}:${hkey(g.pos)}`;
+/** Donde se deja lo que cae al suelo: la casilla del grupo o, si en ella hay algo que se usa, la libre más cercana. */
+export const dropKey = (g: Game) => `${g.zone}:${freeCellNear(g, g.zone, hkey(g.pos))}`;
+/** Lo que hay en el suelo de la casilla del grupo (lo que se puede recoger). */
+export const hereKey = (g: Game) => `${g.zone}:${hkey(g.pos)}`;
 
 /**
  * Trampas a una casilla del grupo: si la Percepción pasiva del más atento llega a la CD, se ven antes de pisarlas.

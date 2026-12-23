@@ -4,10 +4,10 @@ import { giveItem, isTrophy } from './dungeon';
 import type { Game } from './game';
 import { Char, MAX_ITEMS, allyFor, createAlly, mainAbil, makeChar, newItem, raiseTo } from './rules';
 
-/** Equipo permanente (armas, varitas, objetos maravillosos...) que se encuentra en los cofres de una aventura. */
+/** Equipo permanente (armas, varitas, objetos maravillosos...) que se encuentra en los cofres de una aventura, sótano incluido. */
 const GEAR = ['weapon', 'wand', 'wondrous', 'armor', 'shield'];
 const gearOf = (a: AdvId) =>
-  ADVS[a].data.zones.flatMap(z => z.rooms.flatMap(r => r.contents as any[]))
+  [...ADVS[a].data.zones, ...((ADVS[a].data as any).cellars ?? [])].flatMap(z => z.rooms.flatMap((r: any) => r.contents as any[]))
     .filter(c => c.type === 'chest' && c.item)
     .map(c => DESIGN_ITEM[c.item.id] ?? c.item.id)
     .filter(id => ITEMS[id] && GEAR.includes(ITEMS[id].kind) && !isTrophy(id));

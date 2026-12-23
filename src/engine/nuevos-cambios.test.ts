@@ -1,6 +1,6 @@
 // Cambios pedidos por el autor el 2026-11-10 (hilo «Recoger nuevos cambios»).
 import { newGame } from './game';
-import { ZONE_IDS, enterZone, keyCell, plan, secretPotions, sceneFight, step, Ev } from './dungeon';
+import { ZONE_IDS, busyCells, enterZone, keyCell, plan, secretPotions, sceneFight, step, Ev } from './dungeon';
 import { chooseOption, sceneById } from './escenas';
 import { actionsFor, current, endTurn, enemyTurn, perform, planAll, startCombat, targetsFor, withDice, conscious } from './combat';
 import { createAlly } from './rules';
@@ -25,9 +25,13 @@ describe('áreas que se abren con una decisión', () => {
       for (const m of secrets) g.found.push(m.id);
       secretPotions(g);
       secretPotions(g);
-      for (const m of secrets) {
-        const potions = Object.entries(g.drops ?? {}).filter(([k, items]) => m.path!.includes(k.split(':')[1]) && items.some(i => i.id === 'potion_healing'));
-        expect(potions).toHaveLength(1);
+      // Una por área, en el propio pasadizo; la de la trampilla de un sótano, en la casilla libre de al lado (el autor 2026-12-23).
+      const busy = busyCells(zone);
+      const all = Object.entries(g.drops ?? {}).flatMap(([k, items]) => items.filter(i => i.id === 'potion_healing').map(() => k.split(':')[1]));
+      expect(all).toHaveLength(secrets.length);
+      for (const k of all) expect(busy.has(k)).toBe(false);
+      for (const m of secrets.filter(x => x.path!.some(k => !busy.has(k) && !p.marks.some(o => o.kind !== 'secret' && `${o.q},${o.r}` === k)))) {
+        expect(all.some(k => m.path!.includes(k))).toBe(true);
       }
     });
   }

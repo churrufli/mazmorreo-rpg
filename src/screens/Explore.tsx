@@ -16,10 +16,10 @@ import { SvgFaceImage } from '../ui/FaceImage';
 import { Escena } from '../ui/Escena';
 import { firstFoe, sceneById, sceneSpent } from '../engine/escenas';
 import { dying, medic } from '../engine/muerte';
-import { neighbors, townRest, rereadAt, sceneOn, sceneFight, wonCell, itemOutside, FLOOR_PROPS, OVER_PROPS, bossEncounter, contentById, npcSpots, pendingAllies, zoneProgress, objective, objectiveHints, Hex, KEY_ITEM, atTownRest, blockedCells, bridgedWater, keyCell, cellMap, dropKey, hkey, passable, disarmBonus, plan, previousZone, visibleCells, zoneArt, zoneById, cellarParent } from '../engine/dungeon';
+import { neighbors, townRest, rereadAt, sceneOn, sceneFight, wonCell, itemOutside, FLOOR_PROPS, OVER_PROPS, bossEncounter, contentById, npcSpots, pendingAllies, zoneProgress, objective, objectiveHints, Hex, KEY_ITEM, atTownRest, blockedCells, bridgedWater, keyCell, cellMap, hereKey, hkey, passable, disarmBonus, plan, previousZone, visibleCells, zoneArt, zoneById, cellarParent } from '../engine/dungeon';
 import { ADVS, TOWNS, advOf } from '../engine/aventuras';
 import { CLASSES, ITEMS, SKILLS } from '../data/srd';
-import { STUDY_DC, foeCount, sneakDc, studyWho, talked } from '../engine/sorpresa';
+import { STUDY_DC, foeCount, knownTraits, sneakDc, studyWho, talked } from '../engine/sorpresa';
 import { MONSTERS } from '../data/srd';
 import { CardInfo, CardModal, Slots, charInfo } from '../ui/Card';
 import { Dialogue, FadeIn, HOLD_MS, Message, Portrait, Recap } from '../ui/Overlays';
@@ -115,6 +115,25 @@ function PathGlow({ points }: { points: string }) {
   return <AnimatedPolygon points={points} fill="#f8d56c" opacity={light} />;
 }
 
+
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+
+/**
+ * Hoguera, escalera o entrada que ya trae el mapa pintado: en vez de repetirla con un icono encima,
+ * un brillo dorado suave que late para que se vea que se puede usar (el autor 2026-12-23).
+ */
+function Brillo({ x, y }: { x: number; y: number }) {
+  const v = useRef(new Animated.Value(0.35)).current;
+  useEffect(() => {
+    const a = Animated.loop(Animated.sequence([
+      Animated.timing(v, { toValue: 0.85, duration: 1300, easing: Easing.inOut(Easing.sin), useNativeDriver: false }),
+      Animated.timing(v, { toValue: 0.35, duration: 1300, easing: Easing.inOut(Easing.sin), useNativeDriver: false }),
+    ]));
+    a.start();
+    return () => a.stop();
+  }, [v]);
+  return <AnimatedCircle cx={x} cy={y} r={S * 0.95} fill="url(#brillo)" opacity={v} />;
+}
 
 /** Casilla que acaba de aparecer entre la niebla: un velo negro que se desvanece. */
 function Reveal({ points, delay }: { points: string; delay: number }) {
@@ -477,7 +496,7 @@ export function Explore() {
   // Fichas del grupo: una por fila con uno o dos personajes; en dos columnas con tres o cuatro.
   const twoCols = g.party.length > 1;
   const partyH = Math.ceil(g.party.length / (twoCols ? 2 : 1)) * 50 + 14;
-  const here = g.drops?.[dropKey(g)] ?? [];
+  const here = g.drops?.[hereKey(g)] ?? [];
   const restImg: ImgKey = ADVS[advOf(g.zone)].restImg;
   const townName = TOWNS[ADVS[advOf(g.zone)].town].name;
   // Ambientación (luces, bruma, motas, agua): decorativa, se para con una ventana encima o la app en segundo plano.
@@ -491,9 +510,13 @@ export function Explore() {
   }, [g.zone, quake]);
   const ambOn = useAmbientActive(!head && !sheet && !showLog && !showOpts && !showInfo);
   const visKey = `${g.zone}:${vis.size}:${pass.size}:${g.visited.length}`;
+  // Decorado que una decisión ha dejado inservible (la hoguera del vigía apagada): en gris y sin su luz (el autor 2026-12-23).
+  const isOff = (m: { off?: string }) => !!m.off && !!g.flags?.includes(m.off);
+  // Casillas donde el mapa pintado ya enseña la hoguera o la escalera: solo un brillo, sin icono repetido.
+  const pint = new Set(art.plano ? zp.pintado ?? [] : []);
   const amb = {
     // Los decorados de las casillas con elemento no se dibujan: tampoco su luz ni su agua.
-    zone: g.zone, marks: zp.marks.filter(m => !(m.kind === 'prop' && (elems.some(x => x.el.at === `${m.q},${m.r}`) || pieces.has(`${m.q},${m.r}`)))), visKey, vis, floor: (k: string) => pass.has(k) || blocked.has(k), S, mode: fx, active: ambOn,
+    zone: g.zone, marks: zp.marks.filter(m => !(m.kind === 'prop' && (elems.some(x => x.el.at === `${m.q},${m.r}`) || pieces.has(`${m.q},${m.r}`) || isOff(m)))), visKey, vis, floor: (k: string) => pass.has(k) || blocked.has(k), S, mode: fx, active: ambOn,
     toXY: (q: number, r: number): [number, number] => { const [x, y] = center(q, r); return [X(x), Y(y)]; },
     cells: zp.cells as unknown as [number, number][],
   };
@@ -514,6 +537,7 @@ export function Explore() {
             <Defs>
               <ClipPath id="tok"><Circle cx={0} cy={0} r={S * 0.78} /></ClipPath>
               <ClipPath id="hex"><Polygon points={hexPts(0, 0)} /></ClipPath>
+              <RadialGradient id="brillo"><Stop offset="0" stopColor="#ffe9a8" stopOpacity={0.9} /><Stop offset="0.55" stopColor="#f8d56c" stopOpacity={0.45} /><Stop offset="1" stopColor="#f8d56c" stopOpacity={0} /></RadialGradient>
             </Defs>
             {zp.marks.map((m, i) => {
               const k = `${m.q},${m.r}`;
@@ -525,6 +549,7 @@ export function Explore() {
               let img: ImgKey | undefined;
               // Decorados bloqueantes y capas de suelo; el agua bajo una pasarela también se ve.
               if (m.kind === 'prop' && (blocked.has(k) || bridgedWater(g.zone, m) || (FLOOR_PROPS.has(m.id) && m.id !== 'stairs'))) img = PROP[m.id] === 'altar' && g.zone === 'z4' ? 'altar_orvane' : PROP[m.id];
+              if (img && isOff(m) && `gris_${img}` in IMG) img = `gris_${img}` as ImgKey;
               if (m.kind === 'chest') img = g.done.includes(m.id) ? 'cofre_abierto' : chestHidden(g, m.id) ? undefined : (contentById(m.id)?.c as any)?.obstacle?.img ?? 'cofre_cerrado';
               if (m.kind === 'door') img = g.visited.includes(k) ? 'puerta_abierta' : 'puerta_cerrada';
               if (m.kind === 'secret') img = g.found.includes(m.id) ? 'losa_secreta' : undefined;
@@ -535,7 +560,7 @@ export function Explore() {
                 const sz = S * 1.5;
                 return (
                   <G key={i}>
-                    <SvgImage href={IMG[restImg]} x={X(x) - sz / 2} y={Y(y) - sz / 2} width={sz} height={sz} />
+                    {pint.has(k) ? <Brillo x={X(x)} y={Y(y)} /> : <SvgImage href={IMG[restImg]} x={X(x) - sz / 2} y={Y(y) - sz / 2} width={sz} height={sz} />}
                     <G x={X(x) + S * 0.35} y={Y(y) - S * 0.95}>
                       <Circle r={S * 0.42} fill="#1a1a1a" stroke="#b9ad97" strokeWidth={1.5} />
                       <Path d={mdiHomeVariant} fill={C.goldHi} transform={`translate(${-S * 0.3} ${-S * 0.3}) scale(${(S * 0.6) / 24})`} />
@@ -595,6 +620,7 @@ export function Explore() {
                 );
               }
               if (!img) return null;
+              if ((m.kind === 'rest' || m.kind === 'exit' || m.kind === 'cellar') && pint.has(k)) return <Brillo key={i} x={X(x)} y={Y(y)} />;
               // En los mapas pintados el agua, la ciénaga o el abismo ya están en la ilustración: sin parches de textura encima.
               if (m.kind === 'prop' && HEX_PROPS.has(m.id) && art.plano) return null;
               // Agua y demás decorados planos del suelo: recortados con la forma de la casilla (el autor 2026-11-05).
@@ -625,6 +651,7 @@ export function Explore() {
             {/* Entrada: escalera a la zona anterior o, en la primera zona, puerta al pueblo. Se pisa (o se toca estando encima). */}
             {vis.has(hkey(zp.start)) ? (() => {
               const [x, y] = center(zp.start[0], zp.start[1]);
+              if (pint.has(hkey(zp.start))) return <Brillo x={X(x)} y={Y(y)} />;
               return <SvgImage href={IMG[previousZone(g) ? 'escaleras' : 'puerta_abierta']} x={X(x) - S * 0.75} y={Y(y) - S * 0.75} width={S * 1.5} height={S * 1.5} />;
             })() : null}
             {/* Aliados que esperan en la zona: círculo dorado (los enemigos, rojo). La niebla los oculta como a todo. */}
@@ -831,13 +858,15 @@ export function Explore() {
         const spoke = talked(g, head.id);
         // Uno o varios: se habla en singular si solo luchará uno (el autor 2026-12-04).
         const one = foeCount(g, head.id) === 1;
+        // Si ya conocéis a todas sus criaturas, no se ofrece estudiarlos: salen sus datos (el autor 2026-12-23).
+        const known = knownTraits(g, head.id);
         return (
           <Message key={`a${head.id}`} title={one ? 'Enemigo a la vista' : 'Enemigos a la vista'} foe img={MONSTERS[firstFoe(g, head.id, false)?.srd_creature]?.img ?? 'trampa'}
-            lines={[spoke ? `Ya ${one ? 'sabe' : 'saben'} que estáis aquí. ¿Cómo empezáis?` : `Todavía no os ${one ? 'ha' : 'han'} visto. ¿Cómo empezáis?`]} onDone={() => undefined}>
+            lines={[spoke ? `Ya ${one ? 'sabe' : 'saben'} que estáis aquí. ¿Cómo empezáis?` : `Todavía no os ${one ? 'ha' : 'han'} visto. ¿Cómo empezáis?`, ...(known ? [`Ya ${one ? 'lo' : 'los'} conocéis:`, ...known] : [])]} onDone={() => undefined}>
             {spoke ? null : <Btn small label="Acercarse en sigilo" sub={`Sigilo del grupo contra CD ${sneakDc(g, head.id)}: si lo logra al menos la mitad, ${one ? 'lo' : 'los'} sorprendéis`} onPress={() => approach('sneak')} />}
             <Btn small primary label="Atacar" sub="Empieza el combate" onPress={() => approach('attack')} />
-            <Btn small label={one ? 'Estudiarlo' : 'Estudiarlos'} off={studied} sub={studied ? `Ya ${one ? 'lo' : 'los'} habéis estudiado` : `${SKILLS[sw.skill].name} de ${sw.c.name.split(' ')[0]} (${skillBonus(sw.c, sw.skill) >= 0 ? '+' : ''}${skillBonus(sw.c, sw.skill)}) contra CD ${STUDY_DC}: desvela sus rasgos`}
-              onPress={studied ? () => undefined : () => approach('study')} />
+            {known ? null : <Btn small label={one ? 'Estudiarlo' : 'Estudiarlos'} off={studied} sub={studied ? `Ya ${one ? 'lo' : 'los'} habéis estudiado` : `${SKILLS[sw.skill].name} de ${sw.c.name.split(' ')[0]} (${skillBonus(sw.c, sw.skill) >= 0 ? '+' : ''}${skillBonus(sw.c, sw.skill)}) contra CD ${STUDY_DC}: desvela sus rasgos`}
+              onPress={studied ? () => undefined : () => approach('study')} />}
           </Message>
         );
       })() : null}

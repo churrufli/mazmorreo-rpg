@@ -9,7 +9,7 @@
     {
       "id": "s1",
       "order": 1,
-      "name": "La tumba falsa",
+      "name": "La tumba de arenisca",
       "description": "Pasillos de arenisca, polvo antiguo y la luz del día que se cuela por la grieta del desprendimiento.",
       "expected_party_level": 4,
       "entry_dialogue": [
@@ -197,7 +197,7 @@
         },
         {
           "id": "s1_r03",
-          "name": "Galería de las estatuas huecas",
+          "name": "Galería de las estatuas",
           "description": "Seis estatuas de hombres serpiente sostienen vasijas vacías.",
           "kind": "room",
           "size_hexes": 9,
@@ -561,7 +561,7 @@
         },
         {
           "id": "s1_r07",
-          "name": "Sala del falso rey",
+          "name": "Sala del trono",
           "description": "Un trono de piedra y tres sarcófagos. En el trono hay una figura inmóvil.",
           "kind": "room",
           "size_hexes": 10,
@@ -598,7 +598,7 @@
               "enemies": [
                 {
                   "srd_creature": "Skeleton",
-                  "name": "Falso rey",
+                  "name": "Rey de la tumba",
                   "count": 1,
                   "row": "front",
                   "weapon": null,
@@ -606,7 +606,7 @@
                 },
                 {
                   "srd_creature": "Skeleton",
-                  "name": "Esposa del falso rey",
+                  "name": "Reina de la tumba",
                   "count": 1,
                   "row": "back",
                   "weapon": null,
@@ -645,7 +645,7 @@
         },
         {
           "id": "s1_r08",
-          "name": "Templo falso",
+          "name": "Templo del dios serpiente",
           "description": "Una estatua del dios serpiente preside un templo inundado a medias. El agua ha bajado y deja ver una losa suelta.",
           "kind": "room",
           "size_hexes": 9,
@@ -841,7 +841,7 @@
               "lock_dc": null,
               "gold": 8,
               "item": {
-                "id": "crowbar"
+                "id": "ring_resistance_poison"
               }
             }
           ]
@@ -2634,8 +2634,8 @@
         },
         {
           "id": "s3_r10",
-          "name": "Foso falso",
-          "description": "Un pasillo con el suelo pintado de piedra sobre un vacío.",
+          "name": "Pasillo de las losas",
+          "description": "Un pasillo recto de losas lisas. En el polvo no hay ni una huella.",
           "kind": "corridor",
           "size_hexes": 7,
           "shape": "corridor",
@@ -3404,7 +3404,7 @@
                 },
                 {
                   "speaker": "hero",
-                  "text": "¿«M.»? ¿El cartógrafo de las gafas de latón? Va detrás de las cuatro piezas de la concha."
+                  "text": "¿«M.»? ¿Morvan, el cartógrafo? Va detrás de las cuatro piezas de la concha."
                 }
               ]
             }
@@ -3616,7 +3616,7 @@
               "lock_dc": 14,
               "gold": 35,
               "item": {
-                "id": "alchemists_fire"
+                "id": "potion_invulnerability"
               }
             },
             {
@@ -3719,7 +3719,7 @@
       "id": "fang_ring",
       "name": "Anillo del colmillo",
       "type": "treasure",
-      "description": "Anillo maldito del falso hechicero.",
+      "description": "Anillo maldito del hechicero de la tumba.",
       "value_gp": 150
     },
     {
@@ -3766,7 +3766,10 @@
       "steel_mirror",
       "potion_poison_resistance",
       "potion_resistance_acid",
-      "potion_resistance_necrotic"
+      "potion_resistance_necrotic",
+      "breastplate",
+      "splint_armor",
+      "potion_superior_healing"
     ],
     "nota": "Arenaroja vende fuego de alquimista (percebes, momias y pozo de engendro), espejos de acero (basilisco) y pociones contra el veneno."
   },

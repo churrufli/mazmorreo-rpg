@@ -20,6 +20,7 @@ import { FaceImage } from '../ui/FaceImage';
 import { fxFull, fxOn } from '../ui/movimiento';
 import { getDevOpt, getFlag, markAction, seenAction, setFlag } from '../storage';
 import { D20, FadeIn, Message, MiniDie, revealMs, rollMs } from '../ui/Overlays';
+import { FichaObjeto } from '../ui/FichaObjeto';
 import { DadosMarcados } from '../ui/DadosMarcados';
 import { CLASSES, DmgType, ITEMS } from '../data/srd';
 import { setEndOpen } from '../sonido';
@@ -28,7 +29,7 @@ import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } f
 import { BTN_IMG, Icon, NineSlice, Panel, Piel } from '../ui/kit';
 import { mdiAutoFix, mdiShieldOutline, mdiShoePrint, mdiBookOpenPageVariantOutline, mdiFlaskRoundBottomOutline, mdiBowArrow, mdiBullseyeArrow, mdiCardsOutline, mdiCogOutline, mdiFire, mdiGestureTap, mdiInformationOutline, mdiShieldSword, mdiSword, mdiCircle, mdiRhombus, mdiSwapVertical, mdiLightningBolt, mdiRun, mdiScriptTextOutline, mdiSwordCross, mdiCreation, mdiChevronDown, mdiChevronUp, mdiChevronRight, mdiDotsVertical, mdiArrowLeftBold, mdiArrowRightBold, mdiStairsUp, mdiTrophyOutline, mdiHeartPlus, mdiBottleTonicPlus, mdiScriptOutline, mdiMagicStaff, mdiBomb, mdiSpiderWeb, mdiShimmer, mdiFullscreen, mdiKeyboardOutline, mdiArrowLeft, mdiStarFourPoints, mdiSkullOutline, mdiAccountArrowLeft, mdiDiceD20Outline } from '@mdi/js';
 import { CombatGroup, groupOf, menuActionsFor, quickAttack } from '../ui/combatMenu';
-import { slotsLeft } from '../engine/rules';
+import { Char, slotsLeft } from '../engine/rules';
 import { canInspire } from '../engine/escenas';
 import { XP_LEVELS } from '../data/srd';
 import { ACTION_HELP as DESC, MASTERY_HELP } from '../data/actionHelp';
@@ -1272,7 +1273,7 @@ export function Combat() {
             {/* Guardián de la zona vencido: se elige una recompensa entre tres antes de seguir (el autor 2026-12-22). */}
             {cb.choice ? <>
               <Text style={[st.stripTxt, { textAlign: 'center', marginVertical: 6 }]}>Habéis vencido al guardián de la zona. Elegid una recompensa:</Text>
-              {cb.choice.map(id => <Btn key={id} small img={ITEMS[id].img as ImgKey} label={ITEMS[id].name} sub={ITEMS[id].desc} onPress={() => pickReward(id)} style={{ marginTop: 4 }} />)}
+              <RewardPick ids={cb.choice} party={g.party} onPick={pickReward} />
             </> : <Btn primary label="Continuar" onPress={closeCombat} />}
           </View> : undefined}
         </Message>
@@ -1621,6 +1622,13 @@ function Projectile({ x, y, dx, dy, kind, color, t }: { x: number; y: number; dx
 }
 
 const st = StyleSheet.create({
+  rewardRow: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginBottom: 6 },
+  rewardBox: { width: 92, alignItems: 'center', padding: 4, borderRadius: 6, borderWidth: 1.5, borderColor: 'transparent' },
+  rewardSel: { borderColor: C.gold, backgroundColor: 'rgba(0,0,0,0.35)' },
+  rewardImg: { width: 64, height: 64 },
+  rewardName: { ...TYPE.caption, color: C.text, textAlign: 'center', marginTop: 2 },
+  rewardInfo: { borderWidth: 1, borderColor: C.border, borderRadius: 6, padding: 8, marginBottom: 8, backgroundColor: 'rgba(0,0,0,0.35)' },
+  rewardHint: { ...TYPE.hint, color: C.textDim, textAlign: 'center', marginTop: 2 },
   toastBox: { position: 'absolute', left: 12, right: 12, alignItems: 'center', zIndex: 12 },
   toast: { flexDirection: 'row', alignItems: 'center', gap: 7, maxWidth: 360, paddingVertical: 6, paddingHorizontal: 12, borderRadius: UI.radius.pill, borderWidth: 1, backgroundColor: 'rgba(12,9,6,0.92)', shadowColor: '#000', shadowOpacity: 0.6, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 8 },
   toastTxt: { ...TYPE.hudLogEmphasis, flexShrink: 1, color: UI.ink.hi },
@@ -1799,3 +1807,27 @@ const xb = StyleSheet.create({
   bar: { height: 8, borderRadius: 4, backgroundColor: 'rgba(0,0,0,0.45)', overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   fill: { height: '100%', backgroundColor: UI.sem.heal },
 });
+
+/**
+ * Recompensa del guardián (el autor 2026-12-23): los objetos enteros, sin recortar; al tocar uno se ve su ficha
+ * completa, como en el inventario, y desde ahí se elige.
+ */
+function RewardPick({ ids, party, onPick }: { ids: string[]; party: Char[]; onPick: (id: string) => void }) {
+  const [look, setLook] = useState<string>();
+  return (
+    <View>
+      <View style={st.rewardRow}>
+        {ids.map(id => (
+          <Pressable key={id} onPress={() => setLook(x => (x === id ? undefined : id))} accessibilityRole="button" accessibilityLabel={`Ver ${ITEMS[id].name}`} style={[st.rewardBox, look === id && st.rewardSel]}>
+            <Image source={IMG[ITEMS[id].img as ImgKey]} style={st.rewardImg} resizeMode="contain" />
+            <Text style={st.rewardName}>{ITEMS[id].name}</Text>
+          </Pressable>
+        ))}
+      </View>
+      {look ? <>
+        <View style={st.rewardInfo}><FichaObjeto id={look} party={party} /></View>
+        <Btn primary label={`Elegir: ${ITEMS[look].name}`} onPress={() => onPick(look)} />
+      </> : <Text style={st.rewardHint}>Toca un objeto para ver qué hace y elegirlo.</Text>}
+    </View>
+  );
+}

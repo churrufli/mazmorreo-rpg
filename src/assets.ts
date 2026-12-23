@@ -330,6 +330,8 @@ export const IMG = {
   gris_espectro: require('../assets/img/gris_espectro.webp'),
   gris_esqueleto: require('../assets/img/gris_esqueleto.webp'),
   gris_fuego_fatuo: require('../assets/img/gris_fuego_fatuo.webp'),
+  gris_pozo_llama: require('../assets/img/gris_pozo_llama.webp'),
+  gris_cristal: require('../assets/img/gris_cristal.webp'),
   gris_goblin_espada: require('../assets/img/gris_goblin_espada.webp'),
   gris_huargo: require('../assets/img/gris_huargo.webp'),
   gris_jabali_gigante: require('../assets/img/gris_jabali_gigante.webp'),

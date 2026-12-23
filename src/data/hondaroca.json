@@ -1780,12 +1780,7 @@
               "lock_dc": null,
               "gold": 9,
               "item": {
-                "id": "weapon_plus1_warhammer",
-                "name": "Martillo de guerra +1",
-                "srd_item": "Weapon, +1",
-                "rarity": "Uncommon",
-                "magical": true,
-                "description": "Un martillo de guerra mágico que concede un bonificador +1 a las tiradas de ataque y daño. Es especialmente útil para un Guerrero o un Clérigo."
+                "id": "potion_healing"
               }
             },
             {
@@ -2621,7 +2616,7 @@
         {
           "id": "z3_r02",
           "name": "Capilla de los antepasados",
-          "description": "Una pequeña capilla conserva un altar enano y restos de velas. Un superviviente protege la entrada a las cámaras interiores. El aliado se incorpora antes de que el grupo encuentre enemigos.",
+          "description": "Una pequeña capilla conserva un altar enano y restos de velas. Un superviviente protege la entrada a las cámaras interiores.",
           "kind": "room",
           "size_hexes": 13,
           "shape": "round",
@@ -3676,7 +3671,7 @@
                 },
                 {
                   "speaker": "narrator",
-                  "text": "Es una copia reciente. Al margen, Orvane anotó: «Sacado de los papeles que me vendió el cartógrafo de las gafas de latón»."
+                  "text": "Es una copia reciente. Al margen, Orvane anotó: «Sacado de los papeles que me vendió Morvan, el cartógrafo»."
                 }
               ]
             },
@@ -3925,7 +3920,7 @@
         {
           "id": "z4_r02",
           "name": "Claustro de los iniciados",
-          "description": "Un claustro inundado conserva restos de bancos y atriles. Una figura permanece oculta entre los restos de una estancia lateral. El aliado se incorpora antes de cualquier combate de la zona.",
+          "description": "Un claustro inundado conserva restos de bancos y atriles. Una figura permanece oculta entre los restos de una estancia lateral.",
           "kind": "corridor",
           "size_hexes": 13,
           "shape": "corridor",
@@ -5648,10 +5643,15 @@
               "lock_dc": null,
               "gold": 15,
               "item": {
-                "id": "potion_healing"
+                "id": "weapon_plus1_warhammer",
+                "name": "Martillo de guerra +1",
+                "srd_item": "Weapon, +1",
+                "rarity": "Uncommon",
+                "magical": true,
+                "description": "Un martillo de guerra mágico que concede un bonificador +1 a las tiradas de ataque y daño. Es especialmente útil para un Guerrero o un Clérigo."
               },
               "flag": "zx_planos",
-              "flag_text": "Los planos llevan el trazo de un cartógrafo de gafas de latón: explican a Orvane cómo sacar fuerza del cristal. Los quemáis. Orvane no podrá recargar su Onda atronadora."
+              "flag_text": "Los planos llevan la firma de un cartógrafo, un tal Morvan: explican a Orvane cómo sacar fuerza del cristal. Los quemáis. Orvane no podrá recargar su Onda atronadora."
             }
           ]
         }
