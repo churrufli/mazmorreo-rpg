@@ -20,7 +20,7 @@ export const HILO: Partial<Record<AdvId, Rumor[]>> = {
   ],
   tumba: [
     { text: 'Un pescador de Puertosal jura en la posada que ha vuelto la isla que aparece cada cien años, con un templo en lo alto.' },
-    { text: 'El posadero cuenta que un forastero con gafas de latón preguntó por vuestro baúl. Se fue antes del amanecer.' },
+    { text: 'El posadero cuenta que un forastero llamado Morvan preguntó por vuestro baúl. Se fue antes del amanecer.' },
   ],
 };
 
