@@ -1,5 +1,5 @@
 import { Game, SAVE_FMT } from './game';
-import { fixMovedCells } from './dungeon';
+import { fixBusyDrops, fixMovedCells } from './dungeon';
 import { migrateElements } from './elementos';
 import { wonAdv } from './aventuras';
 
@@ -41,6 +41,7 @@ export function importGame(text: string, slot: number, build: number): { game: G
 export function migrateGame(g: Game) {
   g.log ??= []; // partidas guardadas antes de la v0.7
   fixMovedCells(g);
+  fixBusyDrops(g);
   migrateElements(g);
   // Partidas de antes de que Hondaroca dejase la Esquirla: va al baúl si no se ha robado ya.
   if (wonAdv(g, 'hondaroca') && !g.flags?.includes('robo')) g.trophies = [...new Set([...(g.trophies ?? []), 'hondaroca_shard'])];
