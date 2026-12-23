@@ -1,4 +1,5 @@
 import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { Despedida } from '../ui/Despedida';
 import { Animated, Easing, Image, Modal, PanResponder, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { mdiBullseyeArrow, mdiChevronDown, mdiChevronUp, mdiCogOutline, mdiInformationOutline, mdiSwordCross, mdiHomeVariant, mdiKeyVariant, mdiScriptTextOutline } from '@mdi/js';
 import { LogModal } from '../ui/LogModal';
@@ -799,6 +800,7 @@ export function Explore() {
 
       {head?.kind === 'dialogue' ? <Dialogue key={`d${queue.length}:${JSON.stringify(head.lines[0])}`} lines={head.lines} hero={{ name: hero.name, img: hero.img }} onDone={next} bottom={ins.bottom + partyH}
         met={g.met ?? []} onMeet={id => edit(gg => { if (!gg.met?.includes(id)) gg.met = [...(gg.met ?? []), id]; }, true)} /> : null}
+      {head?.kind === 'farewell' ? <Despedida key={`f${head.id}`} ev={head} onDone={next} /> : null}
       {head?.kind === 'scene' ? <Escena key={`s${head.id}:${queue.length}`} g={g} id={head.id} onChoose={sceneChoose} onLeave={sceneLeave} /> : null}
       {head?.kind === 'swap' ? (
         <Message key={`w${head.ally}`} title="El grupo está completo" lines={['Solo pueden ir cuatro. ¿Quién vuelve a la posada a esperaros?', 'Allí seguirá subiendo de nivel con el grupo.']} onDone={() => undefined}>

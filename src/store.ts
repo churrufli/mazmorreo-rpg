@@ -1,3 +1,4 @@
+import { caer } from './engine/despedidas';
 import { RUSH_STEPS, ambush, approachable, rushed, sneak, study } from './engine/sorpresa';
 import { create } from 'zustand';
 import type { ImgKey } from './assets';
@@ -280,7 +281,12 @@ export const useStore = create<State>((set, get) => {
         return p?.length ? { walking: p, rush } : { walking: [], goal: undefined, rush: undefined };
       });
     },
-    next: () => mutate(g => advance(g, get().queue.slice(1))),
+    next: () => {
+      // Tras la despedida del compañero que cae al vencer al jefe, la victoria.
+      const ev = get().queue[0];
+      if (ev?.kind === 'farewell' && ev.win) { set({ queue: [], screen: 'victory' }); return; }
+      mutate(g => advance(g, get().queue.slice(1)));
+    },
     rest: (accept, dice) => {
       const ev = get().queue[0];
       if (ev?.kind !== 'rest') return;
@@ -336,12 +342,16 @@ export const useStore = create<State>((set, get) => {
         const adv = advOf(g.zone);
         // Isla: tras la guardiana se decide el destino de Morvan y de Aldamar; la victoria llega al elegir el segundo.
         if (adv === 'isla' && g.done.includes(bossEncounter(g.zone)) && !finaleOver(g) && !g.done.includes('c4_fin_morvan')) {
-          return { combat: undefined, ...advance(g, [{ kind: 'dialogue', lines: finaleIntro() }, { kind: 'scene', id: 'c4_fin_morvan' }, { kind: 'dialogue', lines: finaleNerea() }, { kind: 'scene', id: 'c4_fin_aldamar' }]) };
+          const fall = caer(g, 'isla');
+          return { combat: undefined, ...advance(g, [...(fall ? [fall] : []), { kind: 'dialogue', lines: finaleIntro() }, { kind: 'scene', id: 'c4_fin_morvan' }, { kind: 'dialogue', lines: finaleNerea() }, { kind: 'scene', id: 'c4_fin_aldamar' }]) };
         }
         if (g.done.includes(bossEncounter(g.zone)) && !g.wins?.includes(adv) && !(adv === 'hondaroca' && g.won)) {
           g.wins = [...(g.wins ?? []), adv];
           g.restReady = true;
           if (adv === 'hondaroca') g.won = true;
+          // Montaña y Tumba: un compañero paga la victoria con su vida (despedidas.ts) y después llega la victoria.
+          const fall = caer(g, adv);
+          if (fall) return { combat: undefined, queue: [{ ...fall, win: true }], walking: [] };
           return { combat: undefined, queue: [], screen: 'victory' as Screen };
         }
         // Si alguien cayó inconsciente, un compañero lo comenta al acabar.

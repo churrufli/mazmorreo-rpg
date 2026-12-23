@@ -99,6 +99,17 @@ export function setEndOpen(open: boolean) {
   endOpen = open;
   refresh();
 }
+/** La música baja poco a poco mientras se despide un compañero que cae (despedidas.ts) y vuelve después. */
+let duck = 1;
+let duckTimer: ReturnType<typeof setInterval> | undefined;
+function duckTo(to: number) {
+  if (duckTimer) clearInterval(duckTimer);
+  duckTimer = setInterval(() => {
+    duck = to < duck ? Math.max(to, duck - 0.05) : Math.min(to, duck + 0.1);
+    if (duck === to && duckTimer) { clearInterval(duckTimer); duckTimer = undefined; }
+    refresh();
+  }, 150);
+}
 /** Con el juego en segundo plano no suena nada. */
 let away = false;
 
@@ -134,7 +145,7 @@ export function refresh() {
   } else if (st.screen === 'victory') track = 'mus_pueblo'; // Final de la aventura: suena la música del pueblo.
   else if (st.screen === 'defeat') track = 'mus_derrota';
   else track = 'mus_principal';
-  loop(!away && musicOn() && level('musica') > 0 ? track : undefined, mus, MUSIC * level('musica'), track === 'mus_victoria' || track === 'mus_derrota');
+  loop(!away && musicOn() && level('musica') > 0 ? track : undefined, mus, MUSIC * level('musica') * duck, track === 'mus_victoria' || track === 'mus_derrota');
   const ambName = inDungeon && musicOn() && level('ambiente') > 0 ? (forest(g!) ? 'amb_forest_day' : AMBIENCE[g!.zone] ?? 'amb_lava_cave') : undefined;
   loop(ambName, amb, (st.combat ? AMB_COMBAT : AMB) * (QUIET[ambName ?? ''] ?? 1) * level('ambiente'));
   const walking = inDungeon && !st.combat && st.walking.length > 0 && soundOn() && level('efectos') > 0;
@@ -213,6 +224,8 @@ export function startSound() {
       else if (!s.combat && !p.combat && g.savedAt >= h.savedAt && hpOf(g) > hpOf(h)) sfx('heal', town ? 1 : MAP);
     }
     const ev = s.queue[0];
+    const fw = ev?.kind === 'farewell', pfw = p.queue[0]?.kind === 'farewell';
+    if (fw !== pfw) duckTo(fw ? 0.15 : 1);
     if (ev && ev !== p.queue[0] && ev.kind === 'msg') {
       const opened = ev.img && ev.title !== 'Cofre' && (ev.save || ev.lines.includes('¡Lo consigue!'));
       const burn = ev.items?.some(i => i === ITEMS.torch.img || i === ITEMS.alchemists_fire.img);

@@ -103,6 +103,7 @@ export const AYUDA_COMBATE: { title: string; text: string }[] = [
 
 export const NOVEDADES: { version: string; items: string[] }[] = [
   { version: 'v0.151', items: [
+    'Algunas victorias tienen un precio: desde la tercera aventura, un compañero puede caer para siempre. Su despedida se ve a pantalla completa, con sus últimas palabras mientras su imagen se apaga, y su nombre queda en la crónica del final. Solo cae quien tenga en el grupo o en la posada a otro de su misma clase.',
     'La experiencia de cada aventura va en proporción: los combates del camino llenan la barra justo al llegar a la pantalla en la que se sube. Los combates opcionales, las salas secretas y los sótanos la llenan antes, y lo que sobra se queda en oro como hasta ahora.',
     'Se sube de nivel al pasar de pantalla: en Hondaroca y el Corazón Hueco, al llegar a la segunda; en las demás aventuras, a la tercera. Las victorias siguen dando PX y llenan la barra, que avisa de dónde subiréis; lo que sobre se queda en botín.',
     'Nuevas tipografías en todo el juego: Marcellus SC en los títulos y Barlow Semi Condensed en el texto.',

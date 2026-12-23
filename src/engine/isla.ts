@@ -90,6 +90,8 @@ export function recorrido(g: Game): Etapa[] {
   out.push({ img: 'escena_altar_anclas', title: 'Los trofeos', lines: [T.recuperados, T.nuevos, T.sin_poder, T.baul] });
   const bye = g.party.filter(c => !c.dead && !c.isHero && N.despedidas[c.id]).map(c => `${c.name.split(' ')[0]}: «${N.despedidas[c.id]}»`);
   for (let i = 0; i < bye.length; i += 3) out.push({ img: 'victoria_isla', title: 'Despedidas', lines: [], marcas: bye.slice(i, i + 3) });
+  // Los compañeros que cayeron por el camino (despedidas.ts), con sus últimas palabras.
+  for (const l of g.lost ?? []) out.push({ img: l.img, title: 'En memoria', lines: [`${l.name} cayó ${l.where}.`], marcas: [`«${l.words}»`] });
   out.push({ img: 'victoria_isla', title: 'Junto al mar', lines: (C.epilogo.cierre as Lines).map(l => l.text) });
   return out;
 }
