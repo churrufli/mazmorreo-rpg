@@ -5,18 +5,25 @@ import { weapons } from './rules';
 import { DESIGN_ITEM, ITEMS } from '../data/srd';
 
 // Armas +1 (el autor 2026-12-23): solo en el cofre del sótano, y anuncio especial al conseguir un arma mejor.
-test('ningún cofre fuera de los sótanos guarda un arma mágica', () => {
+test('ningún cofre ni escena fuera de los sótanos da un arma mágica', () => {
   for (const A of Object.values(ADVS)) {
     const chests = A.data.zones.flatMap(z => z.rooms.flatMap(r => r.contents as any[])).filter(c => c.type === 'chest');
     for (const c of chests) for (const it of [c.item, ...(c.more_items ?? [])].filter(Boolean)) {
       const id = DESIGN_ITEM[it.id] ?? it.id;
       expect(`${c.id}: ${ITEMS[id]?.weapon?.bonus ? id : 'ok'}`).toBe(`${c.id}: ok`);
     }
+    // Escenas: ninguna opción da un arma +1.
+    const scenes = A.data.zones.flatMap(z => z.rooms.flatMap(r => r.contents as any[])).filter(c => c.type === 'scene');
+    for (const s of scenes) for (const o of s.options ?? []) for (const e of [o.ok, o.fail].filter(Boolean)) {
+      expect(`${s.id}: ${ITEMS[e.item]?.weapon?.bonus ? e.item : 'ok'}`).toBe(`${s.id}: ok`);
+    }
   }
   const cellar = (adv: string, id: string) => (ADVS[adv as 'hondaroca'].data as any).cellars.flatMap((z: any) => z.rooms.flatMap((r: any) => r.contents)).find((c: any) => c.id === id);
   expect(cellar('hondaroca', 'zx_c01').item.id).toBe('weapon_plus1_warhammer');
   expect(cellar('corazon_hueco', 'bx_c01').item.id).toBe('longbow_plus1');
   expect(cellar('montana', 'mx_c01').item.id).toBe('battleaxe_plus_one');
+  expect(cellar('tumba', 'sx_c01').item.id).toBe('dagger_plus1');
+  expect(cellar('isla', 'cx_c01').item.id).toBe('longsword_plus1');
 });
 
 test('un arma mejor va a quien la usa, se equipa y se anuncia', () => {

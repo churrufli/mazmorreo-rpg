@@ -5410,10 +5410,15 @@
               "lock_dc": null,
               "gold": 40,
               "item": {
-                "id": "potion_greater_healing_1"
+                "id": "longsword_plus1"
               },
               "flag": "cx_notas",
-              "flag_text": "Son las notas del ritual de las anclas y el plan para robar vuestro baúl. Las destruís. A Morvan el ritual le costará dos asaltos más."
+              "flag_text": "Son las notas del ritual de las anclas y el plan para robar vuestro baúl. Las destruís. A Morvan el ritual le costará dos asaltos más.",
+              "more_items": [
+                {
+                  "id": "potion_greater_healing_1"
+                }
+              ]
             }
           ]
         }
