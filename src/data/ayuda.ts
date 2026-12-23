@@ -103,6 +103,7 @@ export const AYUDA_COMBATE: { title: string; text: string }[] = [
 
 export const NOVEDADES: { version: string; items: string[] }[] = [
   { version: 'v0.151', items: [
+    'Objetivos de combate más claros: los que se juegan todo el combate dicen que hay que ganar («Venced al pudin negro sin que se divida»), los de «venced antes del asalto 4» se tachan en cuanto empieza ese asalto, y la catapulta cuenta si cortáis su cuerda aunque ya haya disparado.',
     'Los nombres de zonas, salas y enemigos ya no adelantan lo que se descubre jugando. Y el cartógrafo que deja su rastro en cada aventura se llama por su nombre.',
     'Los sótanos traen 2 enemigos con el héroe solo y 3 con grupo.',
     'Enemigos a la vista: si ya conocéis a esas criaturas (las habéis estudiado o vencido antes), no se ofrece estudiarlas: salen directamente sus datos.',
