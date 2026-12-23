@@ -459,8 +459,8 @@ export const MASTERY: Record<string, Mastery> = {
   greataxe: 'cleave', greataxe_plus1: 'cleave', halberd: 'cleave', greatsword: 'graze',
   rapier: 'vex', handaxe: 'vex', morningstar: 'sap', flail: 'sap', flame_tongue: 'sap', heavy_crossbow: 'push',
   dagger: 'nick', silver_dagger: 'nick', dagger_plus1: 'nick', scimitar: 'nick', longbow: 'slow', longbow_plus1: 'slow', light_crossbow: 'slow',
-  longsword: 'sap', longsword_plus1: 'sap', mace: 'sap', mace_plus1: 'sap', spear: 'sap', pick: 'sap',
-  shortsword: 'vex', rapier_plus1: 'vex', shortbow: 'vex',
+  longsword: 'sap', longsword_plus1: 'sap', longsword_plus2: 'sap', mace: 'sap', mace_plus1: 'sap', spear: 'sap', pick: 'sap',
+  shortsword: 'vex', rapier_plus1: 'vex', rapier_plus2: 'vex', shortbow: 'vex',
   quarterstaff: 'topple', battleaxe: 'topple', battleaxe_plus_one: 'topple',
   warhammer: 'push', weapon_plus1_warhammer: 'push', trident: 'topple',
 };

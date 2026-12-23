@@ -3722,12 +3722,12 @@
       "value_gp": 150
     },
     {
-      "id": "dagger_plus1",
-      "name": "Daga +1",
-      "srd_item": "Weapon, +1",
+      "id": "rapier_plus2",
+      "name": "Estoque +2",
+      "srd_item": "Weapon, +2",
       "type": "weapon",
-      "description": "Daga mágica.",
-      "value_gp": 300
+      "description": "Estoque mágico.",
+      "value_gp": 800
     },
     {
       "id": "steel_mirror",
@@ -3873,7 +3873,7 @@
               "lock_dc": null,
               "gold": 25,
               "item": {
-                "id": "dagger_plus1"
+                "id": "rapier_plus2"
               },
               "flag": "sx_vivero",
               "flag_text": "Aquí crecen los siervos de Xiximanter. Junto al lecho hay instrucciones de cultivo firmadas «M.». Lo quemáis. Xiximanter tendrá un guardián menos.",

@@ -1,6 +1,6 @@
 import { newGame } from './game';
 import { giveItem, newWeaponEv } from './dungeon';
-import { ADVS } from './aventuras';
+import { ADVS, MEJORES } from './aventuras';
 import { weapons } from './rules';
 import { DESIGN_ITEM, ITEMS } from '../data/srd';
 
@@ -22,8 +22,10 @@ test('ningún cofre ni escena fuera de los sótanos da un arma mágica', () => {
   expect(cellar('hondaroca', 'zx_c01').item.id).toBe('weapon_plus1_warhammer');
   expect(cellar('corazon_hueco', 'bx_c01').item.id).toBe('longbow_plus1');
   expect(cellar('montana', 'mx_c01').item.id).toBe('battleaxe_plus_one');
-  expect(cellar('tumba', 'sx_c01').item.id).toBe('dagger_plus1');
-  expect(cellar('isla', 'cx_c01').item.id).toBe('longsword_plus1');
+  expect(cellar('tumba', 'sx_c01').item.id).toBe('rapier_plus2');
+  expect(cellar('isla', 'cx_c01').item.id).toBe('longsword_plus2');
+  // Las +2 no se venden en la tienda.
+  expect(MEJORES.some(id => (ITEMS[id].weapon?.bonus ?? 0) > 1)).toBe(false);
 });
 
 test('un arma mejor va a quien la usa, se equipa y se anuncia', () => {
