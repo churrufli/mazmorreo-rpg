@@ -18,7 +18,7 @@ import { dying, medic } from '../engine/muerte';
 import { neighbors, townRest, rereadAt, sceneOn, sceneFight, wonCell, itemOutside, FLOOR_PROPS, OVER_PROPS, bossEncounter, contentById, npcSpots, pendingAllies, zoneProgress, objective, objectiveHints, Hex, KEY_ITEM, atTownRest, blockedCells, bridgedWater, keyCell, cellMap, dropKey, hkey, passable, disarmBonus, plan, previousZone, visibleCells, zoneArt, zoneById, cellarParent } from '../engine/dungeon';
 import { ADVS, TOWNS, advOf } from '../engine/aventuras';
 import { CLASSES, ITEMS, SKILLS } from '../data/srd';
-import { STUDY_DC, foeCount, sneakDc, studyWho, talked } from '../engine/sorpresa';
+import { STUDY_DC, foeCount, knownTraits, sneakDc, studyWho, talked } from '../engine/sorpresa';
 import { MONSTERS } from '../data/srd';
 import { CardInfo, CardModal, Slots, charInfo } from '../ui/Card';
 import { Dialogue, FadeIn, HOLD_MS, Message, Portrait, Recap } from '../ui/Overlays';
@@ -829,13 +829,15 @@ export function Explore() {
         const spoke = talked(g, head.id);
         // Uno o varios: se habla en singular si solo luchará uno (el autor 2026-12-04).
         const one = foeCount(g, head.id) === 1;
+        // Si ya conocéis a todas sus criaturas, no se ofrece estudiarlos: salen sus datos (el autor 2026-12-23).
+        const known = knownTraits(g, head.id);
         return (
           <Message key={`a${head.id}`} title={one ? 'Enemigo a la vista' : 'Enemigos a la vista'} foe img={MONSTERS[firstFoe(g, head.id, false)?.srd_creature]?.img ?? 'trampa'}
-            lines={[spoke ? `Ya ${one ? 'sabe' : 'saben'} que estáis aquí. ¿Cómo empezáis?` : `Todavía no os ${one ? 'ha' : 'han'} visto. ¿Cómo empezáis?`]} onDone={() => undefined}>
+            lines={[spoke ? `Ya ${one ? 'sabe' : 'saben'} que estáis aquí. ¿Cómo empezáis?` : `Todavía no os ${one ? 'ha' : 'han'} visto. ¿Cómo empezáis?`, ...(known ? [`Ya ${one ? 'lo' : 'los'} conocéis:`, ...known] : [])]} onDone={() => undefined}>
             {spoke ? null : <Btn small label="Acercarse en sigilo" sub={`Sigilo del grupo contra CD ${sneakDc(g, head.id)}: si lo logra al menos la mitad, ${one ? 'lo' : 'los'} sorprendéis`} onPress={() => approach('sneak')} />}
             <Btn small primary label="Atacar" sub="Empieza el combate" onPress={() => approach('attack')} />
-            <Btn small label={one ? 'Estudiarlo' : 'Estudiarlos'} off={studied} sub={studied ? `Ya ${one ? 'lo' : 'los'} habéis estudiado` : `${SKILLS[sw.skill].name} de ${sw.c.name.split(' ')[0]} (${skillBonus(sw.c, sw.skill) >= 0 ? '+' : ''}${skillBonus(sw.c, sw.skill)}) contra CD ${STUDY_DC}: desvela sus rasgos`}
-              onPress={studied ? () => undefined : () => approach('study')} />
+            {known ? null : <Btn small label={one ? 'Estudiarlo' : 'Estudiarlos'} off={studied} sub={studied ? `Ya ${one ? 'lo' : 'los'} habéis estudiado` : `${SKILLS[sw.skill].name} de ${sw.c.name.split(' ')[0]} (${skillBonus(sw.c, sw.skill) >= 0 ? '+' : ''}${skillBonus(sw.c, sw.skill)}) contra CD ${STUDY_DC}: desvela sus rasgos`}
+              onPress={studied ? () => undefined : () => approach('study')} />}
           </Message>
         );
       })() : null}
