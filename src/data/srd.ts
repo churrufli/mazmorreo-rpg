@@ -240,6 +240,9 @@ export const ITEMS: Record<string, ItemDef> = {
   longsword_plus1: { name: 'Espada larga +1', kind: 'weapon', img: 'espada_larga_mas1', value: 400, desc: 'Arma mágica: +1 a las tiradas de ataque y daño. 1d8 cortante.', weapon: { dice: '1d8', type: 'cortante', martial: true, bonus: 1 } },
   mace_plus1: { name: 'Maza +1', kind: 'weapon', img: 'maza_mas1', value: 350, desc: 'Arma mágica: +1 a las tiradas de ataque y daño. 1d6 contundente.', weapon: { dice: '1d6', type: 'contundente', bonus: 1 } },
   rapier_plus1: { name: 'Estoque +1', kind: 'weapon', img: 'estoque_mas1', value: 400, desc: 'Arma mágica sutil: +1 a las tiradas de ataque y daño. 1d8 perforante.', weapon: { dice: '1d8', type: 'perforante', finesse: true, martial: true, bonus: 1 } },
+  // Armas +2 (el autor 2026-12-23): solo en los sótanos de la Tumba y la isla; la tienda no las vende.
+  longsword_plus2: { name: 'Espada larga +2', kind: 'weapon', img: 'espada_larga_mas1', value: 800, desc: 'Arma mágica: +2 a las tiradas de ataque y daño. 1d8 cortante.', weapon: { dice: '1d8', type: 'cortante', martial: true, bonus: 2 } },
+  rapier_plus2: { name: 'Estoque +2', kind: 'weapon', img: 'estoque_mas1', value: 800, desc: 'Arma mágica sutil: +2 a las tiradas de ataque y daño. 1d8 perforante.', weapon: { dice: '1d8', type: 'perforante', finesse: true, martial: true, bonus: 2 } },
   wand_war_mage: { name: 'Varita del mago de guerra +1', kind: 'wondrous', img: 'varita_mago_guerra_mas1', value: 400, desc: 'Basta con llevarla: +1 a las tiradas de ataque de conjuro.', spellBonus: 1 },
   greataxe_plus1: { name: 'Gran hacha +1', kind: 'weapon', img: 'gran_hacha_mas1', value: 450, desc: 'Arma mágica a dos manos: +1 a las tiradas de ataque y daño. 1d12 cortante.', weapon: { dice: '1d12', type: 'cortante', martial: true, bonus: 1 } },
   crowbar: { name: 'Palanqueta', kind: 'gear', img: 'palanqueta', value: 2, desc: 'Barra de hierro para forzar puertas, arcones, losas y candados. Se rompe al usarla (un solo uso).' },
@@ -270,7 +273,7 @@ export const ITEMS: Record<string, ItemDef> = {
   // La Tumba de los Reyes Serpiente
   serpent_key: { name: 'Llave serpiente', kind: 'gear', img: 'llave_serpiente', value: 0, key: true, desc: 'Llave de bronce con forma de serpiente. Abre la salida cerrada de esta zona de la tumba. Se queda en la cerradura al usarla.' },
   fang_ring: { name: 'Anillo del colmillo', kind: 'gear', img: 'anillo_colmillo', value: 150, desc: 'Anillo de oro con un colmillo de serpiente que aún gotea. Nadie quiere llevarlo puesto. Tesoro: se puede vender.' },
-  dagger_plus1: { name: 'Daga +1', kind: 'weapon', img: 'dagas', value: 300, desc: 'La daga de Baltoplat. Arma mágica sutil: +1 a las tiradas de ataque y daño. 1d4 perforante.', weapon: { dice: '1d4', type: 'perforante', finesse: true, bonus: 1 } },
+  dagger_plus1: { name: 'Daga +1', kind: 'weapon', img: 'dagas', value: 300, desc: 'Arma mágica sutil: +1 a las tiradas de ataque y daño. 1d4 perforante.', weapon: { dice: '1d4', type: 'perforante', finesse: true, bonus: 1 } },
   steel_mirror: { name: 'Espejo de acero', kind: 'gear', img: 'espejo_acero', value: 5, desc: 'Espejo de mano de acero pulido. Quien lo lleva mira al basilisco por el reflejo: si falla la salvación contra su mirada, la repite.' },
   blue_cucumber: { name: 'Pepino azul', kind: 'potion', img: 'pepino_azul', value: 50, desc: 'Pepino del huerto de Xiximanter. Fresco y amargo. Comerlo es una acción adicional: recupera 2d4 + 2 PG. Fuera de combate, devuelve la carne a quien se ha vuelto piedra.', heal: '2d4+2', unstone: true },
   stone_egg: { name: 'Huevo de piedra cálido', kind: 'gear', img: 'huevo_piedra', value: 100, desc: 'Huevo de piedra que nunca se enfría. Tesoro: se puede vender.' },

@@ -2352,9 +2352,8 @@
                   "label": "Pronunciar su nombre verdadero",
                   "if": "s2_nombre",
                   "ok": {
-                    "text": "«Baltoplat». Le ordenáis ayudaros a recuperar el botín de las víctimas. Obedece: os da su daga, revela dónde está el oro y desaparece.",
-                    "item": "dagger_plus1",
-                    "gold": 30
+                    "text": "«Baltoplat». Le ordenáis ayudaros a recuperar el botín de las víctimas. Obedece: revela dónde está el oro y desaparece.",
+                    "gold": 90
                   }
                 },
                 {
@@ -2362,8 +2361,8 @@
                   "attr": "cha",
                   "dc": 14,
                   "ok": {
-                    "text": "Acepta un trato: os da su daga a cambio de un poco de vuestra fuerza. Cumple lo que promete.",
-                    "item": "dagger_plus1",
+                    "text": "Acepta un trato: os da un frasco de su botica a cambio de un poco de vuestra fuerza. Cumple lo que promete.",
+                    "item": "potion_heroism",
                     "damage": "2d6"
                   },
                   "fail": {
@@ -3723,12 +3722,12 @@
       "value_gp": 150
     },
     {
-      "id": "dagger_plus1",
-      "name": "Daga +1",
-      "srd_item": "Weapon, +1",
+      "id": "rapier_plus2",
+      "name": "Estoque +2",
+      "srd_item": "Weapon, +2",
       "type": "weapon",
-      "description": "Daga de Baltoplat.",
-      "value_gp": 300
+      "description": "Estoque mágico.",
+      "value_gp": 800
     },
     {
       "id": "steel_mirror",
@@ -3874,10 +3873,15 @@
               "lock_dc": null,
               "gold": 25,
               "item": {
-                "id": "potion_healing"
+                "id": "rapier_plus2"
               },
               "flag": "sx_vivero",
-              "flag_text": "Aquí crecen los siervos de Xiximanter. Junto al lecho hay instrucciones de cultivo firmadas «M.». Lo quemáis. Xiximanter tendrá un guardián menos."
+              "flag_text": "Aquí crecen los siervos de Xiximanter. Junto al lecho hay instrucciones de cultivo firmadas «M.». Lo quemáis. Xiximanter tendrá un guardián menos.",
+              "more_items": [
+                {
+                  "id": "potion_healing"
+                }
+              ]
             }
           ]
         }
