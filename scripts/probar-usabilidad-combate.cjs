@@ -28,7 +28,7 @@ const {chromium}=require('playwright');
             enterZone(g,'z1');const cb=startCombat(g,party?'z1_e06':'z1_e01');
             for(let i=0;i<30&&current(cb).charId!==c.id;i++)endTurn(g,cb);
             if(current(cb).charId!==c.id)throw new Error('No se ha encontrado el turno del héroe');
-            cb.units.filter(u=>u.side==='enemy').forEach((u,i)=>{u.hp=100-i;u.maxHp=100;});
+            cb.units.filter(u=>u.side==='enemy').forEach((u,i)=>{u.hp=100-i;u.maxHp=100;if(party)u.row='front';});
             useStore.setState({game:g,combat:cb,screen:'game'});
           },
           flags:(flags)=>{const cb=JSON.parse(JSON.stringify(useStore.getState().combat));Object.assign(cb,flags);useStore.setState({combat:cb});},
