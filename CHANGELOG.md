@@ -4,7 +4,7 @@ Este documento resume hitos funcionales comprobados en el código y en las PR re
 
 ## 23 de diciembre de 2026 — Presentación renovada
 
-- La página de presentación (`web/index.html`) anuncia las cinco aventuras, con cifras del juego, cuatro bloques de rasgos (mapas pintados, combate por zonas con cuatro personajes, grupo con carta y ficha, pueblos) y capturas nuevas del juego actual con las tipografías Marcellus SC y Barlow Semi Condensed.
+- La página de presentación (`web/index.html`) anuncia las cinco aventuras, con cifras del juego, cuatro bloques de rasgos (mazmorras, combate por zonas con cuatro personajes, grupo con carta y ficha, pueblos) y capturas nuevas del juego actual con las tipografías Marcellus SC y Barlow Semi Condensed.
 
 ## 17 de diciembre de 2026 — Fin del juego
 

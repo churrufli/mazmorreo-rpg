@@ -59,16 +59,19 @@ p{margin:0 0 1em}
 .bajar svg{width:24px;height:24px}
 
 /* Portada: la ilustración es la protagonista; el texto ocupa una zona limpia. */
-.portada{position:relative;isolation:isolate;min-height:min(900px,100svh);display:flex;align-items:flex-end;justify-content:center;overflow:hidden;padding:150px 24px 112px}
-.portada-fondo{position:absolute;inset:0;z-index:-2;background:url('../../assets/img/titulo.webp') center 38%/cover no-repeat}
-.portada-fondo::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#0d0c0a30 0%,#0d0c0a10 28%,#0d0c0a88 62%,#0d0c0af5 100%)}
-.portada-centro{display:none}
-@media (min-aspect-ratio:4/5){
- .portada-fondo{background:none}
- .portada-fondo::before{content:'';position:absolute;inset:-36px;background:url('../../assets/img/titulo.webp') center 38%/cover;filter:blur(30px) brightness(.42)}
- .portada-centro{display:block;position:absolute;inset:0 auto 0 50%;width:min(100vw,calc(100svh * .5627));transform:translateX(-50%);background:url('../../assets/img/titulo.webp') center 38%/cover;-webkit-mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}
-}
-.portada-contenido > [aria-hidden="true"][style*="height"]{display:none}
+.portada{position:relative;isolation:isolate;min-height:max(100svh,760px);display:flex;align-items:stretch;justify-content:center;overflow:hidden;padding:96px 24px 120px}
+/* Fondo desenfocado y, encima, la ilustración entera con su proporción: así los faroles caen siempre en su sitio. */
+.portada-fondo{position:absolute;inset:0;z-index:-2;overflow:hidden}
+.portada-fondo::before{content:'';position:absolute;inset:-36px;background:url('../../assets/img/titulo.webp') center 38%/cover;filter:blur(30px) brightness(.42)}
+.portada-centro{position:absolute;top:0;bottom:0;left:50%;aspect-ratio:720/1279;transform:translateX(-50%);background:url('../../assets/img/titulo.webp') center/100% 100% no-repeat}
+.portada-fondo::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#0d0c0a66 0%,#0d0c0a00 20%,#0d0c0a00 56%,#0d0c0a99 74%,#0d0c0af5 100%)}
+@media (min-aspect-ratio:4/5){.portada-centro{-webkit-mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}}
+/* Halo de los dos faroles de la mina (mismas posiciones que en el menú del juego, src/screens/Menu.tsx). */
+.farol{position:absolute;width:19.5%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,#ffd27ab3 0%,#ff9a3c4d 35%,#ff8a2a00 70%);mix-blend-mode:screen;animation:farol 1.7s ease-in-out infinite alternate}
+.farol-1{left:28.1%;top:46.6%}
+.farol-2{left:62.2%;top:49.7%;animation-duration:2.3s;animation-delay:-.8s}
+@keyframes farol{0%{opacity:.7}18%{opacity:.95}31%{opacity:.6}47%{opacity:.85}60%{opacity:.5}74%{opacity:1}88%{opacity:.68}100%{opacity:.9}}
+.portada-hueco{flex:1 1 auto;min-height:clamp(150px,30svh,360px)}
 .portada-contenido{width:min(760px,100%);display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;position:relative;z-index:1}
 .logo{width:min(540px,82vw);filter:drop-shadow(0 5px 20px #000)}
 .alfa{margin:0;color:#f1eadf;font:var(--weight-body) var(--size-caption)/var(--leading-caption) var(--reading);text-shadow:0 2px 8px #000}
@@ -214,7 +217,7 @@ p{margin:0 0 1em}
  .barra-icono{width:38px;height:38px}
  .barra-icono svg{width:17px;height:17px}
  .boton-barra{min-height:40px;padding:9px 13px;font-size:var(--size-button-small)}
- .portada{min-height:90svh;min-height:90vh;padding:112px 20px 92px}
+ .portada{min-height:max(100svh,700px);padding:84px 20px 64px}
  .portada-contenido{gap:13px}
  .logo{width:min(420px,86vw)}
  .entradilla{font-size:var(--size-lead);max-width:34ch}
@@ -273,6 +276,7 @@ p{margin:0 0 1em}
  .carta,.carta:last-child{aspect-ratio:16/10}
 }
 @media (max-height:560px) and (orientation:landscape){
- .portada{min-height:680px;padding-top:100px}
+ .portada{min-height:680px;padding-top:80px}
+ .portada-hueco{min-height:60px}
  .logo{width:min(400px,45vw)}
 }
