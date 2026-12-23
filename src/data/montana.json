@@ -2451,10 +2451,7 @@
               "lock_dc": null,
               "gold": 8,
               "item": {
-                "id": "old_map",
-                "name": "Plano de los túneles",
-                "srd_item": null,
-                "description": "Plano deteriorado de las galerías de la fortaleza."
+                "id": "headband_intellect"
               }
             },
             {
@@ -3687,10 +3684,7 @@
               "lock_dc": null,
               "gold": 12,
               "item": {
-                "id": "gem_ice",
-                "name": "Cuarzo glaciar",
-                "srd_item": null,
-                "description": "Piedra semipreciosa extraída de la cueva."
+                "id": "sentinel_shield"
               }
             },
             {
@@ -4546,7 +4540,11 @@
       "spear",
       "cold_resistance_potion",
       "scroll_guiding_bolt",
-      "scroll_burning_hands"
+      "scroll_burning_hands",
+      "heavy_crossbow",
+      "breastplate",
+      "splint_armor",
+      "potion_climbing"
     ],
     "prices_gp": {
       "hide_armor": 10,

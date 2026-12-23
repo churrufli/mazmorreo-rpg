@@ -88,6 +88,8 @@ export interface Unit {
   grow?: boolean;
   /** Veneno básico untado: el próximo golpe cortante o perforante hace 1d4 de veneno más. */
   poisonBlade?: boolean;
+  /** Poción de trepar: ventaja al trepar a la cornisa durante el combate. */
+  climb?: boolean;
   /** Empapado de aceite: el próximo daño de fuego hace 5 más. */
   oiled?: boolean;
   /** Polvo de desaparición: invisible hasta que ataque, haga daño o lance un conjuro. */
@@ -443,6 +445,8 @@ const HALF_LINE: Record<string, string> = {
 const EXTRA_ATTACK = ['fighter', 'ranger', 'paladin', 'barbarian'];
 /** ¿Resiste el frío? (poción, anillo de calor o botas de las tierras invernales) */
 const coldProof = (g: Game, u: Unit) => !!u.resCold || charOf(g, u).items.some(i => ITEMS[i.id]?.resistCold && ITEMS[i.id].kind !== 'potion');
+/** Anillo de resistencia: resiste su tipo de daño mientras lo lleva. */
+const wornResist = (g: Game, u: Unit, type: DmgType) => charOf(g, u).items.some(i => ITEMS[i.id]?.kind !== 'potion' && ITEMS[i.id]?.resist === type);
 /** Aura de protección: un paladín de nivel 6 en pie suma su Carisma (mínimo +1) a las salvaciones del grupo. */
 const aura = (g: Game, cb: Combat) => Math.max(0, ...cb.units.filter(u => u.side === 'party' && conscious(u)).map(u => charOf(g, u))
   .filter(c => c.cls === 'paladin' && c.level >= 6).map(c => Math.max(1, abilMod(c, 'cha'))));
@@ -453,6 +457,7 @@ export type Mastery = 'sap' | 'vex' | 'topple' | 'push' | 'cleave' | 'graze' | '
 export const MASTERY: Record<string, Mastery> = {
   // Las cuatro que faltaban (2026-11-27), adaptadas a las filas: Ralentizar impide cambiar de fila en su turno.
   greataxe: 'cleave', greataxe_plus1: 'cleave', halberd: 'cleave', greatsword: 'graze',
+  rapier: 'vex', handaxe: 'vex', morningstar: 'sap', flail: 'sap', flame_tongue: 'sap', heavy_crossbow: 'push',
   dagger: 'nick', silver_dagger: 'nick', dagger_plus1: 'nick', scimitar: 'nick', longbow: 'slow', longbow_plus1: 'slow', light_crossbow: 'slow',
   longsword: 'sap', longsword_plus1: 'sap', mace: 'sap', mace_plus1: 'sap', spear: 'sap', pick: 'sap',
   shortsword: 'vex', rapier_plus1: 'vex', shortbow: 'vex',
@@ -461,7 +466,7 @@ export const MASTERY: Record<string, Mastery> = {
 };
 export const MASTERY_NAME: Record<Mastery, string> = { sap: 'Debilitar', vex: 'Hostigar', topple: 'Derribar', push: 'Empujar', cleave: 'Hendir', graze: 'Rozar', nick: 'Mella', slow: 'Ralentizar' };
 /** Armas ligeras: con Mella, la otra que se lleve golpea también (sin sumar la característica al daño). */
-const LIGHT = ['dagger', 'silver_dagger', 'dagger_plus1', 'scimitar', 'shortsword'];
+const LIGHT = ['dagger', 'silver_dagger', 'dagger_plus1', 'scimitar', 'shortsword', 'handaxe'];
 /** Clases con el rasgo Maestría de armas. */
 const MASTERY_CLS = ['fighter', 'rogue', 'paladin', 'barbarian', 'ranger'];
 export const masteryOf = (c: Char, weapon: string): Mastery | undefined => (MASTERY_CLS.includes(c.cls) ? MASTERY[weapon] : undefined);
@@ -470,6 +475,8 @@ const HUGE = ['Treant', 'Awakened Tree', 'Walking Tree', 'Hydra'];
 const solo = (cb: Combat) => cb.units.filter(u => u.side === 'party').length === 1;
 
 const PHYSICAL: DmgType[] = ['cortante', 'perforante', 'contundente'];
+/** Poción de invulnerabilidad: resistencia a todo el daño. */
+const ALL_DMG: DmgType[] = ['cortante', 'perforante', 'contundente', 'fuego', 'frío', 'radiante', 'fuerza', 'veneno', 'necrótico', 'trueno', 'ácido', 'relámpago', 'psíquico'];
 const fx = (cb: Combat, u: Unit, kind: FxKind, type?: DmgType) => {
   cb.fxId = (cb.fxId ?? 0) + 1;
   cb.fx = { ...cb.fx, [u.key]: { id: cb.fxId, kind, ...(type && !PHYSICAL.includes(type) ? { type } : {}) } };
@@ -566,7 +573,7 @@ export function applyDamage(g: Game, cb: Combat, target: Unit, amount: number, t
   if (type === 'fuego' && cb.terrain === 'smoke') { cb.terrain = undefined; say(cb, 'El fuego aviva el aire y disipa el humo.', 'info'); }
   if (type === 'fuego' && target.oiled) { target.oiled = false; amount += 5; say(cb, `El aceite prende: ${target.name} recibe 5 de fuego más.`, 'info'); }
   if (m?.resist?.includes(type)) amount = Math.floor(amount / 2);
-  if (target.res?.includes(type)) amount = Math.floor(amount / 2);
+  if (target.res?.includes(type) || (target.side === 'party' && wornResist(g, target, type))) amount = Math.floor(amount / 2);
   if (m?.vuln?.includes(type)) amount *= 2;
   if (target.side === 'party' && type === 'veneno' && (charOf(g, target).species === 'dwarf' || target.resPoison)) amount = Math.floor(amount / 2);
   if (target.mon === 'Treant' && type !== 'psíquico' && knotsUp(cb)) amount = Math.floor(amount / 2);
@@ -1242,11 +1249,13 @@ const cunning = (c: Char) => c.cls === 'rogue' && c.level >= 2;
 const adrenalineDash = (c: Char, cb: Combat) => !cb.bonus && !cunning(c) && c.species === 'orc' && (c.racial ?? 0) > 0;
 const bonusDash = (c: Char, cb: Combat) => (cunning(c) && !cb.bonus) || adrenalineDash(c, cb);
 /** Probabilidad (en %) de trepar a la cornisa con Atletismo. */
-const climbPct = (c: Char, cb: Combat) => {
+const climbPct = (c: Char, cb: Combat, u?: Unit) => {
   if (thief(c)) return 100;
   const p = Math.max(5, Math.min(100, (21 - (ledgeDc(cb) - skillBonus(c, 'athletics'))) * 5));
-  return champion(c) ? Math.round(100 - (100 - p) ** 2 / 100) : p;
+  return champion(c) || u?.climb ? Math.round(100 - (100 - p) ** 2 / 100) : p;
 };
+/** Escudo centinela embrazado (solo si su clase usa escudo). */
+const sentinel = (c: Char) => CLASSES[c.cls].armor.includes('shield') && c.items.some(i => i.id === 'sentinel_shield');
 /** Subclases (SRD 5.2.1, nivel 3): campeón, ladrón y evocador. */
 const champion = (c: Char) => c.cls === 'fighter' && c.level >= 3;
 const thief = (c: Char) => c.cls === 'rogue' && c.level >= 3;
@@ -1621,7 +1630,8 @@ export function startCombat(g: Game, encounterId: string): Combat {
     // Dote Alerta: suma el bonificador de competencia a la iniciativa.
     const dex = u.side === 'party' ? abilMod(charOf(g, u), 'dex') + (charOf(g, u).feats?.includes('alert') ? prof(charOf(g, u).level) : 0) : MONSTERS[u.mon!].dexMod;
     // Atleta sobresaliente (campeón de nivel 3): ventaja en la iniciativa.
-    const champ = u.side === 'party' && charOf(g, u).cls === 'fighter' && charOf(g, u).level >= 3;
+    // Escudo centinela (SRD): también ventaja en la iniciativa.
+    const champ = u.side === 'party' && ((charOf(g, u).cls === 'fighter' && charOf(g, u).level >= 3) || sentinel(charOf(g, u)));
     u.initD20 = champ ? Math.max(die(g.rng, 20), die(g.rng, 20)) : die(g.rng, 20);
     u.init = u.initD20 + dex + rand(g.rng) * 0.1;
   }
@@ -2032,7 +2042,7 @@ export function moveInfo(g: Game, cb: Combat, a: Action): string {
     front: `cuerpo a cuerpo con su vanguardia; cubres a los de detrás${close}`,
     back: 'a salvo cuerpo a cuerpo si alguien aguanta delante',
     flank: `solo te alcanzan los del extremo; +2 con un aliado delante${close}${cb.units.some(x => x !== u && x.side === 'party' && x.flank && conscious(x) && flankSideOf(cb, x) === arg) ? '' : '; solo, ventaja cuerpo a cuerpo contra ti'}`,
-    ledge: `Atletismo ${climbPct(c, cb)} %; +2 CA y +2 a distancia; sin cuerpo a cuerpo`,
+    ledge: `Atletismo ${climbPct(c, cb, u)} %; +2 CA y +2 a distancia; sin cuerpo a cuerpo`,
   }[where];
   const foe = !u.disengaged ? oppFoe(cb, u) : undefined;
   return [cost, foe ? '⚠ ataque de oportunidad' : '', what].filter(Boolean).join(' · ');
@@ -2170,7 +2180,7 @@ export function actionsFor(g: Game, cb: Combat): Action[] {
   if (u.flank) A.push({ id: 'flank', label: 'Volver a la vanguardia', cost: 'move', target: 'none', detail: `deja el flanco ${flankSideOf(cb, u) === 'left' ? 'izquierdo' : 'derecho'}` });
   else if (u.ledge) A.push({ id: 'ledge', label: 'Bajar de la cornisa', cost: 'move', target: 'none', detail: `vuelve a la ${u.row === 'front' ? 'vanguardia' : 'retaguardia'}` });
   else {
-    if (ledgeOpen(cb)) A.push({ id: 'ledge', label: 'Trepar a la cornisa', cost: 'move', target: 'none', detail: `Atletismo CD ${ledgeDc(cb)} (${climbPct(c, cb)} %)`,
+    if (ledgeOpen(cb)) A.push({ id: 'ledge', label: 'Trepar a la cornisa', cost: 'move', target: 'none', detail: `Atletismo CD ${ledgeDc(cb)} (${climbPct(c, cb, u)} %)`,
       ...(onLedge(cb, 'party').length >= LEDGE_CAP ? { off: `La cornisa está llena: caben ${LEDGE_CAP}.` } : {}) });
     // Dos flancos (el autor 2026-11-30): primero el de la pieza, si la hay.
     const pieceSide = cb.goal?.g.piece?.side ?? 'right';
@@ -2208,7 +2218,7 @@ const CURE = 'cura el veneno';
 const COLD = 'resiste el frío';
 const ELIXIR = 'quita veneno y parálisis';
 const EFFECT: Record<string, string> = {
-  haste: '+2 CA y un ataque más', heroism: '10 PG temporales y +1d4', growth: '+1d4 al daño con armas', giant: 'Fuerza 21', elixir: ELIXIR, poison: '+1d4 de veneno al golpear',
+  invuln: 'resiste todo el daño', climb: 'ventaja al trepar', haste: '+2 CA y un ataque más', heroism: '10 PG temporales y +1d4', growth: '+1d4 al daño con armas', giant: 'Fuerza 21', elixir: ELIXIR, poison: '+1d4 de veneno al golpear',
 };
 /** Objetivo y resumen de cada conjuro que se lanza con pergamino. */
 const SCROLL: Record<string, { target: Target; detail: string }> = {
@@ -2320,6 +2330,8 @@ function extraAttack(g: Game, cb: Combat, u: Unit, c: Char, t: Unit, weapon: str
 }
 
 const masteryOpts = (c: Char, weapon: string) => ({
+  // Daño adicional del arma (Lengua de fuego).
+  extra: ITEMS[weapon].weapon?.extra,
   mastery: masteryOf(c, weapon), masteryDc: 8 + abilMod(c, weaponStat(c, weapon).abil) + prof(c.level), abilDmg: abilMod(c, weaponStat(c, weapon).abil),
   offhand: LIGHT.includes(weapon) || MASTERY[weapon] === 'nick' ? c.items.find(i => i.id !== weapon && LIGHT.includes(i.id) && !ITEMS[i.id].weapon?.ranged)?.id : undefined,
 });
@@ -2658,6 +2670,8 @@ export function perform(g: Game, cb: Combat, a: Action, targetKey?: string) {
       if (d.resistCold) { dst.resCold = true; say(cb, `${dst.name} resiste el frío durante el combate.`, 'info'); }
       if (d.curePoison) { dst.poisoned = false; say(cb, `${dst.name} ya no está envenenado.`, 'heal'); }
       if (d.resist) { dst.res = [...(dst.res ?? []), d.resist]; say(cb, `${dst.name} resiste el daño de ${d.resist} durante el combate.`, 'info'); }
+      if (d.effect === 'invuln') { dst.res = [...ALL_DMG]; say(cb, `${dst.name} resiste todo el daño durante el combate.`, 'big'); }
+      if (d.effect === 'climb') { dst.climb = true; say(cb, `${dst.name} trepará con ventaja durante el combate.`, 'info'); }
       if (d.effect === 'growth') { dst.grow = true; say(cb, `${dst.name} se agranda: sus armas hacen 1d4 de daño más.`, 'info'); }
       if (d.effect === 'giant') {
         const dc = charOf(g, dst);
@@ -2721,7 +2735,7 @@ export function perform(g: Game, cb: Combat, a: Action, targetKey?: string) {
       }
       if (kind === 'ledge') {
         // Trepar: prueba de Atletismo; si falla, se queda abajo (ha gastado el movimiento). El campeón, con ventaja.
-        const d = champion(c) ? Math.max(die(g.rng, 20), die(g.rng, 20)) : die(g.rng, 20), b = skillBonus(c, 'athletics'), ok = d + b >= ledgeDc(cb);
+        const d = champion(c) || u.climb ? Math.max(die(g.rng, 20), die(g.rng, 20)) : die(g.rng, 20), b = skillBonus(c, 'athletics'), ok = d + b >= ledgeDc(cb);
         setRoll(cb, { d20: d, total: d + b, label: `Atletismo (${u.name})`, ok });
         if (!ok) { say(cb, `${u.name} intenta trepar a la cornisa y resbala (Atletismo ${d + b} contra CD ${ledgeDc(cb)}).`, 'miss'); break; }
         u.ledge = true;

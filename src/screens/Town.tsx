@@ -224,9 +224,9 @@ export function Town() {
             <Btn tint={P.azul} img={town.bg.templo} label="Templo" sub="Curar heridas pagando oro" style={placeBtn} onPress={() => { setPlace('templo'); say(''); }} />
             <Btn tint={P.verde} img={town.bg.posada} label="Posada" sub={allies.some(c => nextTalk(g, c) !== undefined) ? 'Descansar, elegir compañeros y charlar (hay charlas nuevas)' : 'Descansar, elegir compañeros y charlar'} style={placeBtn} onPress={() => { setPlace('posada'); say(''); }} />
             {townId === 'puertosal' && nereaNext(g) ? <Btn tint={P.turquesa} img="pnj_nerea" label="Hablar con Nerea" sub="La farera de Puertosal tiene algo que contaros" style={placeBtn} onPress={() => { const k = nereaNext(g)!; setStory({ lines: nereaLines(k), nerea: k }); }} /> : null}
-            <Btn tint={P.ciruela} label="Diario" sub="Historias y diálogos vividos" style={placeBtn} onPress={() => { setPlace('diario'); say(''); }} />
+            <Btn tint={P.ciruela} img="escena_carta_emisarios" label="Diario" sub="Historias y diálogos vividos" style={placeBtn} onPress={() => { setPlace('diario'); say(''); }} />
             <Btn tint={P.turquesa} img={town.bg.puerta} label="Puerta del pueblo" sub="Viajar por el reino" style={placeBtn} onPress={() => { setPlace('puerta'); say(''); }} />
-            <Btn tint={P.piedra} label="Galería" sub="Personajes, bestiario, lugares y tesoros que habéis conocido" style={placeBtn} onPress={() => { setPlace('galeria'); say(''); }} />
+            <Btn tint={P.piedra} img="mapa_reino" label="Galería" sub="Personajes, bestiario, lugares y tesoros" style={placeBtn} onPress={() => { setPlace('galeria'); say(''); }} />
             </View>
             <View style={st.partyRow}>
               {g.party.map(c => <View key={c.id} style={{ margin: 2 }}><Card info={charInfo(c)} width={70} dim={c.dead} onPress={() => setSheet(c.id)} /></View>)}

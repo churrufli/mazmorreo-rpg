@@ -158,6 +158,8 @@ export interface WeaponDef {
   ranged?: boolean;
   martial?: boolean;
   bonus?: number;
+  /** Daño adicional en cada golpe (Lengua de fuego: 2d6 de fuego). */
+  extra?: { dice: string; type: DmgType };
 }
 
 export interface ItemDef {
@@ -169,7 +171,7 @@ export interface ItemDef {
   /** Llave de zona: no se vende ni se tira. */
   key?: boolean;
   weapon?: WeaponDef;
-  armor?: { base: number; type: 'light' | 'medium' | 'heavy'; dexMax?: number };
+  armor?: { base: number; type: 'light' | 'medium' | 'heavy'; dexMax?: number; /** Armadura mágica +1. */ bonus?: number };
   heal?: string;
   charges?: number;
   /** Arrojadizos: daño con salvación de Destreza, o apresar (red). */
@@ -182,10 +184,10 @@ export interface ItemDef {
   unstone?: boolean;
   /** Resistencia al frío: la poción durante el combate; anillo y botas mientras se llevan. */
   resistCold?: boolean;
-  /** Poción de resistencia a un tipo de daño durante el combate. */
+  /** Resistencia a un tipo de daño: la poción, durante el combate; el anillo, mientras se lleva. */
   resist?: DmgType;
   /** Consumible con efecto propio durante el combate (pociones y polvos del SRD). */
-  effect?: 'haste' | 'heroism' | 'growth' | 'giant' | 'elixir' | 'poison' | 'vanish';
+  effect?: 'haste' | 'heroism' | 'growth' | 'giant' | 'elixir' | 'poison' | 'vanish' | 'invuln' | 'climb';
   /** Pergamino de conjuro: el conjuro que lanza y las clases que lo tienen en su lista. */
   spell?: string;
   scrollFor?: ClassId[];
@@ -301,6 +303,27 @@ export const ITEMS: Record<string, ItemDef> = {
   nautical_chart: { name: 'Carta náutica', kind: 'gear', img: 'carta_nautica', value: 0, desc: 'La carta que dejó el ladrón en el baúl: la misma isla dibujada en cinco sitios distintos de la bahía de Puertosal.' },
   hondaroca_shard: { name: 'Esquirla de Hondaroca', kind: 'gear', img: 'esquirla_hondaroca', value: 100, desc: 'Lo que quedó del cristal de Hondaroca: la piedra de la concha de los monjes. Parece apagada. Trofeo: se guarda en el baúl de la posada.' },
   horizon_scale: { name: 'Escama del Horizonte', kind: 'gear', img: 'escama_horizonte', value: 300, desc: 'Escama que se desprendió del caparazón de Aldamar: el centro de la concha de los monjes. Trofeo: se guarda en el baúl de la posada.' },
+  // Más objetos del SRD 5.2.1 para tiendas y cofres (2026-12-23). Precios de la tabla de equipo; los mágicos, al nivel de los demás.
+  rapier: { name: 'Estoque', kind: 'weapon', img: 'estoque_mas1', value: 25, desc: 'Arma marcial sutil. 1d8 perforante.', weapon: { dice: '1d8', type: 'perforante', finesse: true, martial: true } },
+  morningstar: { name: 'Lucero del alba', kind: 'weapon', img: 'maza', value: 15, desc: 'Arma marcial. 1d8 perforante.', weapon: { dice: '1d8', type: 'perforante', martial: true } },
+  flail: { name: 'Mangual', kind: 'weapon', img: 'maza', value: 10, desc: 'Arma marcial. 1d8 contundente.', weapon: { dice: '1d8', type: 'contundente', martial: true } },
+  handaxe: { name: 'Hacha de mano', kind: 'weapon', img: 'hacha_guerra', value: 5, desc: 'Arma sencilla ligera. 1d6 cortante.', weapon: { dice: '1d6', type: 'cortante' } },
+  heavy_crossbow: { name: 'Ballesta pesada', kind: 'weapon', img: 'ballesta_ligera', value: 50, desc: 'Arma marcial a distancia, a dos manos. 1d10 perforante.', weapon: { dice: '1d10', type: 'perforante', ranged: true, martial: true } },
+  studded_leather: { name: 'Armadura de cuero tachonado', kind: 'armor', img: 'armadura_cuero', value: 45, desc: 'Armadura ligera. CA 12 + Destreza.', armor: { base: 12, type: 'light' } },
+  chain_shirt: { name: 'Camisa de malla', kind: 'armor', img: 'armadura_cuero', value: 50, desc: 'Armadura media. CA 13 + Destreza (máx. 2).', armor: { base: 13, type: 'medium', dexMax: 2 } },
+  breastplate: { name: 'Coraza', kind: 'armor', img: 'armadura_cuero', value: 400, desc: 'Armadura media. CA 14 + Destreza (máx. 2).', armor: { base: 14, type: 'medium', dexMax: 2 } },
+  splint_armor: { name: 'Armadura de bandas', kind: 'armor', img: 'armadura_cuero', value: 200, desc: 'Armadura pesada. CA 17.', armor: { base: 17, type: 'heavy', dexMax: 0 } },
+  plate_armor: { name: 'Armadura de placas', kind: 'armor', img: 'armadura_cuero', value: 1500, desc: 'Armadura pesada. CA 18.', armor: { base: 18, type: 'heavy', dexMax: 0 } },
+  studded_leather_plus1: { name: 'Cuero tachonado +1', kind: 'armor', img: 'armadura_cuero', value: 500, desc: 'Armadura ligera mágica. CA 13 + Destreza.', armor: { base: 12, type: 'light', bonus: 1 } },
+  elven_cloak: { name: 'Capa élfica', kind: 'wondrous', img: 'capa_proteccion', value: 400, desc: 'Capa gris que se confunde con las sombras. Ventaja en las pruebas de Sigilo (también al esconderse).' },
+  bracers_archery: { name: 'Brazales de arquería', kind: 'wondrous', img: 'brazales_defensa', value: 400, desc: '+2 al daño con arcos cortos y largos.' },
+  headband_intellect: { name: 'Diadema de intelecto', kind: 'wondrous', img: 'gema', value: 400, desc: 'La Inteligencia de quien la lleva pasa a ser 19.' },
+  sentinel_shield: { name: 'Escudo centinela', kind: 'shield', img: 'escudo', value: 400, desc: 'Escudo con un ojo grabado. +2 a la CA y ventaja en las tiradas de iniciativa.' },
+  ring_resistance_poison: { name: 'Anillo de resistencia (veneno)', kind: 'wondrous', img: 'anillo_proteccion', value: 500, desc: 'Anillo con una amatista. Quien lo lleva tiene resistencia al daño de veneno.', resist: 'veneno' },
+  flame_tongue: { name: 'Lengua de fuego', kind: 'weapon', img: 'espada_larga_mas1', value: 800, desc: 'Espada larga mágica envuelta en llamas. Cada golpe hace 2d6 de fuego más. 1d8 cortante.', weapon: { dice: '1d8', type: 'cortante', martial: true, extra: { dice: '2d6', type: 'fuego' } } },
+  potion_superior_healing: { name: 'Poción de curación superior', kind: 'potion', img: 'pocion_curacion_mayor', value: 450, desc: 'Recupera 8d4 + 8 PG. Beberla es una acción adicional.', heal: '8d4+8' },
+  potion_invulnerability: { name: 'Poción de invulnerabilidad', kind: 'potion', img: 'pocion_fuerza_gigante', value: 500, desc: 'Espesa como hierro líquido. Resistencia a todo el daño durante el combate. Beberla es una acción adicional.', effect: 'invuln' },
+  potion_climbing: { name: 'Poción de trepar', kind: 'potion', img: 'pocion_crecimiento', value: 50, desc: 'Ventaja al trepar a la cornisa durante el combate. Beberla es una acción adicional.', effect: 'climb' },
 };
 
 // Nombres del diseño (hondaroca.json) a objetos del juego.
