@@ -1,6 +1,6 @@
 import { newGame } from './game';
 import { devWin, startCombat } from './combat';
-import { chooseOption, enemiesOf, inspire, maxFoesFor, reopenScenes, sceneById, sceneSpent, sizeEncounter } from './escenas';
+import { chooseOption, decisionNotes, enemiesOf, inspire, maxFoesFor, reopenScenes, sceneById, sceneSpent, sizeEncounter } from './escenas';
 import { contentById, enterZone, hkey, markReturn, passable, pendingNotes, plan, sceneOn, step, visibleCells } from './dungeon';
 
 import { endAdventure, finishTalk, nextTalk, sendToInn } from './posada';
@@ -347,4 +347,21 @@ test('Brezna llega con sus arbustos contra cuatro héroes de nivel 3', () => {
   const foes = enemiesOf(g, 'b4_e03');
   expect(foes.find(e => e.srd_creature === 'Green Hag')?.count).toBe(1);
   expect(foes.filter(e => e.srd_creature === 'Awakened Shrub').reduce((n, e) => n + e.count, 0)).toBeGreaterThanOrEqual(2);
+});
+
+test('diario: cada decisión tomada sale con su opción elegida, sin las demás ni las pruebas', () => {
+  const g = game();
+  const s = sceneById('z1_q01')!;
+  expect(decisionNotes(g, 'hondaroca')).toEqual([]);
+  // Con 20 natural: si la opción lleva tirada, un fallo con margen no la daría aún por tomada.
+  chooseOption(g, 'z1_q01', 0, undefined, true);
+  const notes = decisionNotes(g, 'hondaroca');
+  expect(notes).toHaveLength(1);
+  expect(notes[0].startsWith(`${s.title}: ${s.options[0].label}`)).toBe(true);
+  for (const o of s.options.slice(1)) expect(notes[0]).not.toContain(o.label);
+  // Las pruebas no son decisiones; y no sale en otra aventura.
+  g.party[0].hp = 99;
+  chooseOption(g, 'z1_p02', 0);
+  expect(decisionNotes(g, 'hondaroca')).toHaveLength(1);
+  expect(decisionNotes(g, 'corazon')).toEqual([]);
 });
