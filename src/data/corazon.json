@@ -2161,7 +2161,7 @@
               "lock_dc": null,
               "gold": 12,
               "item": {
-                "id": "antidote"
+                "id": "bracers_archery"
               }
             },
             {
@@ -3235,7 +3235,7 @@
               "lock_dc": null,
               "gold": 4,
               "item": {
-                "id": "antidote"
+                "id": "elven_cloak"
               }
             },
             {
@@ -4947,7 +4947,11 @@
       "oil_flask",
       "potion_resistance_fire",
       "scroll_cure_wounds",
-      "scroll_magic_missile"
+      "scroll_magic_missile",
+      "rapier",
+      "handaxe",
+      "studded_leather",
+      "chain_shirt"
     ],
     "vegahumbria": [
       "dagger",
@@ -4958,7 +4962,11 @@
       "potion_poison_resistance",
       "basic_poison",
       "scroll_bless",
-      "scroll_sleep"
+      "scroll_sleep",
+      "morningstar",
+      "flail",
+      "studded_leather",
+      "potion_climbing"
     ],
     "nota": "Iconos nuevos: alchemists_fire 6.27, acid_vial 6.28, holy_water 6.29, net 6.30, potion_poison_resistance 6.31, rope 6.19."
   },

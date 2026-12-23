@@ -65,7 +65,7 @@ export function zoneGuardian(adv: AdvId, zone: string): string | undefined {
 const REWARDS = [
   'potion_healing', 'potion_greater_healing_1', 'antidote', 'restorative_ointment', 'potion_poison_resistance', 'cold_resistance_potion',
   'potion_resistance_fire', 'potion_resistance_necrotic', 'potion_resistance_acid', 'potion_growth', 'potion_giant_strength', 'potion_heroism',
-  'potion_speed', 'elixir_health', 'dust_disappearance', 'alchemists_fire', 'acid_vial', 'holy_water',
+  'potion_speed', 'elixir_health', 'dust_disappearance', 'potion_climbing', 'potion_invulnerability', 'alchemists_fire', 'acid_vial', 'holy_water',
   'scroll_cure_wounds', 'scroll_bless', 'scroll_guiding_bolt', 'scroll_magic_missile', 'scroll_sleep', 'scroll_burning_hands',
 ];
 const CAP: Record<number, number> = { 2: 150, 3: 200, 4: 300, 5: 500, 6: 500 };
