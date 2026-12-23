@@ -841,7 +841,7 @@
               "lock_dc": null,
               "gold": 8,
               "item": {
-                "id": "crowbar"
+                "id": "ring_resistance_poison"
               }
             }
           ]
@@ -3616,7 +3616,7 @@
               "lock_dc": 14,
               "gold": 35,
               "item": {
-                "id": "alchemists_fire"
+                "id": "potion_invulnerability"
               }
             },
             {
@@ -3766,7 +3766,10 @@
       "steel_mirror",
       "potion_poison_resistance",
       "potion_resistance_acid",
-      "potion_resistance_necrotic"
+      "potion_resistance_necrotic",
+      "breastplate",
+      "splint_armor",
+      "potion_superior_healing"
     ],
     "nota": "Arenaroja vende fuego de alquimista (percebes, momias y pozo de engendro), espejos de acero (basilisco) y pociones contra el veneno."
   },

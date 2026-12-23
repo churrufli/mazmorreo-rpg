@@ -1,6 +1,6 @@
 import type { ImgKey } from '../assets';
 import {
-  ABIL_NAME, Ability, CLASSES, CLASS_SKILLS, ClassId, EXPERTISE, HALF_SLOTS, ITEMS, ITEM_BY_NAME, MAX_LEVEL, SKILLS, SLOTS, Skill, Slots, SPECIES, SpeciesId, XP_LEVELS, prof,
+  ABIL_NAME, Ability, CLASSES, CLASS_SKILLS, ClassId, EXPERTISE, HALF_SLOTS, ITEMS, ITEM_BY_NAME, MAX_LEVEL, SKILLS, SLOTS, Skill, Slots, SPECIES, SpeciesId, XP_LEVELS, WeaponDef, prof,
 } from '../data/srd';
 import { roll, Rng } from './rng';
 import { ADVS, AdvId } from './aventuras';
@@ -64,9 +64,10 @@ export interface Char {
 
 export const MAX_ITEMS = 12;
 export const mod = (score: number) => Math.floor((score - 10) / 2);
-/** Puntuación efectiva: los guanteletes de fuerza de ogro dejan la Fuerza en 19 y la poción de fuerza de gigante, en 21. */
+/** Puntuación efectiva: los guanteletes de fuerza de ogro dejan la Fuerza en 19 y la poción de fuerza de gigante, en 21; la diadema de intelecto, la Inteligencia en 19. */
 export const score = (c: Char, a: Ability) =>
-  a !== 'str' ? c.abil[a] : Math.max(c.abil.str, c.giantStr ?? 0, c.items.some(i => i.id === 'gauntlets_ogre_power') ? 19 : 0);
+  a === 'int' ? Math.max(c.abil.int, c.items.some(i => i.id === 'headband_intellect') ? 19 : 0)
+  : a !== 'str' ? c.abil[a] : Math.max(c.abil.str, c.giantStr ?? 0, c.items.some(i => i.id === 'gauntlets_ogre_power') ? 19 : 0);
 export const abilMod = (c: Char, a: Ability) => mod(score(c, a));
 const half = (cls: ClassId) => cls === 'ranger' || cls === 'paladin';
 /** Magia del pacto del brujo (SRD 5.2.1): pocos espacios, todos del mismo nivel. */
@@ -195,7 +196,7 @@ export function armorClass(c: Char): number {
   let best = 10 + dex;
   for (const it of c.items) {
     const a = ITEMS[it.id]?.armor;
-    if (a && def.armor.includes(a.type)) best = Math.max(best, a.base + Math.min(dex, a.dexMax ?? 99));
+    if (a && def.armor.includes(a.type)) best = Math.max(best, a.base + Math.min(dex, a.dexMax ?? 99) + (a.bonus ?? 0));
   }
   const wearsArmor = best !== 10 + dex;
   const shield = def.armor.includes('shield') && c.items.some(i => ITEMS[i.id]?.kind === 'shield') ? (c.items.some(i => i.id === 'shield_plus1') ? 3 : 2) : 0;
@@ -220,7 +221,7 @@ export function equipState(c: Char, it: Item): { on: boolean; why?: string } | u
   if (d.armor) {
     if (!def.armor.includes(d.armor.type)) return { on: false, why: `${CLASSES[c.cls].name}: no sabe llevar esta armadura. Dásela a quien pueda.` };
     const dex = abilMod(c, 'dex');
-    const ac = (x: Item) => { const a = ITEMS[x.id]?.armor; return a && def.armor.includes(a.type) ? a.base + Math.min(dex, a.dexMax ?? 99) : -1; };
+    const ac = (x: Item) => { const a = ITEMS[x.id]?.armor; return a && def.armor.includes(a.type) ? a.base + Math.min(dex, a.dexMax ?? 99) + (a.bonus ?? 0) : -1; };
     const best = c.items.reduce<Item | undefined>((b, x) => (ac(x) > (b ? ac(b) : -1) ? x : b), undefined);
     return best?.uid === it.uid ? { on: true } : { on: false, why: 'Lleva puesta otra armadura mejor.' };
   }
@@ -241,7 +242,8 @@ const weaponLine = (c: Char, id: string) => {
   const [n, f] = w.dice.split('d').map(Number);
   const avg = n * (f + 1) / 2 + s.dmgBonus;
   const sg = (x: number) => (x >= 0 ? `+${x}` : `${x}`);
-  return `${sg(s.toHit)} · ${w.dice}${s.dmgBonus ? sg(s.dmgBonus) : ''} (media ${String(Math.max(1, avg)).replace('.', ',')})`;
+  const ex = w.extra ? ` + ${w.extra.dice} de ${w.extra.type}` : '';
+  return `${sg(s.toHit)} · ${w.dice}${s.dmgBonus ? sg(s.dmgBonus) : ''}${ex} (media ${String(Math.max(1, avg + extraAvg(w))).replace('.', ',')})`;
 };
 
 /**
@@ -276,23 +278,30 @@ export function proficientWith(c: Char, itemId: string): boolean {
   return m === 'finesse' && !!w.finesse;
 }
 
+const BOWS = ['shortbow', 'longbow', 'longbow_plus1'];
+
 export function weaponStat(c: Char, itemId: string) {
   const w = ITEMS[itemId].weapon!;
   const abil: Ability = w.ranged ? 'dex' : w.finesse && abilMod(c, 'dex') > abilMod(c, 'str') ? 'dex' : 'str';
   const m = abilMod(c, abil);
   const archery = c.cls === 'ranger' && c.level >= 2 && w.ranged ? 2 : 0; // estilo de combate Tiro con arco
+  // Brazales de arquería (SRD): +2 al daño con arcos cortos y largos.
+  const bracers = BOWS.includes(itemId) && c.items.some(i => i.id === 'bracers_archery') ? 2 : 0;
   return {
     toHit: m + (proficientWith(c, itemId) ? prof(c.level) : 0) + (w.bonus ?? 0) + archery,
-    dmgBonus: m + (w.bonus ?? 0),
+    dmgBonus: m + (w.bonus ?? 0) + bracers,
     abil,
   };
 }
+
+/** Daño medio del daño adicional de un arma (Lengua de fuego). */
+const extraAvg = (w: WeaponDef) => { if (!w.extra) return 0; const [n, f] = w.extra.dice.split('d').map(Number); return n * (f + 1) / 2; };
 
 /** Daño medio de un arma en manos de c (para elegir cuál lleva equipada). */
 const weaponScore = (c: Char, id: string) => {
   const [n, f] = ITEMS[id].weapon!.dice.split('d').map(Number);
   const s = weaponStat(c, id);
-  return n * (f + 1) / 2 + s.dmgBonus + s.toHit * 0.5;
+  return n * (f + 1) / 2 + extraAvg(ITEMS[id].weapon!) + s.dmgBonus + s.toHit * 0.5;
 };
 
 /** Armas equipadas: la mejor cuerpo a cuerpo y la mejor a distancia (el autor 2026-11-06: solo se equipa una de cada). */
@@ -326,8 +335,8 @@ export function skillProf(c: Char, s: Skill): 0 | 1 | 2 {
 export const skillBonus = (c: Char, s: Skill) => abilMod(c, SKILLS[s].abil) + skillProf(c, s) * prof(c.level) + luck(c);
 /** Piedra de la suerte (SRD): +1 a las pruebas de característica y a las salvaciones. */
 const luck = (c: Char) => (c.items.some(i => i.id === 'luckstone') ? 1 : 0);
-/** Botas élficas (SRD): ventaja en las pruebas de Sigilo. */
-export const elvenBoots = (c: Char) => c.items.some(i => i.id === 'elven_boots');
+/** Botas élficas y capa élfica (SRD): ventaja en las pruebas de Sigilo. */
+export const elvenBoots = (c: Char) => c.items.some(i => i.id === 'elven_boots' || i.id === 'elven_cloak');
 
 /** La niebla se ve a 2 casillas si alguien lleva antorcha o sabe el truco Luz (clérigo o mago). */
 export const sightRadius = (party: Char[]) =>

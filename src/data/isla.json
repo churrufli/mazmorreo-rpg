@@ -3035,7 +3035,7 @@
               "lock_dc": null,
               "gold": 25,
               "item": {
-                "id": "alchemists_fire"
+                "id": "studded_leather_plus1"
               }
             }
           ]
@@ -4499,7 +4499,10 @@
       "holy_water",
       "net",
       "potion_greater_healing_1",
-      "trident"
+      "trident",
+      "plate_armor",
+      "potion_superior_healing",
+      "flame_tongue"
     ],
     "nota": "Puertosal vende fuego de alquimista y agua bendita (la hidra, los espectros y los ghasts), redes y tridentes de pesca, y pociones de curación mayor. La cuerda y los antídotos están entre los objetos de todas las tiendas."
   },

@@ -122,6 +122,8 @@ export const NOVEDADES: { version: string; items: string[] }[] = [
     'La isla, algo más difícil: Rasca Salmuera ya no os espera sola en los acantilados, y en el monasterio las sagas de los mares son más.',
     'Dificultad más pareja entre aventuras: la primera pantalla de Hondaroca es más suave (los goblins son esbirros también con el aliado) y en la cripta hay menos centinelas; la Tumba trae una poción de curación mayor al principio y algún enemigo menos, y Vharzûl es más duro (más PG, mejor puntería y un aliento más fuerte).',
     'El diario de la posada recoge las decisiones de cada aventura: qué escena era y qué elegisteis, sin las opciones que dejasteis atrás.',
+    'Objetos nuevos del SRD. En las tiendas: estoque, lucero del alba, mangual, hacha de mano, ballesta pesada, cuero tachonado, camisa de malla, coraza, armadura de bandas y de placas, poción de trepar, poción de curación superior y la Lengua de fuego. En los cofres: capa élfica, brazales de arquería, diadema de intelecto, escudo centinela, anillo de resistencia, cuero tachonado +1 y poción de invulnerabilidad.',
+    'En el pueblo, el Diario y la Galería llevan también su imagen.',
   ] },
   { version: 'v0.150', items: [
     'En Android, las cartas de la mano de combate vuelven a verse con su ilustración y su marco, como en la web.',
