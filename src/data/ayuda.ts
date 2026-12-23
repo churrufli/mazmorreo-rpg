@@ -103,6 +103,9 @@ export const AYUDA_COMBATE: { title: string; text: string }[] = [
 
 export const NOVEDADES: { version: string; items: string[] }[] = [
   { version: 'v0.151', items: [
+    'Recompensa del guardián de la zona: los tres objetos se ven enteros; al tocar uno sale su ficha completa, como en el inventario, y desde ahí lo elegís.',
+    'Las armas +1 de Hondaroca, el Corazón Hueco y la Montaña ya no están en cofres del camino: os esperan en el cofre del sótano secreto.',
+    'Al conseguir un arma mejor que la que lleva alguien, va para esa persona, se la equipa y sale un aviso especial con el arma.',
     'Objetivos de combate más claros: los que se juegan todo el combate dicen que hay que ganar («Venced al pudin negro sin que se divida»), los de «venced antes del asalto 4» se tachan en cuanto empieza ese asalto, y la catapulta cuenta si cortáis su cuerda aunque ya haya disparado.',
     'Los nombres de zonas, salas y enemigos ya no adelantan lo que se descubre jugando. Y el cartógrafo que deja su rastro en cada aventura se llama por su nombre.',
     'Los sótanos traen 2 enemigos con el héroe solo y 3 con grupo.',

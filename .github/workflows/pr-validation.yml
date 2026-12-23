@@ -21,7 +21,8 @@ concurrency:
 jobs:
   validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Los tests de bots ya rozaban los 20 minutos: margen para no cortar una validación que va bien.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -34,7 +35,8 @@ jobs:
       - name: Lint
         run: npm run lint
       - name: Tests
-        run: npm test -- --ci --runInBand --passWithNoTests
+        # En paralelo con los núcleos del runner (con --runInBand tardaban ~17 minutos).
+        run: npm test -- --ci --maxWorkers=100% --passWithNoTests
       - name: Validar aventuras
         run: npm run validate:adventures
       - name: Compilar web
