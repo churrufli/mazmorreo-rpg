@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
   <meta name="theme-color" content="#0d0b09" />
   <title>Mazmorreo · RPG de fantasía medieval en español</title>
-  <meta name="description" content="Mazmorreo es un RPG de fantasía medieval gratuito para jugar en solitario: explora mazmorras, toma decisiones y combate por turnos. En el navegador y en Android." />
+  <meta name="description" content="Mazmorreo es un RPG de fantasía medieval gratuito para jugar en solitario: cinco aventuras con mapas pintados a mano, decisiones y combate táctico por turnos con un grupo de cuatro. En el navegador y en Android." />
   <meta property="og:title" content="Mazmorreo" />
-  <meta property="og:description" content="RPG de fantasía medieval gratuito para jugar en solitario, en el navegador y en Android." />
+  <meta property="og:description" content="RPG de fantasía medieval gratuito para jugar en solitario: cinco aventuras, en el navegador y en Android." />
   <meta property="og:type" content="website" />
   <link rel="icon" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
@@ -34,8 +34,7 @@
       <h1><img fetchpriority="high" class="logo" src="../assets/img/logo.webp" alt="Mazmorreo" width="1200" height="340" /></h1>
       <p class="alfa">Proyecto fan, libre, gratuito y de código abierto. Abierto a contribuciones de la comunidad.</p>
       <p class="alfa"><span>En fase inicial de desarrollo</span></p>
-      <div aria-hidden="true" style="height:clamp(48px,12vh,140px)"></div>
-      <p class="entradilla">Un RPG de fantasía medieval para jugar en solitario, basado en las reglas de D&amp;D (SRD 5.2.1). Explora mazmorras, toma decisiones y combate por turnos junto a tus compañeros de aventura.</p>
+      <p class="entradilla">Un RPG de fantasía medieval para jugar en solitario, basado en las reglas de D&amp;D (SRD 5.2.1). Cinco aventuras, mapas pintados a mano y combate táctico por turnos al frente de un grupo de cuatro.</p>
       <a class="boton boton-oro boton-grande" href="./jugar/">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2,2.44L18.1,14.34L20.22,12.22L21.63,13.63L19.16,16.1L22.34,19.28C22.73,19.67 22.73,20.3 22.34,20.69L21.63,21.4C21.24,21.79 20.61,21.79 20.22,21.4L17,18.23L14.56,20.7L13.15,19.29L15.27,17.17L3.37,5.27V2.44H6.2M15.89,10L20.63,5.26V2.44H17.8L13.06,7.18L15.89,10M10.94,15L8.11,12.13L5.9,14.34L3.78,12.22L2.37,13.63L4.84,16.1L1.66,19.29C1.27,19.68 1.27,20.31 1.66,20.7L2.37,21.41C2.76,21.8 3.39,21.8 3.78,21.41L7,18.23L9.39,20.7L10.8,19.29L8.68,17.17L10.94,15Z" /></svg>
         Jugar gratis
@@ -52,47 +51,96 @@
   </header>
 
   <main id="contenido">
+    <!-- Cifras -->
+    <ul class="cifras" aria-label="El juego en cifras">
+      <li><b>5</b><span>aventuras</span></li>
+      <li><b>20</b><span>mazmorras pintadas</span></li>
+      <li><b>8</b><span>clases</span></li>
+      <li><b>7</b><span>especies</span></li>
+      <li><b>4</b><span>personajes en combate</span></li>
+    </ul>
+
     <!-- Pantallas -->
     <section id="pantallas" class="bloque pantallas" aria-labelledby="t-pantallas">
+      <div class="adorno" aria-hidden="true"><span></span><svg viewBox="0 0 24 24"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></svg><span></span></div>
       <h2 id="t-pantallas">Así se juega</h2>
-      <ul class="tira" tabindex="0" aria-label="Capturas del juego en móvil; desplaza horizontalmente para verlas todas">
-        <li><figure><img src="./presentacion/capturas/movil-heroe.webp" alt="Creación del héroe: una paladina elfa" width="540" height="1168" loading="lazy" /><figcaption>Crea tu héroe</figcaption></figure></li>
-        <li><figure><img src="./presentacion/capturas/movil-pueblo.webp" alt="El pueblo de Valdescarcha con sus tiendas, templo y posada" width="540" height="1168" loading="lazy" /><figcaption>Prepárate en el pueblo</figcaption></figure></li>
-        <li><figure><img src="./presentacion/capturas/movil-mapa.webp" alt="Mapa de casillas hexagonales de una tumba" width="540" height="1168" loading="lazy" /><figcaption>Explora el mapa</figcaption></figure></li>
-        <li><figure><img src="./presentacion/capturas/movil-encuentro.webp" alt="Aviso de enemigos a la vista con las opciones de acercarse" width="540" height="1168" loading="lazy" /><figcaption>Elige cómo empezar</figcaption></figure></li>
-        <li><figure><img src="./presentacion/capturas/movil-flanco.webp" alt="Combate por turnos con un objeto en el flanco" width="540" height="1168" loading="lazy" /><figcaption>Combate por turnos</figcaption></figure></li>
-        <li><figure><img src="./presentacion/capturas/movil-prueba.webp" alt="Una prueba de habilidad con su ilustración" width="540" height="1168" loading="lazy" /><figcaption>Decide y tira los dados</figcaption></figure></li>
-      </ul>
+      <p class="intro-bloque">Pensado para el móvil en vertical: todo se juega tocando la pantalla.</p>
 
-      <h3>También en el ordenador</h3>
+      <article class="rasgo" aria-labelledby="t-rasgo-1">
+        <div class="rasgo-texto">
+          <p class="antetitulo">Explorar</p>
+          <h3 id="t-rasgo-1">Mapas pintados a mano</h3>
+          <p>Cada zona es una ilustración con su propia luz y ambiente. Avanzad casilla a casilla, descubrid salas enteras al entrar y buscad pasadizos, cofres y trampas entre la niebla.</p>
+          <ul class="puntos"><li>Veinte mazmorras: minas, bosques, nieve, arena y costa</li><li>Secretos, llaves y caminos que se abren con vuestras decisiones</li><li>Escenas ilustradas con pruebas de dados</li></ul>
+        </div>
+        <div class="moviles moviles-3" tabindex="0" aria-label="Capturas: Mapas pintados a mano"><figure class="movil"><img src="./presentacion/capturas/movil-mapa-fortaleza.webp" alt="Mapa pintado de una fortaleza enana helada" width="540" height="1169" loading="lazy" /><figcaption>Una fortaleza helada</figcaption></figure><figure class="movil"><img src="./presentacion/capturas/movil-mapa-mina.webp" alt="Mapa pintado de una mina con vías y un goblin al acecho" width="540" height="1169" loading="lazy" /><figcaption>Las minas de Hondaroca</figcaption></figure><figure class="movil"><img src="./presentacion/capturas/movil-mapa-costa.webp" alt="Mapa pintado de una playa de arena con rocas" width="540" height="1169" loading="lazy" /><figcaption>La costa de los naufragios</figcaption></figure></div>
+      </article>
+      <article class="rasgo rasgo-inverso" aria-labelledby="t-rasgo-2">
+        <div class="rasgo-texto">
+          <p class="antetitulo">Combatir</p>
+          <h3 id="t-rasgo-2">Combate táctico por zonas</h3>
+          <p>Lleváis a los cuatro miembros del grupo, turno a turno. Dónde se coloca cada uno importa: la vanguardia aguanta, la retaguardia dispara y lanza conjuros, y hay enemigos que atacan desde una cornisa o por la espalda.</p>
+          <ul class="puntos"><li>Vanguardia, retaguardia, cornisa y flanco</li><li>Ventaja, cobertura y maestrías de arma del SRD 5.2.1</li><li>Jefes con ataques que se anuncian antes de llegar</li></ul>
+        </div>
+        <div class="moviles moviles-3" tabindex="0" aria-label="Capturas: Combate táctico por zonas"><figure class="movil"><img src="./presentacion/capturas/movil-combate-cornisa.webp" alt="Combate con cuatro personajes contra esqueletos enanos y un mefit en la cornisa" width="540" height="1169" loading="lazy" /><figcaption>Enemigos en la cornisa</figcaption></figure><figure class="movil"><img src="./presentacion/capturas/movil-combate-isla.webp" alt="Combate en la selva contra piratas, con el grupo repartido en vanguardia y retaguardia" width="540" height="1169" loading="lazy" /><figcaption>Piratas en la selva</figcaption></figure><figure class="movil"><img src="./presentacion/capturas/movil-combate-tumba.webp" alt="Combate en una tumba inundada contra ahogados" width="540" height="1169" loading="lazy" /><figcaption>Ahogados de la tumba</figcaption></figure></div>
+      </article>
+      <article class="rasgo" aria-labelledby="t-rasgo-3">
+        <div class="rasgo-texto">
+          <p class="antetitulo">Vuestro grupo</p>
+          <h3 id="t-rasgo-3">Un héroe y tres compañeros</h3>
+          <p>Cread a vuestro héroe y reclutad aliados con nombre y carácter. Cada personaje es una carta ilustrada que se da la vuelta para ver su ficha completa: características, salvaciones, habilidades e inventario.</p>
+          <ul class="puntos"><li>7 especies y 8 clases, también orcos y dracónidos</li><li>Subida de nivel, dotes y conjuros</li><li>Charlas en la posada para conocer al grupo</li></ul>
+        </div>
+        <div class="moviles moviles-3" tabindex="0" aria-label="Capturas: Un héroe y tres compañeros"><figure class="movil"><img src="./presentacion/capturas/movil-especie.webp" alt="Creación del héroe: elección de especie" width="540" height="1169" loading="lazy" /><figcaption>Cread a vuestro héroe</figcaption></figure><figure class="movil"><img src="./presentacion/capturas/movil-carta.webp" alt="Carta ilustrada de un paladín" width="540" height="1169" loading="lazy" /><figcaption>Cartas ilustradas</figcaption></figure><figure class="movil"><img src="./presentacion/capturas/movil-ficha.webp" alt="Ficha del personaje con características y salvaciones" width="540" height="1169" loading="lazy" /><figcaption>Su ficha completa</figcaption></figure></div>
+      </article>
+      <article class="rasgo rasgo-inverso" aria-labelledby="t-rasgo-4">
+        <div class="rasgo-texto">
+          <p class="antetitulo">Descansar</p>
+          <h3 id="t-rasgo-4">Pueblos con vida propia</h3>
+          <p>Entre mazmorra y mazmorra volvéis al pueblo: tienda, templo y posada para curaros, comprar equipo y hablar con quienes os esperan.</p>
+          <ul class="puntos"><li>Un pueblo distinto en cada aventura</li><li>Diario con las historias y diálogos vividos</li><li>Galería de personajes, bestias, lugares y tesoros</li></ul>
+        </div>
+        <div class="moviles moviles-1" tabindex="0" aria-label="Capturas: Pueblos con vida propia"><figure class="movil"><img src="./presentacion/capturas/movil-pueblo.webp" alt="El puerto de Puertosal con tienda, templo, posada y puerta" width="540" height="1169" loading="lazy" /><figcaption>Puertosal</figcaption></figure></div>
+      </article>
+
+      <div class="escritorio-cabecera">
+        <h3>También en el ordenador</h3>
+        <p>Al abrirlo en una ventana ancha, el juego pasa a modo escritorio: mapa más grande, rueda del ratón para acercar y atajos de teclado en combate.</p>
+      </div>
       <div class="escritorio" aria-label="Capturas del modo escritorio">
-        <figure class="principal"><img src="./presentacion/capturas/escritorio-combate.webp" alt="Combate en el modo escritorio" width="1200" height="750" loading="lazy" /></figure>
-        <figure><img src="./presentacion/capturas/escritorio-heroe.webp" alt="Creación del héroe en el modo escritorio" width="1200" height="750" loading="lazy" /></figure>
+        <figure class="principal"><img src="./presentacion/capturas/escritorio-mapa.webp" alt="Mapa de una fortaleza enana en el modo escritorio" width="1200" height="750" loading="lazy" /></figure>
+        <figure><img src="./presentacion/capturas/escritorio-mina.webp" alt="Mapa de la mina de Hondaroca en el modo escritorio" width="1200" height="750" loading="lazy" /></figure>
         <figure><img src="./presentacion/capturas/escritorio-pueblo.webp" alt="El pueblo en el modo escritorio" width="1200" height="750" loading="lazy" /></figure>
       </div>
     </section>
 
     <!-- Aventuras -->
-    <section class="bloque aventuras" aria-labelledby="t-aventuras">
-      <h2 id="t-aventuras">Cuatro aventuras te esperan</h2>
-      <ul class="cartas">
+    <section id="aventuras" class="bloque aventuras" aria-labelledby="t-aventuras">
+      <div class="adorno" aria-hidden="true"><span></span><svg viewBox="0 0 24 24"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></svg><span></span></div>
+      <h2 id="t-aventuras">Cinco aventuras, una sola leyenda</h2>
+      <p class="intro-bloque">Forman una sola campaña: el grupo sube de nivel de una a otra y la quinta cierra la historia.</p>
+      <ol class="cartas">
         <li class="carta">
-          <img src="../assets/img/intro.webp" alt="" loading="lazy" width="720" height="1279" />
-          <div><h3>Las profundidades de Hondaroca</h3><p>Minas abandonadas y ruinas enanas bajo Valdescarcha.</p></div>
+          <img src="../assets/img/intro.webp" alt="" loading="lazy" width="720" height="1279" style="object-position:center" />
+          <div class="carta-texto"><span class="numeral" aria-hidden="true">I</span><h3>Las profundidades de Hondaroca</h3><p>Minas abandonadas y ruinas enanas bajo Valdescarcha.</p></div>
         </li>
         <li class="carta">
-          <img src="../assets/img/intro_bosque.webp" alt="" loading="lazy" width="720" height="1080" />
-          <div><h3>El Corazón Hueco</h3><p>Un bosque que se ha vuelto hostil, junto a Vegaumbría.</p></div>
+          <img src="../assets/img/intro_bosque.webp" alt="" loading="lazy" width="720" height="1080" style="object-position:center" />
+          <div class="carta-texto"><span class="numeral" aria-hidden="true">II</span><h3>El Corazón Hueco</h3><p>Un bosque que se ha vuelto hostil, junto a Vegaumbría.</p></div>
         </li>
         <li class="carta">
-          <img src="../assets/img/intro_montana.webp" alt="" loading="lazy" width="720" height="1080" />
-          <div><h3>El Invierno del Dragón</h3><p>Pasos nevados y una fortaleza enana sobre Cumbrenieve.</p></div>
+          <img src="../assets/img/intro_montana.webp" alt="" loading="lazy" width="720" height="1080" style="object-position:center" />
+          <div class="carta-texto"><span class="numeral" aria-hidden="true">III</span><h3>El Invierno del Dragón</h3><p>Pasos nevados y una fortaleza enana sobre Cumbrenieve.</p></div>
         </li>
         <li class="carta">
-          <img src="../assets/img/intro_tumba.webp" alt="" loading="lazy" width="720" height="1080" />
-          <div><h3>La Tumba de los Reyes Serpiente</h3><p>Una tumba olvidada bajo las Colinas de Ocre, cerca de Arenaroja.</p></div>
+          <img src="../assets/img/intro_tumba.webp" alt="" loading="lazy" width="720" height="1080" style="object-position:center" />
+          <div class="carta-texto"><span class="numeral" aria-hidden="true">IV</span><h3>La Tumba de los Reyes Serpiente</h3><p>Una tumba olvidada bajo las Colinas de Ocre, cerca de Arenaroja.</p></div>
         </li>
-      </ul>
+        <li class="carta">
+          <img src="../assets/img/ambiente_isla_intro.webp" alt="" loading="lazy" width="720" height="1279" style="object-position:center" />
+          <div class="carta-texto"><span class="numeral" aria-hidden="true">V</span><h3>El despertar de la isla errante</h3><p>Acantilados, cuevas marinas y una isla que no figura en ningún mapa.</p></div>
+        </li>
+      </ol>
     </section>
 
     <!-- Fase alfa y colaboración -->
@@ -100,7 +148,7 @@
       <div class="aviso-alfa">
         <p class="sello">Versión alfa</p>
         <h2 id="t-colabora">¡En fase inicial de desarrollo!</h2>
-        <p>Mazmorreo ya es jugable, pero sigue evolucionando. Es posible encontrar errores, desequilibrios o aspectos pendientes de mejorar. Tus sugerencias y contribuciones son bienvenidas y ayudarán a mejorar el juego.</p>
+        <p>Mazmorreo ya es jugable de principio a fin, pero sigue evolucionando. Es posible encontrar errores, desequilibrios o aspectos pendientes de mejorar. Tus sugerencias y contribuciones son bienvenidas y ayudarán a mejorar el juego.</p>
         <p>Si te gusta el rol y quieres ayudar, buscamos colaboradores en código, narrativa, ilustración, mapas, equilibrio y pruebas. Cuéntanos qué falla o ven a construirlo con nosotros.</p>
         <div class="botones-sec">
           <a class="boton boton-sec" href="https://github.com/churrufli/mazmorreo-rpg/blob/master/CONTRIBUTING.md" rel="noopener">Cómo colaborar</a>
@@ -111,9 +159,9 @@
 
     <!-- Qué es -->
     <section id="juego" class="bloque que-es">
-      <p class="adorno" aria-hidden="true">✦</p>
+      <div class="adorno" aria-hidden="true"><span></span><svg viewBox="0 0 24 24"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></svg><span></span></div>
       <h2>La esencia del rol de siempre</h2>
-      <p>Crea tu héroe, recluta aliados y adéntrate en minas, bosques, montañas y tumbas olvidadas. Cada sala esconde algo: combates tácticos, pruebas con dados y decisiones que cambian el camino.</p>
+      <p>Crea tu héroe, recluta aliados y adéntrate en minas, bosques, montañas, tumbas olvidadas y una isla misteriosa. Cada sala esconde algo: combates tácticos, pruebas con dados y decisiones que cambian el camino.</p>
       <p>Las reglas parten del SRD 5.2.1 de quinta edición, adaptadas para jugar tocando la pantalla.</p>
       <ul class="plataformas">
         <li>
@@ -153,7 +201,6 @@
       </p>
     </section>
   </main>
-
   <footer class="pie">
     <img class="pie-logo" src="../assets/img/logo.webp" alt="Mazmorreo" width="1200" height="340" loading="lazy" />
     <p>Proyecto fan independiente, gratuito y no oficial, sin afiliación con Wizards of the Coast. Dungeons &amp; Dragons es marca de Wizards of the Coast LLC.</p>

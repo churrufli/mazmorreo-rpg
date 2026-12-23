@@ -55,7 +55,7 @@ p{margin:0 0 1em}
 .boton-sec:hover{background:var(--surface-2);border-color:var(--gold)}
 .boton-grande{min-height:58px;padding:18px 34px;font-size:var(--size-button-large)}
 .boton:active{transform:translateY(1px)}
-.bajar{position:absolute;bottom:22px;left:50%;width:46px;height:46px;transform:translateX(-50%);display:grid;place-items:center;border:1px solid #ffffff55;border-radius:50%;color:var(--ink);background:#0d0c0a55}
+.bajar{position:absolute;bottom:54px;left:50%;width:46px;height:46px;transform:translateX(-50%);display:grid;place-items:center;border:1px solid #ffffff55;border-radius:50%;color:var(--ink);background:#0d0c0a55}
 .bajar svg{width:24px;height:24px}
 
 /* Portada: la ilustración es la protagonista; el texto ocupa una zona limpia. */
@@ -88,33 +88,71 @@ p{margin:0 0 1em}
 .que-es{max-width:860px;text-align:center}
 .que-es h2{text-align:center}
 .que-es p{font:var(--weight-body) var(--size-intro)/1.6 var(--editorial);color:#e5ded2}
-.adorno{color:var(--gold);font-size:22px;margin:0 0 12px}
 .plataformas{list-style:none;padding:0;margin:30px auto 0;display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:left}
 .plataformas li{min-height:88px;display:flex;align-items:center;gap:16px;padding:18px 20px;background:var(--surface);border:1px solid var(--line);border-radius:4px}
 .plataformas svg{width:28px;height:28px;flex:none;color:var(--gold)}
 .plataformas b{color:#f0d7a8;font-weight:var(--weight-emphasis)}
 
-/* Capturas: carrusel táctil en móvil, composición de galería en escritorio. */
-.tira{list-style:none;margin:0;padding:4px 0 18px;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-auto-columns:min(23%,260px);gap:20px;overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:x mandatory;scrollbar-color:#766448 transparent;scrollbar-width:thin}
-.tira li{min-width:0;scroll-snap-align:start}
-.tira figure{height:100%}
-.tira img{width:100%;border:1px solid #53432e;border-radius:5px;background:var(--surface);box-shadow:0 12px 30px #0007}
-.tira figcaption{padding:14px 2px 0;color:#e7d4b0;text-align:left;font:var(--weight-emphasis) var(--size-small)/1.4 var(--reading)}
-.pantallas h3{text-align:left;margin:54px 0 18px;font-size:var(--size-gallery-title)}
+/* Cifras bajo la portada. */
+.cifras{list-style:none;width:var(--page);margin:-34px auto 0;padding:22px 12px;position:relative;z-index:2;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;background:linear-gradient(180deg,#1d1914f2,#14120ff2);border:1px solid #5a4930;border-radius:6px;box-shadow:0 18px 50px #000a,inset 0 1px 0 #f0d7a81f}
+.cifras li{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:4px 6px}
+.cifras li+li{border-left:1px solid #3a3126}
+.cifras b{font:400 clamp(30px,3.4vw,44px)/1 var(--display);color:var(--gold);text-shadow:0 0 18px #d8b47755}
+.cifras span{color:var(--muted);font:var(--weight-emphasis) var(--size-label)/1.35 var(--reading);letter-spacing:var(--tracking-label);text-transform:uppercase}
+
+/* Adorno dorado sobre los títulos de sección. */
+.adorno{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 auto 14px;color:var(--gold)}
+.adorno span{width:min(90px,18vw);height:1px;background:linear-gradient(90deg,transparent,var(--gold-soft))}
+.adorno span:last-child{transform:scaleX(-1)}
+.adorno svg{width:16px;height:16px;filter:drop-shadow(0 0 6px #d8b47788)}
+.pantallas>h2,.aventuras>h2{text-align:center;margin-inline:auto;margin-bottom:12px}
+.intro-bloque{max-width:60ch;margin:0 auto clamp(36px,5vw,64px);text-align:center;color:#d9cfbf;font:var(--weight-body) var(--size-intro)/1.5 var(--editorial)}
+
+/* Rasgos: texto y capturas del móvil, alternando lados. */
+.rasgo{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);align-items:center;gap:clamp(28px,5vw,72px);padding:clamp(30px,4vw,56px) 0}
+.rasgo+.rasgo{border-top:1px solid #2a241c}
+.rasgo-inverso .rasgo-texto{order:2}
+.antetitulo{margin:0 0 10px;color:var(--gold-soft);font:var(--weight-emphasis) var(--size-label)/1 var(--reading);letter-spacing:.2em;text-transform:uppercase}
+.rasgo h3{font-size:clamp(24px,2.6vw,36px);color:var(--ink);margin:0 0 16px}
+.rasgo-texto>p{color:#ddd3c3;font-size:clamp(16px,1.3vw,18px)}
+.puntos{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:10px}
+.puntos li{position:relative;padding-left:24px;color:#e9dcc4;font-size:var(--size-caption)}
+.puntos li::before{content:'';position:absolute;left:3px;top:.55em;width:8px;height:8px;background:var(--gold);transform:rotate(45deg);box-shadow:0 0 8px #d8b47799}
+.moviles{display:flex;justify-content:center;align-items:flex-start;gap:clamp(12px,1.6vw,22px)}
+.movil{flex:0 1 230px;min-width:0;margin:0}
+.movil img{width:100%;border-radius:18px;border:2px solid #6b5636;box-shadow:0 0 0 5px #0d0c0a,0 0 0 6px #3d3224,0 24px 50px #000c;background:var(--surface)}
+.movil figcaption{margin-top:14px;text-align:center;color:#e7d4b0;font:var(--weight-emphasis) var(--size-small)/1.4 var(--reading)}
+@media (min-width:1001px){
+ .moviles-3 .movil:nth-child(odd){margin-top:52px}
+ .moviles-1 .movil{flex-basis:260px}
+}
+.escritorio-cabecera{max-width:720px;margin:clamp(56px,7vw,96px) auto 26px;text-align:center}
+.escritorio-cabecera h3{font-size:var(--size-gallery-title);margin-bottom:10px}
+.escritorio-cabecera p{color:var(--muted);margin:0}
 .escritorio{display:grid;grid-template-columns:1.7fr 1fr;grid-template-rows:1fr 1fr;gap:16px}
-.escritorio figure{min-width:0;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:5px}
+.escritorio figure{min-width:0;margin:0;overflow:hidden;background:var(--surface);border:1px solid #4a3d2b;border-radius:6px;box-shadow:0 18px 40px #0009}
 .escritorio .principal{grid-column:1;grid-row:1/3}
 .escritorio img{width:100%;height:100%;object-fit:cover;transition:transform .35s}
 .escritorio figure:hover img{transform:scale(1.015)}
 
-/* Aventuras: fichas limpias, con imagen y texto siempre legible. */
-.cartas{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
-.carta{min-width:0;overflow:hidden;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:5px}
-.carta img{width:100%;aspect-ratio:3/4;object-fit:cover;transition:transform .45s}
-.carta div{flex:1;padding:20px 18px 22px;border-top:1px solid var(--line)}
-.carta h3{font-size:var(--size-card-title);overflow-wrap:anywhere}
-.carta p{margin:8px 0 0;color:var(--muted);font:var(--weight-body) var(--size-caption)/var(--leading-caption) var(--reading)}
-@media (hover:hover) and (pointer:fine){.carta:hover img{transform:scale(1.025)}}
+/* Aventuras: cartas altas con la ilustración entera y el texto encima. */
+.cartas{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
+.carta{position:relative;min-width:0;aspect-ratio:9/15;overflow:hidden;border:1px solid #5a4930;border-radius:6px;background:var(--surface);box-shadow:0 18px 40px #0009;transition:transform .3s,border-color .3s,box-shadow .3s}
+.carta img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s}
+.carta::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#0d0c0a00 35%,#0d0c0acc 68%,#0d0c0af5 100%);pointer-events:none}
+.carta-texto{position:absolute;inset:auto 0 0;z-index:1;padding:18px 16px 20px}
+.numeral{display:block;margin-bottom:6px;color:var(--gold);font:400 15px/1 var(--display);letter-spacing:.18em}
+.carta h3{font-size:var(--size-card-title);color:#f6ead3;overflow-wrap:anywhere;text-shadow:0 2px 8px #000}
+.carta p{margin:8px 0 0;color:#d2c7b6;font:var(--weight-body) var(--size-small)/1.45 var(--reading)}
+.carta:last-child{border-color:#8a7148;box-shadow:0 18px 40px #0009,0 0 26px #d8b47733}
+@media (hover:hover) and (pointer:fine){
+ .carta:hover{transform:translateY(-4px);border-color:var(--gold-soft);box-shadow:0 24px 50px #000b,0 0 24px #d8b47740}
+ .carta:hover img{transform:scale(1.04)}
+}
+
+/* Aparición suave al entrar en pantalla (solo si el script lo vigila). */
+.pendiente{opacity:0;transform:translateY(18px)}
+.revelado{opacity:1;transform:none;transition:opacity .7s ease,transform .7s ease}
 
 /* Alfa y colaboración: un bloque informativo, no un falso aviso de error. */
 .aviso-alfa{max-width:900px;margin:0 auto;padding:clamp(28px,5vw,56px);background:linear-gradient(135deg,#211d17,#15130f);border:1px solid #55452f;border-radius:5px;text-align:center}
@@ -149,13 +187,18 @@ p{margin:0 0 1em}
  .particulas{display:none}
 }
 
-@media (min-width:1040px){.tira{grid-auto-flow:row;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-columns:auto;overflow:visible;padding-inline:0}}
 
 /* Tablet */
 @media (max-width:1000px){
  :root{--page:min(100% - 48px,900px)}
- .cartas{grid-template-columns:repeat(2,minmax(0,1fr))}
- .tira{grid-auto-columns:min(30%,230px)}
+ .cartas{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .carta{grid-column:span 2}
+ .carta:nth-child(4){grid-column:2/span 2}
+ .rasgo,.rasgo-inverso{grid-template-columns:1fr}
+ .rasgo-inverso .rasgo-texto{order:0}
+ .rasgo-texto{max-width:640px}
+ .moviles{justify-content:flex-start;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 6px 18px;margin-inline:-6px;scrollbar-width:thin;scrollbar-color:#766448 transparent}
+ .movil{flex:0 0 min(42vw,240px);scroll-snap-align:start}
  .barra{padding-inline:24px}
 }
 
@@ -182,16 +225,31 @@ p{margin:0 0 1em}
  .boton-sec{flex:1;padding:11px 12px;font-size:12px;letter-spacing:.04em}
  .bloque{padding:58px 0}
  .bloque>h2{font-size:clamp(25px,7vw,34px);margin-bottom:22px}
- .tira{grid-auto-columns:min(66vw,250px);gap:14px;margin-inline:-18px;padding:4px 18px 18px}
- .tira figcaption{font-size:12px}
- .pantallas h3{margin:38px 0 16px;font-size:var(--size-gallery-title)}
+ .cifras{grid-template-columns:repeat(6,minmax(0,1fr));margin-top:-24px;padding:16px 8px;row-gap:14px}
+ .cifras li{grid-column:span 2}
+ .cifras li:nth-child(4){grid-column:2/span 2}
+ .cifras li+li{border-left:0}
+ .cifras b{font-size:30px}
+ .cifras span{font-size:10px;letter-spacing:.08em}
+ .intro-bloque{font-size:17px;margin-bottom:28px}
+ .plataformas{grid-template-columns:1fr}
+ .bajar{display:none}
+ .rasgo{padding:30px 0;gap:22px}
+ .rasgo h3{font-size:25px}
+ .moviles{margin-inline:-18px;padding:6px 18px 18px;gap:14px}
+ .movil{flex-basis:min(62vw,240px)}
+ .movil img{border-radius:14px}
+ .escritorio-cabecera{text-align:left;margin-top:44px}
  .escritorio{grid-template-columns:1fr 1fr;grid-template-rows:auto;gap:10px}
  .escritorio .principal{grid-column:1/-1;grid-row:auto}
  .escritorio img{height:auto;object-fit:contain}
  .cartas{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
- .carta div{padding:13px 12px 15px}
+ .carta,.carta:nth-child(4){grid-column:auto}
+ .carta:last-child{grid-column:1/-1;aspect-ratio:16/11}
+ .carta:last-child img{object-position:center 30%!important}
+ .carta-texto{padding:13px 12px 15px}
  .carta h3{font-size:var(--size-card-title);line-height:1.3}
- .carta p{font-size:12px;line-height:1.5}
+ .carta p{font-size:12px;line-height:1.45}
  .aviso-alfa{padding:26px 18px}
  .aviso-alfa h2{font-size:25px}
  .aviso-alfa .botones-sec{flex-wrap:wrap}
@@ -212,9 +270,7 @@ p{margin:0 0 1em}
  .barra-icono{width:34px;height:34px}
  .boton-barra{padding-inline:10px}
  .cartas{grid-template-columns:1fr}
- .carta{display:grid;grid-template-columns:104px 1fr;min-height:124px}
- .carta img{height:100%;aspect-ratio:auto}
- .carta div{align-self:center;border:0;padding:12px}
+ .carta,.carta:last-child{aspect-ratio:16/10}
 }
 @media (max-height:560px) and (orientation:landscape){
  .portada{min-height:680px;padding-top:100px}

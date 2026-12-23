@@ -29,7 +29,7 @@ if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-mot
       revelar.unobserve(entrada.target);
     });
   }, { threshold: 0.12 });
-  document.querySelectorAll('.bloque > h2, .tira, .escritorio figure, .carta, .accesos').forEach(elemento => {
+  document.querySelectorAll('.bloque > h2, .rasgo-texto, .movil, .escritorio figure, .carta, .accesos').forEach(elemento => {
     elemento.classList.add('pendiente');
     revelar.observe(elemento);
   });

@@ -1,6 +1,6 @@
 # Mazmorreo en navegador
 
-Mazmorreo está pensado para jugar en Android con el móvil en vertical (la app va bloqueada en vertical). La versión web se publica en GitHub Pages, recibe las novedades antes que la APK y tiene además un modo escritorio para ventanas apaisadas. Reutiliza las pantallas, el motor de reglas y las cuatro aventuras de Android mediante React Native Web y Vite.
+Mazmorreo está pensado para jugar en Android con el móvil en vertical (la app va bloqueada en vertical). La versión web se publica en GitHub Pages, recibe las novedades antes que la APK y tiene además un modo escritorio para ventanas apaisadas. Reutiliza las pantallas, el motor de reglas y las cinco aventuras de Android mediante React Native Web y Vite.
 
 ## Ejecutar y compilar
 
