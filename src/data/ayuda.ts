@@ -122,6 +122,7 @@ export const NOVEDADES: { version: string; items: string[] }[] = [
     'La isla, algo más difícil: Rasca Salmuera ya no os espera sola en los acantilados, y en el monasterio las sagas de los mares son más.',
     'Dificultad más pareja entre aventuras: la primera pantalla de Hondaroca es más suave (los goblins son esbirros también con el aliado) y en la cripta hay menos centinelas; la Tumba trae una poción de curación mayor al principio y algún enemigo menos, y Vharzûl es más duro (más PG, mejor puntería y un aliento más fuerte).',
     'El diario de la posada recoge las decisiones de cada aventura: qué escena era y qué elegisteis, sin las opciones que dejasteis atrás.',
+    'Tiradas de sigilo, percepción y demás: mientras rueda el dado, el aviso solo dice qué se tira («Tirada de sigilo»). El resultado y su título salen al pararse el dado.',
   ] },
   { version: 'v0.150', items: [
     'En Android, las cartas de la mano de combate vuelven a verse con su ilustración y su marco, como en la web.',
