@@ -2172,7 +2172,7 @@
     {
       "id": "c3",
       "order": 3,
-      "name": "La selva sobre el gigante",
+      "name": "La selva de la isla",
       "description": "Selva espesa, ruinas comidas por raíces, cascadas y lagunas que suben y bajan. Bella e inquietante.",
       "expected_party_level": 6,
       "entry_dialogue": [
@@ -2648,7 +2648,7 @@
         },
         {
           "id": "c3_r06",
-          "name": "La laguna que respira",
+          "name": "La laguna inquieta",
           "description": "El agua sube y baja despacio, ajena a la marea. Una gran silueta se mueve entre las plantas acuáticas.",
           "kind": "room",
           "size_hexes": 12,
@@ -3305,7 +3305,7 @@
           "id": "c3_x01",
           "type": "laguna",
           "at": "8,8",
-          "name": "La laguna que respira",
+          "name": "La laguna inquieta",
           "state": "exhala",
           "cambia": "descanso",
           "texts": {
@@ -4570,7 +4570,7 @@
         },
         {
           "speaker": "nerea",
-          "text": "Morvan, el cartógrafo de las gafas de latón. Reconozco sus mapas. Fuimos novicios juntos, hace muchos años."
+          "text": "Morvan, el cartógrafo. Reconozco sus mapas. Fuimos novicios juntos, hace muchos años."
         },
         {
           "speaker": "nerea",

@@ -2,7 +2,11 @@
 import { newGame } from './game';
 import { bossEncounter, enterZone } from './dungeon';
 import { startCombat } from './combat';
-import { approachable, foeCount, rushed, sneak, study, talked, traitsOf } from './sorpresa';
+import { foesNow } from './escenas';
+import type { Game } from './game';
+
+const foesNowKind = (g: Game, id: string) => foesNow(g, id)[0].srd_creature as string;
+import { approachable, foeCount, knownTraits, rushed, sneak, study, talked, traitsOf } from './sorpresa';
 
 describe('sorpresa y estudio', () => {
   it('se puede elegir cómo empezar salvo con el jefe o con un grupo del que se huyó', () => {
@@ -69,6 +73,34 @@ describe('sorpresa y estudio', () => {
     const ev = study(g, 'z1_e01');
     expect(ev.kind === 'msg' && ev.title).toBe('Estudiarlo');
     expect(g.encSize?.z1_e01).toBeUndefined();
+  });
+
+  it('con criaturas ya conocidas no se ofrece estudiar: salen sus datos', () => {
+    const g = newGame(1, 'Prueba', 'wizard', 'human');
+    enterZone(g, 'z1');
+    const kind = foesNowKind(g, 'z1_e01');
+    expect(knownTraits(g, 'z1_e01')).toBeUndefined();
+    // Derrotadas en otro combate: ya se conocen.
+    g.fallen = { z1_e02: { 'Rata de la galería': 1 } };
+    expect(knownTraits(g, 'z1_e01')).toEqual(kind === 'Rat' ? [traitsOf('Rat')] : undefined);
+    // Estudiadas con éxito: también.
+    g.fallen = {};
+    g.known = [kind];
+    expect(knownTraits(g, 'z1_e01')).toEqual([traitsOf(kind)]);
+    // Si una no se conoce, se puede estudiar el grupo.
+    g.known = [];
+    expect(knownTraits(g, 'z1_e01')).toBeUndefined();
+  });
+
+  it('estudiar con éxito deja conocidas sus criaturas', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const g = newGame(seed, 'Prueba', 'wizard', 'human');
+      g.rng.seed = seed;
+      enterZone(g, 'z1');
+      const ev = study(g, 'z1_e01');
+      const ok = ev.kind === 'msg' && !!ev.rolls?.[0].ok;
+      expect(!!knownTraits(g, 'z1_e01')).toBe(ok);
+    }
   });
 
   it('ir deprisa: si falla el Sigilo del grupo os sorprenden, y solo se tira una vez por grupo', () => {
