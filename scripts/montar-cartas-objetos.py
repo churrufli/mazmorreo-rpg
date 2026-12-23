@@ -37,6 +37,10 @@ CARTAS = {
     'pocion_resistencia_necrotico': ('sombra', None), 'pocion_fuerza_gigante': ('ambar', None), 'pocion_heroismo': ('azul', None),
     'pocion_velocidad': ('dorado', None), 'polvo_desaparicion': ('violeta', None),
     'pergamino_escudo': ('azul', None), 'pergamino_conjuro': ('ambar', None),
+    # Objetos del SRD de diciembre (2026-12-23).
+    'estoque': ('ambar', None), 'lucero_alba': ('ambar', None), 'mangual': ('ambar', None), 'hacha_mano': ('ambar', None),
+    'ballesta_pesada': ('ambar', None), 'lengua_fuego': ('rojo', (255, 120, 40)),
+    'pocion_curacion_superior': ('rojo', None), 'pocion_invulnerabilidad': ('plata', None), 'pocion_trepar': ('ambar', None),
 }
 
 
