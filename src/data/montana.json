@@ -1480,10 +1480,7 @@
               "lock_dc": null,
               "gold": 9,
               "item": {
-                "id": "battleaxe_plus_one",
-                "name": "Hacha de guerra +1",
-                "srd_item": "Weapon, +1",
-                "description": "Hacha de guerra mágica con +1 a ataque y daño."
+                "id": "potion_healing"
               }
             },
             {
@@ -4656,7 +4653,10 @@
               "lock_dc": null,
               "gold": 60,
               "item": {
-                "id": "potion_healing"
+                "id": "battleaxe_plus_one",
+                "name": "Hacha de guerra +1",
+                "srd_item": "Weapon, +1",
+                "description": "Hacha de guerra mágica con +1 a ataque y daño."
               },
               "flag": "mx_paga",
               "flag_text": "Es la paga de los kobolds: monedas de Arenaroja que les trajo un cartógrafo de gafas de latón. Os la lleváis. Sin paga, ningún kobold acudirá a defender a Vharzûl."

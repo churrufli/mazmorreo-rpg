@@ -1304,10 +1304,7 @@
               "lock_dc": null,
               "gold": 5,
               "item": {
-                "id": "longbow_plus1",
-                "name": "Arco largo +1",
-                "srd_item": "Longbow +1",
-                "description": "+1 a las tiradas de ataque y daño. Arco élfico de tejo."
+                "id": "antidote"
               }
             },
             {
@@ -5065,7 +5062,10 @@
               "lock_dc": null,
               "gold": 12,
               "item": {
-                "id": "antidote"
+                "id": "longbow_plus1",
+                "name": "Arco largo +1",
+                "srd_item": "Longbow +1",
+                "description": "+1 a las tiradas de ataque y daño. Arco élfico de tejo."
               },
               "flag": "bx_savia",
               "flag_text": "Es savia negra, preparada para alimentar algo que vive en lo más hondo del bosque. La receta lleva la letra de un cartógrafo de gafas de latón. Rompéis los tarros: lo que se alimente de ella ya no podrá curarse así."

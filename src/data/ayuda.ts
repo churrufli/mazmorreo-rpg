@@ -103,6 +103,9 @@ export const AYUDA_COMBATE: { title: string; text: string }[] = [
 
 export const NOVEDADES: { version: string; items: string[] }[] = [
   { version: 'v0.151', items: [
+    'Recompensa del guardián de la zona: los tres objetos se ven enteros; al tocar uno sale su ficha completa, como en el inventario, y desde ahí lo elegís.',
+    'Las armas +1 de Hondaroca, el Corazón Hueco y la Montaña ya no están en cofres del camino: os esperan en el cofre del sótano secreto.',
+    'Al conseguir un arma mejor que la que lleva alguien, va para esa persona, se la equipa y sale un aviso especial con el arma.',
     'La experiencia de cada aventura va en proporción: los combates del camino llenan la barra justo al llegar a la pantalla en la que se sube. Los combates opcionales, las salas secretas y los sótanos la llenan antes, y lo que sobra se queda en oro como hasta ahora.',
     'Se sube de nivel al pasar de pantalla: en Hondaroca y el Corazón Hueco, al llegar a la segunda; en las demás aventuras, a la tercera. Las victorias siguen dando PX y llenan la barra, que avisa de dónde subiréis; lo que sobre se queda en botín.',
     'Nuevas tipografías en todo el juego: Marcellus SC en los títulos y Barlow Semi Condensed en el texto.',

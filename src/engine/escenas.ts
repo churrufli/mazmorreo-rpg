@@ -5,7 +5,7 @@ import { ABIL_NAME, Ability, ClassId, ITEMS, MONSTERS, SKILLS, Skill, SpeciesId 
 import { GOALS } from '../data/objetivos';
 import { TONE_LINES, Tone } from '../data/comentarios';
 import { ADVS, advOf } from './aventuras';
-import { logEvs, reached, contentById, dropKey, encounterById, encounterGroup, rolledEnemies, Ev, giveItem, ShownRoll } from './dungeon';
+import { logEvs, reached, contentById, dropKey, encounterById, encounterGroup, rolledEnemies, Ev, giveItem, newWeaponEv, ShownRoll } from './dungeon';
 import type { Game } from './game';
 import { die, pick, roll } from './rng';
 import { setElems } from './elementos';
@@ -112,9 +112,10 @@ export const testChance = (c: Char, a: Ability, dc: number, skill?: Skill, adv =
 /** Aplica un efecto y devuelve las líneas que lo cuentan y el combate que empiece, si hay. */
 /** Sala en la que está el grupo ahora. */
 
-export function applyEffect(g: Game, e: Effect, who?: Char): { lines: string[]; items: string[]; fight?: string } {
+export function applyEffect(g: Game, e: Effect, who?: Char): { lines: string[]; items: string[]; fight?: string; news?: Ev } {
   const lines: string[] = [];
   const items: string[] = [];
+  let news: Ev | undefined;
   if (e.text) lines.push(e.text);
   if (e.gold) {
     const n = e.gold > 0 ? e.gold : -Math.min(g.gold, -e.gold);
@@ -128,6 +129,7 @@ export function applyEffect(g: Game, e: Effect, who?: Char): { lines: string[]; 
   if (e.item) {
     const c = giveItem(g, e.item);
     items.push(e.item);
+    news = newWeaponEv(c, e.item);
     if (c) lines.push(`${c.name} guarda: ${ITEMS[e.item].name}.`);
     else { const k = dropKey(g); g.drops = { ...g.drops, [k]: [...(g.drops?.[k] ?? []), newItem(e.item)] }; lines.push(`${ITEMS[e.item].name}: no cabe en las mochilas y queda en el suelo.`); }
   }
@@ -162,7 +164,7 @@ export function applyEffect(g: Game, e: Effect, who?: Char): { lines: string[]; 
   setElems(g, e.set);
   if (e.flag && !g.flags?.includes(e.flag)) g.flags = [...(g.flags ?? []), e.flag];
   const fight = e.fight && !g.done.includes(e.fight) && encounterById(e.fight) ? e.fight : undefined;
-  return { lines, items, fight };
+  return { lines, items, fight, news };
 }
 
 /**
@@ -400,6 +402,7 @@ export function chooseOption(g: Game, id: string, i: number, charId?: string, fo
   evs.push({ kind: 'msg', title: s.title, img: eff.img ?? s.img, rolls: rolls.length ? rolls : undefined, items: r.items.length ? r.items : undefined, lines, choice: lines[0].replace(/\.$/, ''), save: true });
   // El resultado de cada escena queda en el registro (el autor 2026-11-06).
   logEvs(g, evs);
+  if (r.news) evs.push(r.news);
   // Lo que se acaba de descubrir se enseña en el mapa antes de seguir (y antes del combate, si lo hay).
   for (const f of g.found.slice(found0)) evs.push({ kind: 'look', id: f });
   // Un compañero comenta la decisión, si tiene algo que decir (antes del combate, si lo hay).

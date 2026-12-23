@@ -1780,12 +1780,7 @@
               "lock_dc": null,
               "gold": 9,
               "item": {
-                "id": "weapon_plus1_warhammer",
-                "name": "Martillo de guerra +1",
-                "srd_item": "Weapon, +1",
-                "rarity": "Uncommon",
-                "magical": true,
-                "description": "Un martillo de guerra mágico que concede un bonificador +1 a las tiradas de ataque y daño. Es especialmente útil para un Guerrero o un Clérigo."
+                "id": "potion_healing"
               }
             },
             {
@@ -5648,7 +5643,12 @@
               "lock_dc": null,
               "gold": 15,
               "item": {
-                "id": "potion_healing"
+                "id": "weapon_plus1_warhammer",
+                "name": "Martillo de guerra +1",
+                "srd_item": "Weapon, +1",
+                "rarity": "Uncommon",
+                "magical": true,
+                "description": "Un martillo de guerra mágico que concede un bonificador +1 a las tiradas de ataque y daño. Es especialmente útil para un Guerrero o un Clérigo."
               },
               "flag": "zx_planos",
               "flag_text": "Los planos llevan el trazo de un cartógrafo de gafas de latón: explican a Orvane cómo sacar fuerza del cristal. Los quemáis. Orvane no podrá recargar su Onda atronadora."
