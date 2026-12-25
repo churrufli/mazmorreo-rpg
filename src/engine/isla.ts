@@ -105,3 +105,6 @@ export function finaleShown(g: Game): { img: string; lines: Lines } | undefined 
 }
 /** Fin de la partida: tras la isla ya no se vuelve a ningún sitio. */
 export const gameOver = (g: Game) => wonAdv(g, 'isla');
+/** Partida que abre «Continuar aventura»: la última guardada que no esté terminada (una terminada solo enseña el final). */
+export const ultimaPartida = <T extends { g?: Game | null }>(saves: T[]) =>
+  saves.filter(x => x.g && !gameOver(x.g)).sort((a, b) => (b.g!.savedAt ?? 0) - (a.g!.savedAt ?? 0))[0];

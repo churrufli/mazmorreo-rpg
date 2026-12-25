@@ -103,6 +103,7 @@ export const AYUDA_COMBATE: { title: string; text: string }[] = [
 
 export const NOVEDADES: { version: string; items: string[] }[] = [
   { version: 'v0.151', items: [
+    'Partida terminada: «Continuar aventura» ya no abre una partida acabada tras la isla. En Partidas sale como «Partida terminada» para ver el final, y desde Nueva partida se puede empezar encima tocándola dos veces.',
     'Algunas victorias tienen un precio: desde la tercera aventura, un compañero puede caer para siempre. Su despedida se ve a pantalla completa, con sus últimas palabras mientras su imagen se apaga, y su nombre queda en la crónica del final. Solo cae quien tenga en el grupo o en la posada a otro de su misma clase.',
     'Recompensa del guardián de la zona: los tres objetos se ven enteros; al tocar uno sale su ficha completa, como en el inventario, y desde ahí lo elegís.',
     'Las armas mágicas de los cofres solo están en los sótanos secretos: una +1 en Hondaroca, el Corazón Hueco y la Montaña, y una +2 en la Tumba y la isla. Ya no salen en cofres ni escenas del camino (Baltoplat os paga ahora con oro o con una poción de heroísmo). La tienda sigue vendiendo armas +1.',
