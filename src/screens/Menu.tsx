@@ -20,6 +20,7 @@ import { BUILD } from '../version';
 import { CAMBIOS } from '../versionWeb';
 import { useFxMode } from '../ui/movimiento';
 import { exportGame, importGame } from '../engine/copia';
+import { gameOver, ultimaPartida } from '../engine/isla';
 import { abrirCopia, compartirCopia } from '../platform';
 
 /** Los dos faroles de la entrada de la mina en la imagen del título (fracción de su ancho y alto, 720×1279). */
@@ -109,9 +110,11 @@ export function Title() {
   const pick = useStore(s => s.pickSlot);
   const loadSlot = useStore(s => s.loadSlot);
   const ins = useSafeAreaInsets();
-  // La última partida guardada: «Continuar aventura» la abre directamente.
-  const last = storage.SLOTS.map(n => ({ n, g: storage.load(n) })).filter(x => x.g).sort((a, b) => (b.g!.savedAt ?? 0) - (a.g!.savedAt ?? 0))[0];
-  const any = !!last;
+  // La última partida guardada: «Continuar aventura» la abre directamente. Las terminadas (tras la isla) no:
+  // solo enseñan el final y se volvía a él cada vez al abrir el juego. Se ven desde Partidas.
+  const saves = storage.SLOTS.map(n => ({ n, g: storage.load(n) }));
+  const last = ultimaPartida(saves);
+  const any = saves.some(x => x.g);
   const hero = last?.g?.party.find(c => c.isHero);
   const [opts, setOpts] = useState(false);
   // Tamaño en píxeles: con ancho en porcentaje, Android dibujaba el logo ampliado y cortado.
@@ -189,7 +192,8 @@ export function Slots() {
             <Pressable key={n} accessibilityRole="button" onPress={() => {
               if (slotMode === 'load') { if (g) loadSlot(n); return; }
               // Un archivo ocupado no se puede usar para empezar: hay que borrarlo antes con la papelera.
-              if (g) { setConfirm(n); return; }
+              // Uno con la partida terminada sí: al segundo toque se empieza encima.
+              if (g && !(gameOver(g) && confirm === n)) { setConfirm(n); return; }
               chooseNewSlot(n);
             }}>
               <Panel style={[st.slot, confirm === n && { borderColor: C.damage }]}>
@@ -204,11 +208,13 @@ export function Slots() {
                   {g && hero ? (
                     <>
                       <Text style={st.slotLine}>{hero.name} · {CLASSES[hero.cls].name} nivel {hero.level}</Text>
-                      <Text style={st.slotLine}>{g.place === 'town' ? TOWNS[g.town ?? 'valdescarcha'].name : zoneById(g.zone).name}</Text>
+                      <Text style={st.slotLine}>{gameOver(g) ? (slotMode === 'load' ? 'Partida terminada · Ver el final' : 'Partida terminada') : g.place === 'town' ? TOWNS[g.town ?? 'valdescarcha'].name : zoneById(g.zone).name}</Text>
                       <Text style={st.slotDate}>{new Date(g.savedAt).toLocaleString('es-ES')}{g.playMs ? ` · Jugado: ${jugado(g.playMs)}` : ''}</Text>
                     </>
                   ) : <Text style={st.slotLine}>Vacío</Text>}
-                  {confirm === n ? <Text style={[st.slotLine, { color: C.damage }]}>Archivo ocupado. Para empezar aquí, bórralo antes con la papelera.</Text> : null}
+                  {confirm === n
+                    ? <Text style={[st.slotLine, { color: C.damage }]}>{g && gameOver(g) ? 'Toca otra vez para empezar una partida nueva aquí. La terminada se sustituirá.' : 'Archivo ocupado. Para empezar aquí, bórralo antes con la papelera.'}</Text>
+                    : null}
                 </View>
                 {g ? (
                   // Copia de seguridad fuera del juego, para no perder la partida al reinstalar o cambiar de móvil.
