@@ -109,6 +109,8 @@ const LABEL_H = 13;
  * misma altura, ancho según su nombre, icono y letra con serifa. Si no caben con el icono al lado, el icono va encima.
  */
 const CAT_H = 40;
+/** Filo de los botones pintados: se pinta más fino que en la imagen (el autor 2026-12-28: bordes más finos, más elegante). */
+const RIM = 40, THIN = 0.6;
 const HAND_RATIO = 1.30;
 const catText = (t: string, fs: number) => t.length * fs * 0.46 + 4;
 function catLayout(labels: string[], rowW: number) {
@@ -132,8 +134,8 @@ function CatBtn({ tint, icon, label, fs, side, grow, primary, off, disabled, lit
     <Pressable accessibilityRole="button" accessibilityLabel={up} accessibilityState={{ disabled, selected: primary }} disabled={disabled} onPress={onPress} onLongPress={onLongPress} delayLongPress={350}
       hitSlop={{ top: 2, bottom: 2, left: 0, right: 0 }} style={[st.cat, { flexGrow: grow, flexBasis: 0, maxWidth: grow + 50 }, lit]}>
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, (off || disabled) && { opacity: 0.5 }]}>
-        <NineSlice src={IMG[img.k]} sw={img.sw} sh={img.sh} cx={img.cx} cy={img.cy ?? 0} dx={stone ? 12 : cap} dy={stone ? 12 : 0} />
-        {primary ? <View style={[StyleSheet.absoluteFill, { borderRadius: stone ? 8 : CAT_H / 2, borderWidth: 1.5, borderColor: C.goldHi }]} /> : null}
+        <NineSlice src={IMG[img.k]} sw={img.sw} sh={img.sh} cx={img.cx} cy={img.cy ?? RIM} dx={stone ? 7 : cap} dy={stone ? 7 : RIM * CAT_H / img.sh * THIN} />
+        {primary ? <View style={[StyleSheet.absoluteFill, { borderRadius: stone ? 8 : CAT_H / 2, borderWidth: 1, borderColor: C.goldHi }]} /> : null}
       </View>
       <View pointerEvents="none" style={[side ? st.catRow : st.catCol, (off || disabled) && { opacity: 0.6 }]}>
         <View><Icon path={icon} size={side ? 17 : 14} color="#f6e7c8" rich /></View>
@@ -810,7 +812,7 @@ export function Combat() {
   // Lo que queda del turno, junto al nombre de quien juega. Se toca para leer qué significa cada símbolo.
   const budget = !auto && !cb.result && me.side === 'party' ? (
     <Pressable testID="combat-budget" onPress={() => showBudget()} accessibilityRole="button" accessibilityLabel="Lo que te queda en este turno" hitSlop={6} style={[st.budget, lit('budget')]}>
-      <NineSlice src={IMG.panel_info} sw={900} sh={156} cx={60} cy={45} dx={14} dy={10} />
+      <NineSlice src={IMG.panel_info} sw={900} sh={156} cx={60} cy={45} dx={10} dy={7} />
       {BUDGET.map(([k, label]) => {
         const used = { action: cb.acted, bonus: cb.bonus, move: cb.moved }[k];
         // Cada recurso con su símbolo y un nombre corto; gastado se apaga y se tacha (no solo cambia el color).
@@ -1012,7 +1014,7 @@ export function Combat() {
     <>
       {/* Cabecera compacta: asalto, retratos por iniciativa (el activo en dorado) y menú. */}
       <View testID="combat-initiative" style={[st.turns, lit('turns')]}>
-        <View style={st.roundBox}><NineSlice src={IMG.placa_asalto} sw={240} sh={82} cx={22} cy={22} dx={7} dy={7} /><Text style={st.roundSmall}>Asalto</Text><Text style={st.roundNum}>{cb.round}</Text></View>
+        <View style={st.roundBox}><NineSlice src={IMG.placa_asalto} sw={240} sh={82} cx={22} cy={22} dx={5} dy={5} /><Text style={st.roundSmall}>Asalto</Text><Text style={st.roundNum}>{cb.round}</Text></View>
         {/* Dados marcados guardados (el autor 2026-12-03): d20 dibujados, altos en oro y bajos en rojo; al tocarlos, el apartado (2026-12-04). */}
         {g.marked?.length ? <View testID="combat-marked" style={{ justifyContent: 'center' }}><DadosMarcados marked={g.marked} size={22} /></View> : null}
         <ScrollView ref={turnsRef} horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ alignItems: 'center', gap: 7, paddingHorizontal: 7, paddingVertical: 2 }}>
@@ -1023,7 +1025,7 @@ export function Combat() {
           })}
         </ScrollView>
         <Pressable testID="combat-menu" onPress={() => setMenuOpen(o => !o)} accessibilityRole="button" accessibilityLabel="Menú del combate" hitSlop={8} style={[st.menuBtn, lit('flee')]}>
-          <NineSlice src={IMG.boton_cuadrado} sw={128} sh={127} cx={30} cy={30} dx={8} dy={8} />
+          <NineSlice src={IMG.boton_cuadrado} sw={128} sh={127} cx={30} cy={30} dx={6} dy={6} />
           <View><Icon path={mdiDotsVertical} size={22} color={C.goldHi} /></View>
         </Pressable>
       </View>
@@ -1730,8 +1732,8 @@ const st = StyleSheet.create({
   emptyRowTxt: { ...TYPE.microTitle, color: UI.ink.low },
   confirmBg: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.75)', alignItems: 'center', justifyContent: 'center' },
   // Tutorial: lo que se explica brilla en dorado y el bocadillo flota sobre el campo.
-  tutoLit: { borderWidth: 2, borderColor: C.goldHi, borderRadius: 8, shadowColor: C.goldHi, shadowOpacity: 0.9, shadowRadius: 10, shadowOffset: { width: 0, height: 0 }, elevation: 8 },
-  tuto: { position: 'absolute', left: 10, right: 10, zIndex: 20, backgroundColor: '#1b140d', overflow: 'hidden', borderWidth: 2, borderColor: C.goldHi, borderRadius: 10, padding: 10 },
+  tutoLit: { borderWidth: 1, borderColor: C.goldHi, borderRadius: 8, shadowColor: C.goldHi, shadowOpacity: 0.9, shadowRadius: 10, shadowOffset: { width: 0, height: 0 }, elevation: 8 },
+  tuto: { position: 'absolute', left: 10, right: 10, zIndex: 20, backgroundColor: '#1b140d', overflow: 'hidden', borderWidth: 1, borderColor: C.goldHi, borderRadius: 10, padding: 10 },
   budget: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingHorizontal: 12, height: 50 },
   budgetItem: { alignItems: 'center', gap: 1 },
   budgetTxt: { ...TYPE.hudTiny, color: UI.ink.mid },
