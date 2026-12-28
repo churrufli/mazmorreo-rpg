@@ -103,6 +103,7 @@ export const AYUDA_COMBATE: { title: string; text: string }[] = [
 
 export const NOVEDADES: { version: string; items: string[] }[] = [
   { version: 'v0.151', items: [
+    'Cartas del campo casi rectas, con la esquina mínima. El nombre va más pequeño para dejar más sitio a la ilustración; los PG y la CA se quedan igual.',
     'Campo de batalla más fino: cartas, ventanas y botones con el borde más delgado. El nombre de las cartas va con la letra de los títulos y se funde con la ilustración, sin línea entre ambos.',
     'Partida terminada: «Continuar aventura» ya no abre una partida acabada tras la isla. En Partidas sale como «Partida terminada» para ver el final, y desde Nueva partida se puede empezar encima tocándola dos veces.',
     'Algunas victorias tienen un precio: desde la tercera aventura, un compañero puede caer para siempre. Su despedida se ve a pantalla completa, con sus últimas palabras mientras su imagen se apaga, y su nombre queda en la crónica del final. Solo cae quien tenga en el grupo o en la posada a otro de su misma clase.',

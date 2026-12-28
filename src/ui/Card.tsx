@@ -84,6 +84,8 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
   const w = width;
   // En el campo (con filo de bando) la carta es más baja, como una ficha: cara en primer plano (maqueta v4, 2026-12-09).
   const framed = !full && !!info.frame;
+  // Cartas del campo casi rectas: esquina mínima (el autor 2026-12-29). La ampliada y las demás conservan la suya.
+  const R = framed ? 2 : 8;
   const h = w * (framed ? FIELD_RATIO : 1.5);
   // En la carta ampliada (full) los textos e iconos pueden llegar al doble de tamaño.
   const grow = full ? 2 : 1;
@@ -108,10 +110,10 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
   // Tamaño del nombre calculado (adjustsFontSizeToFit hacía temblar los nombres de cartas vecinas). Si en una línea
   // quedaría demasiado pequeño («Rata de las profundidades 2»), va en dos líneas con letra mayor (segunda fase, 2026-11-30).
   // Con filo de bando el nombre va en su franja de arriba, junto al medallón de la clase.
-  const stripMedal = framed && info.cls ? Math.max(10, h * 0.11) : 0;
+  const stripMedal = framed && info.cls ? Math.max(10, h * 0.1) : 0;
   // Con medallón, el nombre ocupa todo el hueco a su derecha (antes reservaba otro igual al otro lado).
   const nameRoom = framed ? w * 0.9 - stripMedal - 4 : w * 0.88;
-  const nameCap = Math.min(full ? fs * 0.62 : fs * 1.05, framed ? h * 0.1 : h * 0.08);
+  const nameCap = Math.min(full ? fs * 0.62 : framed ? fs * 0.85 : fs * 1.05, framed ? h * 0.085 : h * 0.08);
   const oneFs = Math.min(nameCap, nameRoom / nameEm(info.name));
   const halves = splitName(info.name);
   const twoFs = halves ? Math.min(nameCap * 0.92, nameRoom / Math.max(nameEm(halves[0]), nameEm(halves[1]))) : 0;
@@ -119,7 +121,7 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
   const twoLines = !full && !!halves && oneFs < nameCap * 0.8 && twoFs > oneFs * 1.15;
   const nameFs = twoLines ? twoFs : oneFs;
   const nameLines = twoLines ? 2 : 1;
-  const stripH = framed ? Math.max(h * 0.15, nameLines === 2 ? nameFs * 2.3 + 2 : nameFs * TYPE_FIT.cardNameSingle) : 0;
+  const stripH = framed ? Math.max(h * 0.13, nameLines === 2 ? nameFs * 2.3 + 2 : nameFs * TYPE_FIT.cardNameSingle) : 0;
   const ax = full ? w * 0.03 : 0, ay = full ? h * 0.013 : framed ? stripH : 0;
   const aw = full ? w * 0.94 : w, ah = full ? h * 0.974 : framed ? h - stripH - FRAMED_PLATE : h;
   // Franja de PG y CA dentro de la ilustración, abajo, sobre un degradado (como el nombre arriba): así los números
@@ -272,21 +274,21 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
       <View style={{ width: w, height: h }}>
       {/* Halo del turno: aros dorados difuminados alrededor de la carta, que crecen y se apagan con la respiración. */}
       {active ? <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { opacity: turnGlow.interpolate({ inputRange: [0, 1], outputRange: [0.45, 1] }), transform: [{ scale: lift }] }]}>
-        {[3, 6, 9].map((d, i) => <View key={d} style={{ position: 'absolute', left: -d, top: -d, right: -d, bottom: -d, borderRadius: 8 + d, borderWidth: 2, borderColor: `rgba(241,201,122,${[0.32, 0.16, 0.07][i]})` }} />)}
+        {[3, 6, 9].map((d, i) => <View key={d} style={{ position: 'absolute', left: -d, top: -d, right: -d, bottom: -d, borderRadius: R + d, borderWidth: 2, borderColor: `rgba(241,201,122,${[0.32, 0.16, 0.07][i]})` }} />)}
       </Animated.View> : null}
       {/* Objetivo elegible: el contorno de su color late despacio por fuera de la carta. */}
       {(target || help || support) && !down ? <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { opacity: aimGlow, transform: [{ scale: lift }] }]}>
-        <View style={{ position: 'absolute', left: -3, top: -3, right: -3, bottom: -3, borderRadius: 11, borderWidth: 2.5, borderColor: target ? 'rgba(224,83,63,0.45)' : help ? 'rgba(95,191,114,0.45)' : 'rgba(111,168,220,0.45)' }} />
+        <View style={{ position: 'absolute', left: -3, top: -3, right: -3, bottom: -3, borderRadius: R + 3, borderWidth: 2.5, borderColor: target ? 'rgba(224,83,63,0.45)' : help ? 'rgba(95,191,114,0.45)' : 'rgba(111,168,220,0.45)' }} />
       </Animated.View> : null}
       {framed && selecting && targetColor ? (
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { zIndex: 5, transform: [{ scale: lift }] }]}>
           <Svg width={w} height={h}>
             <Path
               d={`
-                M2 12 V7 Q2 2 7 2 H12
-                M${w - 12} 2 H${w - 7} Q${w - 2} 2 ${w - 2} 7 V12
-                M2 ${h - 12} V${h - 7} Q2 ${h - 2} 7 ${h - 2} H12
-                M${w - 12} ${h - 2} H${w - 7} Q${w - 2} ${h - 2} ${w - 2} ${h - 7} V${h - 12}
+                M2 12 V2 H12
+                M${w - 12} 2 H${w - 2} V12
+                M2 ${h - 12} V${h - 2} H12
+                M${w - 12} ${h - 2} H${w - 2} V${h - 12}
               `}
               fill="none"
               stroke={targetColor}
@@ -296,10 +298,10 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
           </Svg>
         </Animated.View>
       ) : null}
-      <Animated.View style={[st.card, { width: w, height: h, transform: [{ translateX: Animated.add(shake, dodgeX) }, { scale: lift }] }, (dim || down) && !breaking && { opacity: info.dead ? 0.45 : down ? 0.62 : 0.45 },
+      <Animated.View style={[st.card, { borderRadius: R, width: w, height: h, transform: [{ translateX: Animated.add(shake, dodgeX) }, { scale: lift }] }, (dim || down) && !breaking && { opacity: info.dead ? 0.45 : down ? 0.62 : 0.45 },
         breaking && { opacity: crack.interpolate({ inputRange: [0, 1, 2], outputRange: [1, 1, 0] }), transform: [{ scale: crack.interpolate({ inputRange: [0, 1, 1.15, 2], outputRange: [1, 1, 1.04, 0.8] }) }, { rotate: crack.interpolate({ inputRange: [0, 1, 2], outputRange: ['0deg', '0deg', '8deg'] }) }] }]}>
         {/* Turno activo: un filo dorado fino que respira; el halo va por fuera de la carta y no tapa la ilustración. */}
-        {active ? <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { borderRadius: 8, borderWidth: 1, borderColor: UI.sem.active, opacity: turnGlow.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }), zIndex: 3 }]} /> : null}
+        {active ? <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { borderRadius: R, borderWidth: 1, borderColor: UI.sem.active, opacity: turnGlow.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }), zIndex: 3 }]} /> : null}
         <View style={{ position: 'absolute', left: ax, top: ay }}>
           {person
             ? <Crop img={info.img} w={aw} h={ah} zoom={full ? (aw * 1.5) / ah : framed ? 2.1 : 1.85} fy={full ? 0.1 : framed ? 0.2 : 0.26} topShare={0.25} />
@@ -371,7 +373,7 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
             <View pointerEvents="none" style={st.edgeThin} />
           </>
         ) : null}
-        {framed ? <View pointerEvents="none" style={[st.sideEdge, info.frame === 'enemy' ? st.sideEnemy : st.sideParty]} /> : null}
+        {framed ? <View pointerEvents="none" style={[st.sideEdge, { borderRadius: R }, info.frame === 'enemy' ? st.sideEnemy : st.sideParty]} /> : null}
         {/* Caído o muerto: un velo que se va oscureciendo (rojizo si aún puede salvarse). */}
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: info.dead ? 'rgba(0,0,0,0.55)' : 'rgba(50,6,6,0.4)', opacity: downV }]} />
         {stFx && fxOn() ? <StateFx key={stFx.n} w={w} h={h} t={stV} good={stFx.good} /> : null}
