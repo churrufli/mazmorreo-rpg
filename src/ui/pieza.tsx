@@ -47,5 +47,5 @@ export function Pieza({ lift = 0, grow = 1, w, h, children }: { lift?: number; g
 }
 
 const st = StyleSheet.create({
-  thick: { position: 'absolute', left: 0, top: 2.5, borderRadius: 8, backgroundColor: '#15110c', borderWidth: 1, borderColor: 'rgba(120,112,100,0.55)' },
+  thick: { position: 'absolute', left: 0, top: 2.5, borderRadius: 2, backgroundColor: '#15110c', borderWidth: 1, borderColor: 'rgba(120,112,100,0.55)' },
 });
