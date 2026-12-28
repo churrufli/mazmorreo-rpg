@@ -6,7 +6,11 @@ import { bossEncounter, contentById, encounterById, Ev, ShownRoll } from './dung
 import { foesNow } from './escenas';
 import type { Game } from './game';
 import { die } from './rng';
-import { Char, elvenBoots, isDown, passivePerception, skillBonus } from './rules';
+import { Char, d20Test, elvenBoots, elvenName, isDown, passivePerception, skillBonus } from './rules';
+
+/** Texto de la tirada de Sigilo, con la ventaja y Fortuna (mediano) nombradas como en el SRD. */
+const stealthTxt = (c: Char, fortuna: boolean) =>
+  `Sigilo de ${c.name}${elvenBoots(c) ? ` (con ventaja: ${elvenName(c)})` : ''}${fortuna ? ' (Fortuna: repite un 1)' : ''}`;
 
 /** ¿Se puede elegir cómo empezar este combate? No con el jefe ni con un grupo del que ya huisteis. */
 export const approachable = (g: Game, id: string) =>
@@ -41,8 +45,8 @@ export function sneak(g: Game, id: string): { ok: boolean; rolls: ShownRoll[] } 
   const dc = sneakDc(g, id);
   const up = g.party.filter(c => !isDown(c));
   const rolls = up.map(c => {
-    const d = elvenBoots(c) ? Math.max(die(g.rng, 20), die(g.rng, 20)) : die(g.rng, 20), bonus = skillBonus(c, 'stealth');
-    return { d20: d, bonus, dc, ok: d + bonus >= dc, text: `Sigilo de ${c.name}` };
+    const r = d20Test(g.rng, c, elvenBoots(c) ? 1 : 0), d = r.d20, bonus = skillBonus(c, 'stealth');
+    return { d20: d, bonus, dc, ok: d + bonus >= dc, text: stealthTxt(c, r.fortuna) };
   });
   const ok = rolls.filter(r => r.ok).length * 2 >= up.length;
   if (ok) g.surprise = id;
@@ -90,7 +94,7 @@ export function knownTraits(g: Game, id: string): string[] | undefined {
 /** Estudiar a los enemigos: con éxito, se cuenta lo que tienen de especial. Solo una vez por grupo. */
 export function study(g: Game, id: string): Ev {
   const { c, skill } = studyWho(g);
-  const d = die(g.rng, 20), bonus = skillBonus(c, skill);
+  const r = d20Test(g.rng, c), d = r.d20, bonus = skillBonus(c, skill);
   const ok = d + bonus >= STUDY_DC;
   g.studied = [...(g.studied ?? []), id];
   // Los mismos que lucharán: antes salían los del encuentro sin ajustar al grupo (el autor 2026-12-04).
@@ -100,7 +104,7 @@ export function study(g: Game, id: string): Ev {
   if (ok) g.known = [...new Set([...(g.known ?? []), ...kinds])];
   return {
     kind: 'msg', title: one ? 'Estudiarlo' : 'Estudiarlos',
-    rolls: [{ d20: d, bonus, dc: STUDY_DC, ok, text: `${SKILLS[skill].name} de ${c.name}` }],
+    rolls: [{ d20: d, bonus, dc: STUDY_DC, ok, text: `${SKILLS[skill].name} de ${c.name}${r.fortuna ? ' (Fortuna: repite un 1)' : ''}` }],
     lines: ok ? [one ? `${c.name} lo observa con calma y reconoce lo que es.` : `${c.name} los observa con calma y reconoce lo que son.`, ...kinds.map(traitsOf)] : [`${c.name} no saca nada en claro desde aquí.`],
   };
 }
@@ -121,8 +125,8 @@ export function rushed(g: Game, id: string): Ev | undefined {
   const up = g.party.filter(c => !isDown(c));
   if (!up.length) return undefined;
   const rolls: ShownRoll[] = up.map(c => {
-    const d = elvenBoots(c) ? Math.max(die(g.rng, 20), die(g.rng, 20)) : die(g.rng, 20), bonus = skillBonus(c, 'stealth');
-    return { d20: d, bonus, dc, ok: d + bonus >= dc, text: `Sigilo de ${c.name}` };
+    const r = d20Test(g.rng, c, elvenBoots(c) ? 1 : 0), d = r.d20, bonus = skillBonus(c, 'stealth');
+    return { d20: d, bonus, dc, ok: d + bonus >= dc, text: stealthTxt(c, r.fortuna) };
   });
   if (rolls.filter(r => r.ok).length * 2 >= up.length) return undefined;
   g.ambush = id;

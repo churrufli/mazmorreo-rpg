@@ -91,8 +91,8 @@ export interface SpeciesDef { name: string; blurb: string }
 export const SPECIES: Record<SpeciesId, SpeciesDef> = {
   human: { name: 'Humano', blurb: 'Versátil: competencia en Percepción.' },
   elf: { name: 'Elfo', blurb: 'Sentidos agudos: competencia en Percepción. Inmune al sueño mágico.' },
-  dwarf: { name: 'Enano', blurb: 'Dureza enana: +1 PG por nivel y resistencia al veneno.' },
-  halfling: { name: 'Mediano', blurb: 'Suerte: repite los 1 naturales en el d20.' },
+  dwarf: { name: 'Enano', blurb: 'Dureza enana: +1 PG por nivel. Resistencia enana: resistencia al daño de veneno y ventaja en las salvaciones contra el estado de envenenado.' },
+  halfling: { name: 'Mediano', blurb: 'Fortuna: si saca un 1 en una prueba con d20, repite la tirada y usa el nuevo resultado. Valiente: ventaja en las salvaciones contra el estado de asustado.' },
   dragonborn: { name: 'Dracónido', blurb: 'Ataque de aliento contra una fila enemiga y resistencia al daño de su linaje, que marca el color de sus escamas.' },
   tiefling: { name: 'Tiefling', blurb: 'Legado infernal: resistencia al fuego y el truco Descarga de fuego. Desde nivel 3, responde a un golpe con Reprensión infernal.' },
   orc: { name: 'Orco', blurb: 'Aguante incansable: una vez por descanso largo se queda con 1 PG en vez de caer. Descarga de adrenalina: PG temporales como acción adicional.' },

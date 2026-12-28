@@ -9,7 +9,7 @@ import { logEvs, reached, cellarParent, contentById, dropKey, encounterById, enc
 import type { Game } from './game';
 import { die, pick, roll } from './rng';
 import { setElems } from './elementos';
-import { Char, abilMod, isDown, luckLeft, newItem, skillBonus, skillProf } from './rules';
+import { Char, abilMod, d20Test, isDown, luckLeft, newItem, skillBonus, skillProf } from './rules';
 
 /** Lo que pasa al elegir una opción (o al acertar o fallar su tirada). */
 export interface Effect {
@@ -341,10 +341,13 @@ export function chooseOption(g: Game, id: string, i: number, charId?: string, fo
     // Atleta sobresaliente (campeón de nivel 3): ventaja en Atletismo, como si le ayudaran.
     const champ = o.skill === 'athletics' && who.cls === 'fighter' && who.level >= 3;
     const helper = helperFor(g, who, o.skill) ?? (champ ? who : undefined);
-    const two = () => (helper && second ? die(g.rng, 20) : helper ? Math.max(die(g.rng, 20), die(g.rng, 20)) : second ? Math.min(die(g.rng, 20), die(g.rng, 20)) : die(g.rng, 20));
-    let d = force20 ? 20 : two();
+    // Fortuna (mediano): un 1 se repite y se dice en la tirada, con su nombre del SRD.
+    const FORT = ' (Fortuna: repite un 1)';
+    const two = () => d20Test(g.rng, who, (helper ? 1 : 0) - (second ? 1 : 0));
+    const first = force20 ? { d20: 20, fortuna: false } : two();
+    let d = first.d20;
     ok = force20 || d + bonus >= o.dc;
-    rolls.push({ d20: d, bonus, dc: o.dc, ok, text: `${testName(o.attr, o.skill)} de ${who.name}${helper === who ? ' (con ventaja: Atleta sobresaliente)' : helper ? ` (con ventaja: le ayuda ${helper.name.split(' ')[0]})` : ''}` });
+    rolls.push({ d20: d, bonus, dc: o.dc, ok, text: `${testName(o.attr, o.skill)} de ${who.name}${helper === who ? ' (con ventaja: Atleta sobresaliente)' : helper ? ` (con ventaja: le ayuda ${helper.name.split(' ')[0]})` : ''}${first.fortuna ? FORT : ''}` });
     // Mente táctica (guerrero de nivel 2): al fallar suma 1d10 gastando un uso de Tomar aliento, solo si así lo consigue.
     if (!ok && who.cls === 'fighter' && who.level >= 2 && who.secondWind > 0) {
       const extra = die(g.rng, 10);
@@ -364,9 +367,10 @@ export function chooseOption(g: Game, id: string, i: number, charId?: string, fo
       }
     }
     if (!ok && inspire(g, who)) {
-      d = two();
+      const again = two();
+      d = again.d20;
       ok = d + bonus >= o.dc;
-      rolls.push({ d20: d, bonus, dc: o.dc, ok, text: `Inspiración heroica: ${who.name} repite` });
+      rolls.push({ d20: d, bonus, dc: o.dc, ok, text: `Inspiración heroica: ${who.name} repite${again.fortuna ? FORT : ''}` });
     }
   }
   if (o.cost) g.gold -= o.cost;
