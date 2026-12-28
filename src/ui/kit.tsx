@@ -348,7 +348,7 @@ export function Btn({ img, tint, label, onPress, onLongPress, disabled, off, sma
       style={({ pressed }) => [s.btn, small && s.btnSmall, combatTone && { marginVertical: 1, marginHorizontal: 1, paddingHorizontal: combatPadding, minHeight: 36, paddingVertical: 1 }, combatTone && tight && { paddingHorizontal: 18 }, imgPad ? { paddingLeft: imgPad } : null, two && { paddingVertical: small ? 4 : 8 }, pressed && (combatTone ? s.btnPressedCombat : s.btnPressed), dim && !combatTone && s.btnOff, style]}>
       {() => (
         <>
-          {box && combatTone && pinta ? <><NineSlice src={IMG[pinta.k]} sw={pinta.sw} sh={pinta.sh} cx={pinta.cx} cy={pinta.cy ?? 0} dx={pinta.cx * box.height / pinta.sh * (pinta.cy ? 0.6 : 1)} dy={pinta.cy ? pinta.cy * box.height / pinta.sh * 0.6 : 0} style={dim && { opacity: 0.5 }} />{primary ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: box.height / 2, borderWidth: 1.5, borderColor: C.goldHi }]} /> : null}</> : box && combatTone ? <CombatPlate tone={danger ? P.oliva : tint ?? 'oro'} width={box.width} height={box.height} selected={primary} dim={!!dim} /> : box ? <FramePlate tone={tone} cut={c} width={box.width} height={box.height} /> : null}
+          {box && combatTone && pinta ? <><NineSlice src={IMG[pinta.k]} sw={pinta.sw} sh={pinta.sh} cx={pinta.cx} cy={pinta.cy ?? 40} dx={pinta.cx * box.height / pinta.sh * (pinta.cy ? 0.45 : 1)} dy={(pinta.cy ?? 40) * box.height / pinta.sh * (pinta.cy ? 0.45 : 0.6)} style={dim && { opacity: 0.5 }} />{primary ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: box.height / 2, borderWidth: 1, borderColor: C.goldHi }]} /> : null}</> : box && combatTone ? <CombatPlate tone={danger ? P.oliva : tint ?? 'oro'} width={box.width} height={box.height} selected={primary} dim={!!dim} /> : box ? <FramePlate tone={tone} cut={c} width={box.width} height={box.height} /> : null}
           {box && img ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, dim && { opacity: 0.45 }]}><SideImage img={img} width={box.width} height={box.height} /></View> : null}
           {/* Esquina doblada en dorado: este botón tiene más detalles manteniéndolo pulsado. */}
           {box && !combatTone && (onInfo || onLongPress) && !dim ? <Svg width={box.width} height={box.height} style={StyleSheet.absoluteFill} pointerEvents="none"><Path d={`M${box.width - c - 9} 3H${box.width - c - 2}L${box.width - 3} ${c + 7}V${c + 14}Z`} fill={tone.edge} /></Svg> : null}
@@ -362,7 +362,7 @@ export function Btn({ img, tint, label, onPress, onLongPress, disabled, off, sma
               </Defs>
               {combatTone
                 ? <Rect x={1} y={1} width={box.width - 2} height={box.height - 2} rx={UI.radius.md} fill="url(#btnGlow0)" stroke="#ffe6a0" strokeOpacity={0.55} strokeWidth={1} />
-                : <Path d={oct(1.5, 1.5, box.width - 3, box.height - 3, c - 0.6)} fill={`url(#btnGlow${primary ? 1 : 0})`} stroke="#ffe6a0" strokeOpacity={0.7} strokeWidth={1.2} />}
+                : <Path d={oct(1.5, 1.5, box.width - 3, box.height - 3, c - 0.6)} fill={`url(#btnGlow${primary ? 1 : 0})`} stroke="#ffe6a0" strokeOpacity={0.7} strokeWidth={0.8} />}
             </Svg>
           </Animated.View> : null}
           {showIcon ? <View pointerEvents="none" style={{ position: 'absolute', left: 10, top: 0, bottom: 0, justifyContent: 'center', opacity: dim ? 0.6 : 0.92 }}><Icon path={icon!} size={17} color={ink} /></View> : null}

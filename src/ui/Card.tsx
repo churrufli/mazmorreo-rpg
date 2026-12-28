@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Image, Modal, PanResponder, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { IMG, ImgKey } from '../assets';
-import { C, UI, TYPE, TYPE_FIT } from '../theme';
+import { C, F, UI, TYPE, TYPE_FIT } from '../theme';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { Bar, Btn, Crop, Icon, heading } from './kit';
 import { mdiBagPersonalOutline, mdiCardAccountDetailsOutline, mdiCheck, mdiChevronDown, mdiChevronUp, mdiStarShooting } from '@mdi/js';
@@ -272,7 +272,7 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
       <View style={{ width: w, height: h }}>
       {/* Halo del turno: aros dorados difuminados alrededor de la carta, que crecen y se apagan con la respiración. */}
       {active ? <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { opacity: turnGlow.interpolate({ inputRange: [0, 1], outputRange: [0.45, 1] }), transform: [{ scale: lift }] }]}>
-        {[3, 6, 9].map((d, i) => <View key={d} style={{ position: 'absolute', left: -d, top: -d, right: -d, bottom: -d, borderRadius: 8 + d, borderWidth: 3, borderColor: `rgba(241,201,122,${[0.32, 0.16, 0.07][i]})` }} />)}
+        {[3, 6, 9].map((d, i) => <View key={d} style={{ position: 'absolute', left: -d, top: -d, right: -d, bottom: -d, borderRadius: 8 + d, borderWidth: 2, borderColor: `rgba(241,201,122,${[0.32, 0.16, 0.07][i]})` }} />)}
       </Animated.View> : null}
       {/* Objetivo elegible: el contorno de su color late despacio por fuera de la carta. */}
       {(target || help || support) && !down ? <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { opacity: aimGlow, transform: [{ scale: lift }] }]}>
@@ -299,14 +299,19 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
       <Animated.View style={[st.card, { width: w, height: h, transform: [{ translateX: Animated.add(shake, dodgeX) }, { scale: lift }] }, (dim || down) && !breaking && { opacity: info.dead ? 0.45 : down ? 0.62 : 0.45 },
         breaking && { opacity: crack.interpolate({ inputRange: [0, 1, 2], outputRange: [1, 1, 0] }), transform: [{ scale: crack.interpolate({ inputRange: [0, 1, 1.15, 2], outputRange: [1, 1, 1.04, 0.8] }) }, { rotate: crack.interpolate({ inputRange: [0, 1, 2], outputRange: ['0deg', '0deg', '8deg'] }) }] }]}>
         {/* Turno activo: un filo dorado fino que respira; el halo va por fuera de la carta y no tapa la ilustración. */}
-        {active ? <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { borderRadius: 8, borderWidth: 1.5, borderColor: UI.sem.active, opacity: turnGlow.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }), zIndex: 3 }]} /> : null}
+        {active ? <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { borderRadius: 8, borderWidth: 1, borderColor: UI.sem.active, opacity: turnGlow.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }), zIndex: 3 }]} /> : null}
         <View style={{ position: 'absolute', left: ax, top: ay }}>
           {person
             ? <Crop img={info.img} w={aw} h={ah} zoom={full ? (aw * 1.5) / ah : framed ? 2.1 : 1.85} fy={full ? 0.1 : framed ? 0.2 : 0.26} topShare={0.25} />
             : <Crop img={info.img} w={aw} h={ah} zoom={(aw * 1.5) / ah} fy={0.15} topShare={0.25} />}
         </View>
         {full ? <Image source={IMG.marco_carta_v3} style={{ position: 'absolute', left: 0, top: 0, width: w, height: h }} resizeMode="stretch" /> : null}
-        {framed ? <View pointerEvents="none" style={[st.strip, { top: 0, height: stripH, borderBottomWidth: 1 }]} /> : null}
+        {framed ? <View pointerEvents="none" style={[st.strip, { top: 0, height: stripH }]} /> : null}
+        {/* Sin línea bajo el nombre: la franja se funde en la ilustración con un degradado a su negro. */}
+        {framed ? <Svg pointerEvents="none" style={{ position: 'absolute', left: 0, top: stripH - 0.5 }} width={w} height={stripH * 0.7}>
+          <Defs><LinearGradient id="stripFade" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#13100c" stopOpacity={1} /><Stop offset="0.45" stopColor="#13100c" stopOpacity={0.55} /><Stop offset="1" stopColor="#13100c" stopOpacity={0} /></LinearGradient></Defs>
+          <Rect width={w} height={stripH * 0.7} fill="url(#stripFade)" />
+        </Svg> : null}
         {framed ? <View pointerEvents="none" style={[st.strip, st.statsPlate, { height: FRAMED_PLATE }]} /> : null}
         {/* Nombre sobre una franja translúcida encima de la ilustración. */}
         {framed ? null : <Svg pointerEvents="none" style={{ position: 'absolute', left: ax, top: ay }} width={aw} height={nameFs * (1.2 * nameLines + 1.2)}>
@@ -441,7 +446,8 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
 function nameEm(t: string) {
   let em = 0;
   for (const ch of t) em += ch === ' ' ? 0.22 : /[iljtfrí'.,1]/.test(ch) ? 0.3 : /[mwMW]/.test(ch) ? 0.78 : ch !== ch.toLowerCase() ? 0.58 : 0.48;
-  return em + 0.3;
+  // Marcellus SC (versalitas) es más ancha que Barlow: medido sobre los nombres del juego (2026-12-28).
+  return (em + 0.3) * 1.18;
 }
 
 function splitName(t: string): [string, string] | undefined {
@@ -912,14 +918,15 @@ const st = StyleSheet.create({
   // Sin elevation ni sombra: en Android, al quitarlas la carta podía quedarse en negro.
   card: { borderRadius: 8, overflow: 'hidden', backgroundColor: '#000' },
   strip: { position: 'absolute', left: 0, right: 0, backgroundColor: '#13100c', borderColor: 'rgba(214,180,120,0.45)' },
-  sideEdge: { ...StyleSheet.absoluteFillObject, borderRadius: 8, borderWidth: 1.5 },
+  sideEdge: { ...StyleSheet.absoluteFillObject, borderRadius: 8, borderWidth: 1 },
   sideEnemy: { borderColor: '#c4473a' },
   sideParty: { borderColor: '#4f8fd6' },
   edge: { ...StyleSheet.absoluteFillObject, borderRadius: 8, borderWidth: 1.5, borderColor: 'transparent' },
   edgeThin: { ...StyleSheet.absoluteFillObject, borderRadius: 8, borderWidth: 1, borderColor: 'rgba(176,176,170,0.7)', borderTopColor: 'rgba(214,214,206,0.85)' },
   medal: { position: 'absolute', backgroundColor: 'rgba(0,0,0,0.45)', borderWidth: 1, borderColor: 'rgba(232,206,150,0.55)', overflow: 'hidden', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.8, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } },
   band: { position: 'absolute', justifyContent: 'center' },
-  name: { ...TYPE.cardName, color: '#f0d9a8', textAlign: 'center', includeFontPadding: false, textAlignVertical: 'center', textShadowColor: '#000', textShadowRadius: 3 },
+  // Nombre con la letra de título (Marcellus SC), como los rótulos del campo (el autor 2026-12-28).
+  name: { ...TYPE.cardName, fontFamily: F.title, color: '#f0d9a8', textAlign: 'center', includeFontPadding: false, textAlignVertical: 'center', textShadowColor: '#000', textShadowRadius: 3 },
   stats: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   statsPlate: { bottom: 0, borderTopWidth: 1, backgroundColor: '#0e0b08' },
   stat: { flexDirection: 'row', alignItems: 'center' },
