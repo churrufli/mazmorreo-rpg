@@ -94,7 +94,7 @@ describe('moral del grupo enemigo', () => {
 });
 
 describe('rasgo de la sala', () => {
-  it('angosto: dos por fila; resbaladizo: cambiar de fila puede tirar al suelo; humo: el fuego lo disipa', () => {
+  it('angosto: dos por fila; resbaladizo: cambiar de fila puede tirar al suelo', () => {
     const g = newGame(1, 'Prueba', 'fighter', 'human');
     for (const a of ['tiko', 'brunna', 'edmund']) g.party.push(createAlly(a, 2, 300));
     enterZone(g, 'z1');

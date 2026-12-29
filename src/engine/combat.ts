@@ -422,7 +422,7 @@ export type Terrain = 'narrow' | 'slippery' | 'smoke';
 export const TERRAIN: Record<Terrain, { name: string; desc: string }> = {
   narrow: { name: 'Angosto', desc: 'La sala es estrecha: solo caben dos por fila, en los dos bandos.' },
   slippery: { name: 'Resbaladizo', desc: 'El suelo resbala: para cambiar de fila hay que superar una salvación de Destreza CD 10 o se cae al suelo.' },
-  smoke: { name: 'Humo', desc: 'Hay humo: disparar a la otra fila tiene desventaja. El fuego lo disipa.' },
+  smoke: { name: 'Humo', desc: 'Humo denso: solo veis a quien tenéis al lado. Contra los demás, la ventaja y la desventaja se anulan; cualquiera puede esconderse y no se lanzan conjuros que piden ver al objetivo.' },
 };
 /** Jefe de la montaña: Vharzûl, el dragón blanco joven. */
 const DRAGON = 'Young White Dragon';
@@ -571,7 +571,6 @@ export function applyDamage(g: Game, cb: Combat, target: Unit, amount: number, t
   }
   if (target.mon === HYDRA && (type === 'fuego' || (from.side === 'party' && g.flags?.includes('c4_llama')))) target.burned = true;
   if (type === 'trueno' && cb.neighbor && !cb.noise) { cb.noise = true; say(cb, 'El estruendo resuena por los pasillos. Alguien lo ha oído.', 'big'); }
-  if (type === 'fuego' && cb.terrain === 'smoke') { cb.terrain = undefined; say(cb, 'El fuego aviva el aire y disipa el humo.', 'info'); }
   if (type === 'fuego' && target.oiled) { target.oiled = false; amount += 5; say(cb, `El aceite prende: ${target.name} recibe 5 de fuego más.`, 'info'); }
   if (m?.resist?.includes(type)) amount = Math.floor(amount / 2);
   if (target.res?.includes(type) || (target.side === 'party' && wornResist(g, target, type))) amount = Math.floor(amount / 2);
@@ -1246,6 +1245,10 @@ function engaged(cb: Combat, a: Unit, t: Unit): Unit | undefined {
 
 /** Bárbaro de nivel 2 o más: Sentir el peligro (SRD 5.2.1). */
 export const dangerSense = (c: Char) => c.cls === 'barbarian' && c.level >= 2;
+/** Humo denso: solo se ve a quien está al lado. */
+const hazed = (cb: Combat, a: Unit, t: Unit) => cb.terrain === 'smoke' && a.side !== t.side && !adjacent(cb, a, t);
+/** Conjuros que piden ver al objetivo (SRD 5.2.1): con humo denso, solo contra quien está al lado. */
+const SIGHT = ['sacred_flame', 'magic_missile', 'hex', 'hex_move', 'mark', 'mark_move'];
 /** Pícaro de nivel 2 o más: Acción astuta (SRD 5.2.1). */
 const cunning = (c: Char) => c.cls === 'rogue' && c.level >= 2;
 /** Correr con la acción adicional: Acción astuta del pícaro o, en el orco, un uso de Descarga de adrenalina (el autor 2026-12-02). */
@@ -1310,7 +1313,8 @@ export function advFor(cb: Combat, a: Unit, t: Unit, ranged: boolean): { up: str
   if (a.vex && a.vex === t.key) up.push('Hostigar');
   if (t.prone) { if (ranged) down.push('derribado'); else up.push('objetivo derribado'); }
   if (a.prone) down.push('en el suelo');
-  if (cb.terrain === 'smoke' && ranged && a.row !== t.row) down.push('humo');
+  // Humo denso (zona muy oscura del SRD 5.2.1): ni el atacante ve al objetivo ni el objetivo al atacante; se anulan.
+  if (hazed(cb, a, t)) { up.push('humo: no te ve'); down.push('humo: no lo ves'); }
   return { up, down };
 }
 
@@ -2040,8 +2044,10 @@ function uselessWhy(g: Game, cb: Combat, a: Action): string | undefined {
   if (a.id === 'second_wind' && u.hp >= u.maxHp) return 'No es necesario: tienes los PG al máximo.';
   if (a.id === 'bless' && cb.units.filter(x => x.side === 'party' && alive(x)).every(x => x.bless)) return 'No es necesario: el grupo ya está bendecido.';
   if (a.id === 'hide' && u.hidden) return 'No es necesario: ya estás escondido.';
-  if (a.id === 'hide' && u.row !== 'back') return 'Solo puedes esconderte desde la retaguardia.';
-  if (a.id === 'hide' && !covered(cb, u)) return 'No hay nadie en la vanguardia: estás a la vista de todos.';
+  // Con humo denso, todo el campo es zona muy oscura: cualquiera se esconde desde donde esté.
+  if (a.id === 'hide' && cb.terrain !== 'smoke' && u.row !== 'back') return 'Solo puedes esconderte desde la retaguardia.';
+  if (SIGHT.includes(a.id) && !targetsFor(cb, a).length) return 'El humo no os deja ver a ningún enemigo.';
+  if (a.id === 'hide' && cb.terrain !== 'smoke' && !covered(cb, u)) return 'No hay nadie en la vanguardia: estás a la vista de todos.';
   if (a.id === 'help' && !cb.units.some(x => x.side === 'party' && x !== u && conscious(x))) return 'No hay ningún aliado que pueda aprovechar la ayuda.';
   // Ir atrás se permite aunque la vanguardia quede vacía (el autor 2026-11-10): sin nadie delante, te alcanzan igual.
   if (a.detail === 'resiste veneno' && cb.units.filter(x => x.side === 'party' && alive(x)).every(x => x.resPoison)) return 'No es necesario: todos resistís ya el veneno.';
@@ -2269,7 +2275,8 @@ export function targetsFor(cb: Combat, a: Action): Unit[] {
   if (a.id === 'die') return cb.units.filter(x => x.side === 'enemy' && conscious(x) && !isPiece(x) && x.doomed === undefined);
   if (a.target === 'enemy') {
     if (a.id === 'sleep') return validTargets(cb, u, 'ranged');
-    return validTargets(cb, u, 'ranged');
+    const ts = validTargets(cb, u, 'ranged');
+    return SIGHT.includes(a.id) ? ts.filter(x => !hazed(cb, u, x)) : ts;
   }
   if (a.detail === CURE) return cb.units.filter(x => x.side === 'party' && alive(x) && x.poisoned);
   // Las curaciones solo se ofrecen a quien le falta vida.
@@ -2837,7 +2844,7 @@ function missiles(g: Game, cb: Combat, u: Unit, t: Unit) {
       if (dmg) applyDamage(g, cb, at, dmg, 'fuerza', u);
       dmg = 0;
       const next = nextFoe(cb, u, at, 'ranged');
-      if (!next || next.shield || (next.shieldSlots ?? 0) > 0) break;
+      if (!next || next.shield || (next.shieldSlots ?? 0) > 0 || hazed(cb, u, next)) break;
       at = next;
       say(cb, `El resto de los proyectiles busca a ${at.name}.`, 'info');
     }
@@ -3335,7 +3342,7 @@ function bossWarn(g: Game, cb: Combat, u: Unit) {
 /** Anuncia (o corrige) lo que harán los enemigos: se llama al empezar cada turno y tras cada acción. */
 export function planAll(g: Game, cb: Combat) {
   // Sin nadie delante que le tape, quien estaba escondido queda a la vista (el autor 2026-12-05).
-  for (const u of cb.units) if (u.side === 'party' && u.hidden && conscious(u) && !covered(cb, u)) { u.hidden = undefined; say(cb, `Ya no queda nadie en la vanguardia: ${u.name} queda a la vista.`, 'info'); }
+  for (const u of cb.units) if (u.side === 'party' && u.hidden && conscious(u) && cb.terrain !== 'smoke' && !covered(cb, u)) { u.hidden = undefined; say(cb, `Ya no queda nadie en la vanguardia: ${u.name} queda a la vista.`, 'info'); }
   for (const u of cb.units) {
     if (u.side !== 'enemy' || !conscious(u) || u.asleep || u.paralyzed || u.restrained || u.flank || u.ritual || runsNow(cb, u)) { u.plan = undefined; continue; }
     if (!u.plan || !planOk(cb, u, u.plan)) u.plan = decide(g, cb, u);
