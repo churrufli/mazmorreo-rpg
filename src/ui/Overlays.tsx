@@ -299,6 +299,8 @@ export interface MessageProps {
   low?: boolean;
   /** Milisegundos en los que solo se ve la ilustración de fondo antes del cuadro (tocar la pantalla lo adelanta). */
   hold?: number;
+  /** Lo de abajo (p. ej. elegir recompensa) es alto: va dentro del texto desplazable para que nada quede fuera de la pantalla. */
+  scrollChildren?: boolean;
 }
 
 /** Tiempo que se deja ver una ilustración antes de su cartel (zona superada, introducciones, escenas). */
@@ -368,7 +370,7 @@ export function rollTitle(r: ShownRoll) {
   return / intenta desactivar/.test(r.text) ? 'Tirada para desactivar' : 'Tirada';
 }
 
-export function Message({ title, lines, choice, table, intro, img, img2, items, portrait, rolls = [], bg, low, onDone, children, celebrate, foe, hold = 0 }: MessageProps) {
+export function Message({ title, lines, choice, table, intro, img, img2, items, portrait, rolls = [], bg, low, onDone, children, celebrate, foe, hold = 0, scrollChildren }: MessageProps) {
   const pop = useRef(new Animated.Value(0)).current;
   const [shown, show] = useHold(hold);
   const { height } = useWindowDimensions();
@@ -427,7 +429,7 @@ export function Message({ title, lines, choice, table, intro, img, img2, items, 
           {done ? (
             <View>
               {/* Textos largos (subida de nivel de todo el grupo): se desplazan y el botón queda siempre a la vista. */}
-              <ScrollView style={{ maxHeight: height * (img || portrait ? 0.4 : 0.55) }}>
+              <ScrollView style={{ maxHeight: height * (img || portrait ? 0.4 : scrollChildren ? 0.72 : 0.55) }} nestedScrollEnabled persistentScrollbar={scrollChildren}>
               {res ? <SceneResult res={res} items={items} /> : null}
               {shownItems?.length ? <View style={st.items}>{shownItems.map((it, i) => ITEMS[it]
                 ? <Pressable key={i} onPress={() => setLook(x => (x === it ? undefined : it))} accessibilityRole="button" accessibilityLabel={`Ver ${ITEMS[it].name}`}><PopIn delay={i * 90}><Image source={IMG[ITEMS[it].img]} style={[st.itemImg, look === it && st.itemSel]} /></PopIn></Pressable>
@@ -456,8 +458,9 @@ export function Message({ title, lines, choice, table, intro, img, img2, items, 
                     : <Text style={[st.msgLine, /^Objetivo cumplido/.test(l.text) && st.goalOk, /^Objetivo fallado/.test(l.text) && st.goalKo]}>{l.text}</Text>}
                 </FadeIn>
               ))}
+              {scrollChildren ? children : null}
               </ScrollView>
-              {children ?? <Btn primary label="Continuar" onPress={onDone} />}
+              {scrollChildren ? null : children ?? <Btn primary label="Continuar" onPress={onDone} />}
             </View>
           ) : null}
         </Panel>

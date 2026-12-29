@@ -1270,6 +1270,7 @@ export function Combat() {
           celebrate={cb.result === 'win'}
           items={cb.result === 'win' ? cb.loot : undefined}
           onDone={cb.choice ? () => undefined : closeCombat}
+          scrollChildren={!!cb.choice}
         >
           {cb.result === 'win' ? <View style={{ marginTop: 6 }}><XpBar xp={g.party[0].xp} level={g.party[0].level} cap={ADVS[advOf(g.zone)].level} wait={levelWait(g.zone)} />
             {/* Guardián de la zona vencido: se elige una recompensa entre tres antes de seguir (el autor 2026-12-22). */}
