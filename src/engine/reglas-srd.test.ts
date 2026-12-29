@@ -1,7 +1,7 @@
 // Reglas ajustadas al SRD 5.2.1 (el autor 2026-12-29).
 import { newGame, Game } from './game';
 import { enterZone, disarmBonus } from './dungeon';
-import { actionsFor, Combat, enemyTurn, startCombat, Unit } from './combat';
+import { actionsFor, advFor, Combat, enemyTurn, startCombat, targetsFor, Unit } from './combat';
 import { armorClass, longRest, makeChar, maxChannel, shortRest } from './rules';
 import { inspire } from './escenas';
 
@@ -88,5 +88,25 @@ describe('Reglas del SRD 5.2.1', () => {
     const before = hero.hp;
     for (let i = 0; i < 10 && hero.hp === before; i++) { turnOf(cb, foe); cb.round++; enemyTurn(g, cb); }
     expect(cb.log.some(l => l.t.includes('Esquiva asombrosa'))).toBe(true);
+  });
+
+  it('humo denso: solo se ve a quien está al lado; se anulan ventaja y desventaja, y cualquiera se esconde', () => {
+    const g = newGame(1, 'Prueba', 'cleric', 'human');
+    enterZone(g, 'b1');
+    const cb = startCombat(g, 'b1_e03');
+    expect(cb.terrain).toBe('smoke');
+    const hero = cb.units.find(u => u.side === 'party')!;
+    hero.row = 'back';
+    turnOf(cb, hero);
+    const foe = cb.units.find(u => u.side === 'enemy' && u.row === 'front')!;
+    const why = advFor(cb, hero, foe, true);
+    expect(why.up).toContain('humo: no te ve');
+    expect(why.down).toContain('humo: no lo ves');
+    const flame = actionsFor(g, cb).find(a => a.id === 'sacred_flame')!;
+    expect(targetsFor(cb, flame)).toEqual([]);
+    expect(flame.off).toMatch(/humo/);
+    hero.row = 'front';
+    expect(targetsFor(cb, flame)).toContain(foe);
+    expect(actionsFor(g, cb).find(a => a.id === 'hide')?.off).toBeUndefined();
   });
 });
