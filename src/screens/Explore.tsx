@@ -16,7 +16,7 @@ import { SvgFaceImage } from '../ui/FaceImage';
 import { Escena } from '../ui/Escena';
 import { firstFoe, sceneById, sceneSpent } from '../engine/escenas';
 import { dying, medic } from '../engine/muerte';
-import { neighbors, townRest, rereadAt, sceneOn, sceneFight, wonCell, itemOutside, FLOOR_PROPS, OVER_PROPS, bossEncounter, contentById, npcSpots, pendingAllies, zoneProgress, objective, objectiveHints, Hex, KEY_ITEM, atTownRest, blockedCells, bridgedWater, keyCell, cellMap, hereKey, hkey, passable, disarmBonus, plan, previousZone, visibleCells, zoneArt, zoneById, cellarParent } from '../engine/dungeon';
+import { neighbors, townRest, rereadAt, sceneOn, sceneFight, wonCell, itemOutside, FLOOR_PROPS, OVER_PROPS, bossEncounter, contentById, npcSpots, pendingAllies, zoneProgress, objective, objectiveHints, Hex, KEY_ITEM, atTownRest, blockedCells, bridgedWater, keyCell, cellMap, hereKey, hkey, passable, disarmBonus, disarmAdv, plan, previousZone, visibleCells, zoneArt, zoneById, cellarParent } from '../engine/dungeon';
 import { ADVS, TOWNS, advOf } from '../engine/aventuras';
 import { CLASSES, ITEMS, SKILLS } from '../data/srd';
 import { STUDY_DC, foeCount, knownTraits, sneakDc, studyWho, talked } from '../engine/sorpresa';
@@ -845,7 +845,7 @@ export function Explore() {
         <Message key={`t${head.id}`} title="¡Trampa!" img="trampa" lines={[`Estáis junto a la trampa: ${head.name}.`, 'Quien la desactive tira Destreza. Si falla, salta, pero con ventaja para esquivarla.']} onDone={() => undefined}>
           {g.party.filter(c => !isDown(c)).map(c => {
             const d = disarmBonus(c);
-            return <Btn key={c.id} small label={`Desactiva ${c.name}`} sub={`Destreza ${d >= 0 ? '+' : ''}${d}`} onPress={() => trapChoice(c.id)} />;
+            return <Btn key={c.id} small label={`Desactiva ${c.name}`} sub={`Destreza ${d >= 0 ? '+' : ''}${d}${disarmAdv(c) ? ' · con ventaja' : ''}`} onPress={() => trapChoice(c.id)} />;
           })}
           <Btn small label="Pasar con cuidado" sub="Salvación con ventaja" onPress={() => trapChoice('pass')} />
           <Btn small label="Volver atrás" onPress={() => trapChoice()} />

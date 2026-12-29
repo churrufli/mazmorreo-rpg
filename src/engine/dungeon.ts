@@ -6,7 +6,7 @@ import { DESIGN_ITEM, ITEMS, prof } from '../data/srd';
 import { PLACE_LINES } from '../data/comentarios';
 import { pick, roll } from './rng';
 import {
-  Char, Item, MAX_ITEMS, abilMod, allyFor, d20Test, createAlly, isDown, newItem, passivePerception, raiseTo, saveBonus, sightRadius, shortRest, shortRestGain, longRest, needsRest, weapons,
+  Char, Item, MAX_ITEMS, abilMod, allyFor, d20Test, createAlly, isDown, newItem, passivePerception, raiseTo, saveBonus, skillProf, sightRadius, shortRest, shortRestGain, longRest, needsRest, weapons,
 } from './rules';
 import type { Game } from './game';
 import { bleed } from './muerte';
@@ -385,11 +385,18 @@ export function spottedTraps(g: Game): Set<string> {
 
 /**
  * Bonificador para desactivar una trampa: Destreza y, con herramientas de ladrón, la competencia del pícaro (SRD 5.2.1:
- * quien es competente con una herramienta suma su bonificador por competencia). Sin ventaja (el autor 2026-12-29).
+ * quien es competente con una herramienta suma su bonificador por competencia).
  */
 export function disarmBonus(c: Char): number {
-  return abilMod(c, 'dex') + (c.cls === 'rogue' && c.items.some(i => i.id === 'thieves_tools') ? prof(c.level) : 0);
+  return abilMod(c, 'dex') + (toolsPro(c) ? prof(c.level) : 0);
 }
+/** Competente con herramientas de ladrón (el pícaro) y llevándolas. */
+const toolsPro = (c: Char) => c.cls === 'rogue' && c.items.some(i => i.id === 'thieves_tools');
+/**
+ * Ventaja al desactivar (SRD 5.2.1, «Competencia con herramientas»): competente con la herramienta y con la habilidad
+ * de la prueba (Juego de manos) a la vez (el autor 2026-12-29).
+ */
+export const disarmAdv = (c: Char) => toolsPro(c) && skillProf(c, 'sleight') > 0;
 
 /** Se mueve una casilla y devuelve lo que ocurre, en orden. */
 /** Pisa una casilla. `free` (modo desarrollador) entra aunque haya un obstáculo cerrado. */
@@ -1123,10 +1130,10 @@ export function trap(g: Game, id: string, choice?: string): Ev {
   } else if (seen) {
     const rogue = team.find(c => c.cls === 'rogue');
     const who = team.find(c => c.id === choice) ?? rogue ?? [...team].sort((a, b) => abilMod(b, 'dex') - abilMod(a, 'dex'))[0];
-    const bonus = disarmBonus(who);
-    const r = d20Test(g.rng, who), d = r.d20;
+    const bonus = disarmBonus(who), adv = disarmAdv(who);
+    const r = d20Test(g.rng, who, adv ? 1 : 0), d = r.d20;
     const ok = d + bonus >= t.disarm_dc;
-    rolls.push({ d20: d, bonus, dc: t.disarm_dc, ok, text: `${who.name} intenta desactivarla${r.fortuna ? ' (Fortuna: repite un 1)' : ''}` });
+    rolls.push({ d20: d, bonus, dc: t.disarm_dc, ok, text: `${who.name} intenta desactivarla${adv ? ' (con ventaja: herramientas de ladrón y Juego de manos)' : ''}${r.fortuna ? ' (Fortuna: repite un 1)' : ''}` });
     if (ok) {
       lines.push(choice ? `${who.name} desactiva la trampa: ${t.name}.` : `Descubrís la trampa a tiempo: ${t.name}. ${who.name} la desactiva.`);
       tally(g, { traps: 1 });

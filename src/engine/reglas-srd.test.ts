@@ -1,6 +1,6 @@
 // Reglas ajustadas al SRD 5.2.1 (el autor 2026-12-29).
 import { newGame, Game } from './game';
-import { enterZone, disarmBonus } from './dungeon';
+import { enterZone, disarmAdv, disarmBonus } from './dungeon';
 import { actionsFor, advFor, Combat, enemyTurn, startCombat, targetsFor, Unit } from './combat';
 import { armorClass, longRest, makeChar, maxChannel, shortRest } from './rules';
 import { inspire } from './escenas';
@@ -72,6 +72,10 @@ describe('Reglas del SRD 5.2.1', () => {
     f.abil.dex = 16;
     f.items.push({ uid: 't', id: 'thieves_tools' });
     expect(disarmBonus(f)).toBe(3);
+    // Competente con la herramienta y con Juego de manos: ventaja (SRD 5.2.1).
+    expect(disarmAdv(r)).toBe(true);
+    expect(disarmAdv(f)).toBe(false);
+    expect(disarmAdv(char('rogue', 5))).toBe(false);
   });
 
   it('Defensa del paladín desde el nivel 2', () => {
