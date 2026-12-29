@@ -268,6 +268,8 @@ export interface Combat {
   /** Rasgo de la sala (afecta a los dos bandos): angosta (dos por fila), resbaladiza (cambiar de fila pide salvación de
    * Destreza) o con humo (desventaja al disparar a la otra fila; el fuego lo disipa). */
   terrain?: Terrain;
+  /** Clima de las zonas exteriores (efectos ambientales del SRD 5.2.1), para los dos bandos. */
+  weather?: Weather;
   /** El ruido: el grupo vecino que puede acudir si el combate se alarga o hace mucho ruido, y si ya hubo ruido o aviso. */
   neighbor?: string;
   noise?: boolean;
@@ -424,6 +426,31 @@ export const TERRAIN: Record<Terrain, { name: string; desc: string }> = {
   slippery: { name: 'Resbaladizo', desc: 'El suelo resbala: para cambiar de fila hay que superar una salvación de Destreza CD 10 o se cae al suelo.' },
   smoke: { name: 'Humo', desc: 'Humo denso: solo veis a quien tenéis al lado. Contra los demás, la ventaja y la desventaja se anulan; cualquiera puede esconderse y no se lanzan conjuros que piden ver al objetivo.' },
 };
+/** Clima (el autor 2026-12-29): solo en zonas exteriores, según la zona, y despejado la mitad de los combates. */
+export type Weather = 'rain' | 'snow' | 'wind' | 'fog';
+const PENUMBRA = 'Todo queda en penumbra: la Percepción tiene desventaja, así que cuesta más encontrar a quien se esconde.';
+export const WEATHER: Record<Weather, { name: string; short: string; desc: string }> = {
+  rain: { name: 'Lluvia intensa', short: 'Lluvia', desc: `${PENUMBRA} La lluvia apaga las llamas: el fuego de alquimista no prende.` },
+  snow: { name: 'Nevada intensa', short: 'Nevada', desc: PENUMBRA },
+  wind: { name: 'Viento fuerte', short: 'Viento', desc: 'Los ataques a distancia con armas tienen desventaja; los conjuros, no. El viento se lleva el humo y la niebla.' },
+  fog: { name: 'Niebla', short: 'Niebla', desc: PENUMBRA },
+};
+/** Climas posibles de cada zona exterior. Las de interior (minas, criptas, fortalezas, cuevas, tumbas, monasterios) no tienen. */
+export const ZONE_WEATHER: Record<string, Weather[]> = {
+  b1: ['rain'], b2: ['rain', 'fog'], b3: ['fog', 'rain'], m1: ['snow', 'wind'], m2: ['snow'], c1: ['rain', 'fog'], c2: ['wind', 'rain'], c3: ['rain'],
+};
+/** Siempre el mismo para ese encuentro en esa partida, como los sitios especiales. */
+export function rollWeather(g: Game, ids: string[]): Weather | undefined {
+  const can = ZONE_WEATHER[g.zone];
+  if (!can || !ids.length) return undefined;
+  let h = (g.variant ?? 0) | 0;
+  for (const ch of `clima:${ids[0]}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  h >>>= 0;
+  return h % 2 ? undefined : can[(h >>> 8) % can.length];
+}
+/** Penumbra (SRD 5.2.1, precipitaciones intensas y niebla: zona ligeramente oscura): desventaja en Percepción. */
+const dim = (cb: Combat) => cb.weather === 'rain' || cb.weather === 'snow' || cb.weather === 'fog';
+
 /** Jefe de la montaña: Vharzûl, el dragón blanco joven. */
 const DRAGON = 'Young White Dragon';
 /** El aliento del dragón sale en los asaltos 2, 5, 8... (diseño de la aventura). */
@@ -1286,8 +1313,10 @@ function tacticBonus(cb: Combat, a: Unit, t: Unit, ranged: boolean): { n: number
 }
 
 /** Motivos de ventaja y de desventaja de un ataque, sin gastar nada: los usan la tirada y la previsión. */
-export function advFor(cb: Combat, a: Unit, t: Unit, ranged: boolean): { up: string[]; down: string[] } {
+export function advFor(cb: Combat, a: Unit, t: Unit, ranged: boolean, spell = false): { up: string[]; down: string[] } {
   const up: string[] = [], down: string[] = [];
+  // Viento fuerte (SRD 5.2.1): desventaja en los ataques a distancia con armas.
+  if (cb.weather === 'wind' && ranged && !spell) down.push('viento fuerte');
   if (t.dodge) down.push('esquiva');
   const guard = guardOf(cb, a, t);
   if (guard) down.push(`protegido por ${guard.name}`);
@@ -1328,7 +1357,7 @@ const rustOf = (a: Unit, name: string) => a.corroded?.[name.replace(' (Mella)', 
 function attack(g: Game, cb: Combat, a: Unit, t: Unit, o: AtkOpts): boolean {
   swing(cb, a, t, !o.ranged ? 'melee' : o.spell ? 'magic' : 'arrow', o.type);
   // Como en el SRD: si hay al menos una fuente de ventaja y una de desventaja, se anulan (no se suman).
-  const why = o.rerollAdv === undefined ? advFor(cb, a, t, o.ranged) : { up: [], down: [] };
+  const why = o.rerollAdv === undefined ? advFor(cb, a, t, o.ranged, o.spell) : { up: [], down: [] };
   // Vigilar: el disparo estaba preparado, así que el enemigo de al lado no le estorba.
   const near = o.watch ? engaged(cb, a, t) : undefined;
   if (near) why.down = why.down.filter(x => x !== `${near.name} a tu lado`);
@@ -1574,8 +1603,9 @@ function lootMark(g: Game): string | undefined {
 
 /** El enemigo busca a quien se ha escondido: Percepción contra su Sigilo. Si iguala o supera, le encuentra. */
 function spot(g: Game, cb: Combat, e: Unit, t: Unit): boolean {
-  const d20 = die(g.rng, 20), total = d20 + (MONSTERS[e.mon!].saves.wis ?? 0), ok = total >= t.hidden!;
-  setRoll(cb, { d20, total, label: `${e.name}: Percepción contra el Sigilo de ${t.name} (${t.hidden})`, ok, enemy: true, who: e.name });
+  // Con lluvia, nevada o niebla busca con desventaja: dos d20 y el peor.
+  const d20 = dim(cb) ? Math.min(die(g.rng, 20), die(g.rng, 20)) : die(g.rng, 20), total = d20 + (MONSTERS[e.mon!].saves.wis ?? 0), ok = total >= t.hidden!;
+  setRoll(cb, { d20, total, label: `${e.name}: Percepción${dim(cb) ? ' con desventaja (penumbra)' : ''} contra el Sigilo de ${t.name} (${t.hidden})`, ok, enemy: true, who: e.name });
   if (ok) { say(cb, `${e.name} encuentra a ${t.name} (${total} contra ${t.hidden}): deja de estar escondido.`, 'info'); t.hidden = undefined; }
   else say(cb, `${e.name} busca a ${t.name}, pero no le encuentra (${total} contra ${t.hidden}).`, 'info');
   return ok;
@@ -1696,7 +1726,11 @@ export function startCombat(g: Game, encounterId: string): Combat {
   if (cb.goal?.g.kind === 'guard') cb.ward = cb.goal.g.ward!.hp;
   const site = rollSite(g, cb, group.now);
   if (site) startSite(g, cb, site);
+  cb.weather = rollWeather(g, group.now);
+  // El viento fuerte se lleva el humo (SRD 5.2.1).
+  if (cb.weather === 'wind' && cb.terrain === 'smoke') { cb.terrain = undefined; say(cb, 'El viento fuerte se lleva el humo.', 'info'); }
   if (cb.terrain) say(cb, `${TERRAIN[cb.terrain].name}: ${TERRAIN[cb.terrain].desc}`, 'big');
+  if (cb.weather) say(cb, `${WEATHER[cb.weather].name}: ${WEATHER[cb.weather].desc}`, 'big');
   say(cb, `¡Combate! Iniciativa: ${cb.order.map(k => cb.units.find(u => u.key === k)!.name).join(', ')}.`, 'info');
   startTurn(g, cb);
   return cb;
@@ -2496,7 +2530,8 @@ export function perform(g: Game, cb: Combat, a: Action, targetKey?: string) {
       if (d.restrain) { t!.restrained = 10; say(cb, `${t!.name} queda apresado en la red.`, 'big'); }
       if (d.oil) { t!.oiled = true; say(cb, `${t!.name} queda empapado de aceite: el fuego le hará 5 más.`, 'info'); }
       if (d.dice) applyDamage(g, cb, t!, roll(g.rng, d.dice), d.type!, u);
-      if (d.burn && alive(t!)) { t!.burn = 2; say(cb, `${t!.name} arde.`, 'info'); }
+      if (d.burn && alive(t!) && cb.weather === 'rain') say(cb, 'La lluvia apaga las llamas: no prende.', 'info');
+      else if (d.burn && alive(t!)) { t!.burn = 2; say(cb, `${t!.name} arde.`, 'info'); }
       break;
     }
     case 'harpoon': {

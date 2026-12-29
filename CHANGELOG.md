@@ -2,6 +2,11 @@
 
 Este documento resume hitos funcionales comprobados en el código y en las PR recientes. **No sustituye las notas de versión de cada APK**, cuyo número depende de la ejecución de GitHub Actions.
 
+## 29 de diciembre de 2026 — Terreno y clima en combate
+
+- Cada combate enseña su terreno (normal, angosto, resbaladizo o con humo) en una ficha al empezar y en una placa junto a la línea de combate, que se puede consultar en cualquier momento.
+- Las zonas exteriores tienen clima la mitad de los combates (lluvia intensa, nevada intensa, viento fuerte o niebla), con los efectos ambientales del SRD 5.2.1 y una animación detrás de las cartas. Los interiores no tienen clima.
+
 ## 23 de diciembre de 2026 — Presentación renovada
 
 - La página de presentación (`web/index.html`) anuncia las cinco aventuras, con cifras del juego, cuatro bloques de rasgos (mazmorras, combate por zonas con cuatro personajes, grupo con carta y ficha, pueblos) y capturas nuevas del juego actual con las tipografías Marcellus SC y Barlow Semi Condensed.
