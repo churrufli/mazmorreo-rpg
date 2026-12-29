@@ -383,10 +383,9 @@ export function spottedTraps(g: Game): Set<string> {
   return new Set(plan(g.zone).marks.filter(m => m.kind === 'trap' && g.spotted?.includes(m.id) && !g.done.includes(m.id)).map(m => `${m.q},${m.r}`));
 }
 
-/** Bonificador para desactivar una trampa (Destreza; +2 al pícaro con herramientas de ladrón) y si tira con ventaja (el pícaro). */
-export function disarmBonus(c: Char): { bonus: number; adv: boolean } {
-  const rogue = c.cls === 'rogue';
-  return { bonus: abilMod(c, 'dex') + (rogue && c.items.some(i => i.id === 'thieves_tools') ? 2 : 0), adv: rogue };
+/** Bonificador para desactivar una trampa (Destreza; +2 al pícaro con herramientas de ladrón). Sin ventaja: no es del SRD (el autor 2026-12-29). */
+export function disarmBonus(c: Char): number {
+  return abilMod(c, 'dex') + (c.cls === 'rogue' && c.items.some(i => i.id === 'thieves_tools') ? 2 : 0);
 }
 
 /** Se mueve una casilla y devuelve lo que ocurre, en orden. */
@@ -1121,10 +1120,10 @@ export function trap(g: Game, id: string, choice?: string): Ev {
   } else if (seen) {
     const rogue = team.find(c => c.cls === 'rogue');
     const who = team.find(c => c.id === choice) ?? rogue ?? [...team].sort((a, b) => abilMod(b, 'dex') - abilMod(a, 'dex'))[0];
-    const { bonus, adv } = disarmBonus(who);
-    const r = d20Test(g.rng, who, adv ? 1 : 0), d = r.d20;
+    const bonus = disarmBonus(who);
+    const r = d20Test(g.rng, who), d = r.d20;
     const ok = d + bonus >= t.disarm_dc;
-    rolls.push({ d20: d, bonus, dc: t.disarm_dc, ok, text: `${who.name} intenta desactivarla${adv ? ' (con ventaja: es pícaro)' : ''}${r.fortuna ? ' (Fortuna: repite un 1)' : ''}` });
+    rolls.push({ d20: d, bonus, dc: t.disarm_dc, ok, text: `${who.name} intenta desactivarla${r.fortuna ? ' (Fortuna: repite un 1)' : ''}` });
     if (ok) {
       lines.push(choice ? `${who.name} desactiva la trampa: ${t.name}.` : `Descubrís la trampa a tiempo: ${t.name}. ${who.name} la desactiva.`);
       tally(g, { traps: 1 });

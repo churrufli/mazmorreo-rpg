@@ -845,7 +845,7 @@ export function Explore() {
         <Message key={`t${head.id}`} title="¡Trampa!" img="trampa" lines={[`Estáis junto a la trampa: ${head.name}.`, 'Quien la desactive tira Destreza. Si falla, salta, pero con ventaja para esquivarla.']} onDone={() => undefined}>
           {g.party.filter(c => !isDown(c)).map(c => {
             const d = disarmBonus(c);
-            return <Btn key={c.id} small label={`Desactiva ${c.name}`} sub={`Destreza ${d.bonus >= 0 ? '+' : ''}${d.bonus}${d.adv ? ' · con ventaja' : ''}`} onPress={() => trapChoice(c.id)} />;
+            return <Btn key={c.id} small label={`Desactiva ${c.name}`} sub={`Destreza ${d >= 0 ? '+' : ''}${d}`} onPress={() => trapChoice(c.id)} />;
           })}
           <Btn small label="Pasar con cuidado" sub="Salvación con ventaja" onPress={() => trapChoice('pass')} />
           <Btn small label="Volver atrás" onPress={() => trapChoice()} />
