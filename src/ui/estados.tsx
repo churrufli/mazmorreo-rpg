@@ -52,7 +52,7 @@ export function statesOf(cb: Combat, u: Unit): StateTag[] {
   if (u.asleep) add('asleep');
   if (u.paralyzed) add('paralyzed', undefined, 'Al acabar cada turno suyo, salvación de Constitución CD 10 para librarse.');
   if (u.restrained) add('restrained', undefined, `En su turno intenta soltarse: Fuerza CD ${u.restrained}. Mientras, no hace nada más.`);
-  if (u.poisoned) add('poisoned', undefined, 'Hasta que acabe el combate o se cure con un antídoto.');
+  if (u.poisoned) add('poisoned', undefined, 'Hasta el final del siguiente turno de quien le envenenó, o hasta curarse con un antídoto.');
   if (u.burn) add('burn', undefined, u.burn === 1 ? 'Le queda 1 turno ardiendo.' : `Le quedan ${u.burn} turnos ardiendo.`);
   const marker = cb.units.find(x => x.mark === u.key && !x.dead && !x.fled && x.hp > 0);
   if (marker) add('mark', `Marcado por ${marker.name.split(' ')[0]}`, marker.concentration === 'mark' ? `Mientras ${marker.name.split(' ')[0]} mantenga la concentración.` : undefined);

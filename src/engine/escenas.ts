@@ -85,11 +85,12 @@ export const traitWho = (g: Game, o: SceneOpt) => (o.cls || o.species)
 
 /** Con la tercera charla la Inspiración heroica vuelve en cada zona; si no, una vez por aventura. */
 const inspKey = (g: Game, c: Char) => ((g.bond?.[c.id]?.talks ?? 0) >= 3 ? g.zone : advOf(g.zone));
-/** ¿Le queda Inspiración heroica en esta aventura (o zona)? */
-export const canInspire = (g: Game, c: Char) => !!c.inspired && g.inspUsed?.[c.id] !== inspKey(g, c);
+/** ¿Le queda Inspiración heroica en esta aventura (o zona), o la del humano tras el descanso largo (Ingenioso)? */
+export const canInspire = (g: Game, c: Char) => !!c.restInsp || (!!c.inspired && g.inspUsed?.[c.id] !== inspKey(g, c));
 
-/** Inspiración heroica: una vez por aventura, quien la tiene repite una tirada fallida. */
+/** Inspiración heroica: una vez por aventura, quien la tiene repite una tirada fallida. El humano gasta antes la de Ingenioso. */
 export function inspire(g: Game, c: Char): boolean {
+  if (c.restInsp) { c.restInsp = undefined; return true; }
   if (!canInspire(g, c)) return false;
   g.inspUsed = { ...g.inspUsed, [c.id]: inspKey(g, c) };
   return true;

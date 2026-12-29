@@ -109,6 +109,7 @@ test('pendientes del diario: salen con su pista y se van al resolverla', () => {
 test('inspiración heroica: una vez por aventura', () => {
   const g = game();
   const c = g.party[0];
+  c.restInsp = undefined; // la de Ingenioso (humano) se prueba aparte
   expect(inspire(g, c)).toBe(false);
   c.inspired = true;
   expect(inspire(g, c)).toBe(true);

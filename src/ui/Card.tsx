@@ -670,7 +670,7 @@ function Sheet({ c, party, onGive, onDrop, onUse, onFlip }: { c: Char; party?: C
     ...(c.dead ? [['Muerto', '#e0866f'] as [string, string]] : c.hp <= 0 ? [[c.stable ? 'Caído, estable' : 'Caído', '#e0866f'] as [string, string]] : []),
     ...(c.petrified ? [['Petrificado', '#c4c1b2'] as [string, string]] : []),
     ...(c.cursed ? [['Maldito', '#d39ac6'] as [string, string]] : []),
-    ...(c.inspired ? [['Inspiración heroica', '#f1c97a'] as [string, string]] : []),
+    ...(c.inspired || c.restInsp ? [['Inspiración heroica', '#f1c97a'] as [string, string]] : []),
   ];
   const skills = (Object.keys(SKILLS) as Skill[]).filter(k => skillProf(c, k) > 0);
   // Recursos de clase y especie que ya enseñaba la ficha, ahora como etiquetas.
