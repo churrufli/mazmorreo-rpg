@@ -20,6 +20,8 @@ const {chromium}=require('playwright');
           prepare:(o)=>{
             const g=newGame(7,'Prueba',o.cleric?'cleric':'fighter','human'); g.guide=TUTO_KEYS; const c=g.party[0];
             if(o.noSkills)c.secondWind=0;
+            // Sin Inspiración heroica: si el ataque falla al azar, su pregunta de repetir tapaba los botones.
+            c.inspired=false;c.restInsp=undefined;
             c.row=o.back?'back':'front'; c.hp=o.full?c.maxHp:Math.max(1,c.maxHp-3);
             if(o.surge){c.level=2;c.actionSurge=1;}
             if(o.cleric){c.level=5;c.slots=[4,3,2];c.channel=2;}
