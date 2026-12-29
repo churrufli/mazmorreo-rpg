@@ -2,7 +2,7 @@ import type { ImgKey } from '../assets';
 import {
   ABIL_NAME, Ability, CLASSES, CLASS_SKILLS, ClassId, EXPERTISE, HALF_SLOTS, ITEMS, ITEM_BY_NAME, MAX_LEVEL, SKILLS, SLOTS, Skill, Slots, SPECIES, SpeciesId, XP_LEVELS, WeaponDef, prof,
 } from '../data/srd';
-import { roll, Rng } from './rng';
+import { die, roll, Rng } from './rng';
 import { ADVS, AdvId } from './aventuras';
 
 /** basic: equipo inicial de la clase (de partidas antiguas; ya no tiene efecto). */
@@ -335,8 +335,24 @@ export function skillProf(c: Char, s: Skill): 0 | 1 | 2 {
 export const skillBonus = (c: Char, s: Skill) => abilMod(c, SKILLS[s].abil) + skillProf(c, s) * prof(c.level) + luck(c);
 /** Piedra de la suerte (SRD): +1 a las pruebas de característica y a las salvaciones. */
 const luck = (c: Char) => (c.items.some(i => i.id === 'luckstone') ? 1 : 0);
+/**
+ * Prueba con d20 (SRD 5.2.1) con ventaja (adv > 0) o desventaja (adv < 0). Fortuna (mediano): al sacar un 1, repite
+ * la tirada y usa el nuevo resultado. `fortuna` dice si se ha repetido algún 1, para anunciarlo.
+ */
+export function d20Test(r: Rng, c: Char | undefined, adv = 0): { d20: number; other?: number; fortuna: boolean } {
+  let fortuna = false;
+  const one = () => { let v = die(r, 20); if (v === 1 && c?.species === 'halfling') { fortuna = true; v = die(r, 20); } return v; };
+  const a = one();
+  if (!adv) return { d20: a, fortuna };
+  const b = one(), keep = adv > 0 ? Math.max(a, b) : Math.min(a, b);
+  return { d20: keep, other: keep === a ? b : a, fortuna };
+}
+/** Texto del aviso de Fortuna, con el nombre del rasgo del SRD. */
+export const fortunaTxt = (name: string) => `Fortuna: ${name} saca un 1 y repite la tirada.`;
 /** Botas élficas y capa élfica (SRD): ventaja en las pruebas de Sigilo. */
 export const elvenBoots = (c: Char) => c.items.some(i => i.id === 'elven_boots' || i.id === 'elven_cloak');
+/** Nombre del objeto que da ventaja en Sigilo, para anunciarlo. */
+export const elvenName = (c: Char) => (c.items.some(i => i.id === 'elven_boots') ? 'Botas élficas' : 'Capa élfica');
 
 /** La niebla se ve a 2 casillas si alguien lleva antorcha o sabe el truco Luz (clérigo o mago). */
 export const sightRadius = (party: Char[]) =>

@@ -6,7 +6,7 @@ import { ABIL_NAME, Ability, CLASSES, DmgType, draconic, ITEMS, MONSTERS, Monste
 import B from '../data/corazon.json';
 import { die, pick, rand, roll, tray } from './rng';
 import {
-  Char, abilMod, armorClass, elvenBoots, saveBonus, spellAttack, spellDc, weaponStat, weapons, newItem, MAX_ITEMS, gainXp, slotsLeft, slotsAt, score, skillBonus,
+  Char, abilMod, armorClass, d20Test, elvenBoots, elvenName, fortunaTxt, saveBonus, spellAttack, spellDc, weaponStat, weapons, newItem, MAX_ITEMS, gainXp, slotsLeft, slotsAt, score, skillBonus,
   divinityLeft, lifeBonus, luckLeft,
 } from './rules';
 import { prof } from '../data/srd';
@@ -535,20 +535,19 @@ export function validTargets(cb: Combat, attacker: Unit, kind: 'melee' | 'ranged
   return foes;
 }
 
-function rollD20(g: Game, adv: number, luck: boolean): number {
-  const r1 = () => { let v = die(g.rng, 20); if (luck && v === 1) v = die(g.rng, 20); return v; };
-  const a = r1();
-  lastPair = undefined;
-  if (adv === 0) return a;
-  const b = r1();
-  const keep = adv > 0 ? Math.max(a, b) : Math.min(a, b);
-  lastPair = { adv, other: keep === a ? b : a };
-  return keep;
+function rollD20(g: Game, adv: number, c: Char | undefined): number {
+  const r = d20Test(g.rng, c, adv);
+  lastFortune = r.fortuna;
+  lastPair = r.other === undefined ? undefined : { adv, other: r.other };
+  return r.d20;
 }
+/** ¿La última tirada de rollD20 repitió un 1 por Fortuna (mediano)? Se anuncia con su nombre del SRD. */
+let lastFortune = false;
 /** El dado descartado de la última tirada con ventaja o desventaja (para enseñarlo). */
 let lastPair: { adv: number; other: number } | undefined;
 
-const isHalfling = (g: Game, u: Unit) => u.side === 'party' && charOf(g, u).species === 'halfling';
+/** Personaje del grupo detrás de la unidad (para Fortuna del mediano); los enemigos no tienen. */
+const partyChar = (g: Game, u: Unit) => (u.side === 'party' ? charOf(g, u) : undefined);
 
 function endConcentration(cb: Combat, caster: Unit) {
   if (!caster.concentration) return;
@@ -618,7 +617,9 @@ export function applyDamage(g: Game, cb: Combat, target: Unit, amount: number, t
     if (target.hp <= 0 || !saveRoll(g, cb, target, 'con', Math.max(10, Math.floor(amount / 2)), 'Concentración')) endConcentration(cb, target);
   }
   // Veneno: el personaje queda envenenado (ataca con desventaja) hasta que se cure con un antídoto o acabe el combate.
-  if (type === 'veneno' && target.side === 'party' && target.hp > 0 && !target.poisoned && !target.resPoison && charOf(g, target).species !== 'dwarf') {
+  // Resistencia enana (SRD 5.2.1): el enano no es inmune; tira una salvación de Constitución con ventaja (CD 10, fácil) para no quedar envenenado.
+  if (type === 'veneno' && target.side === 'party' && target.hp > 0 && !target.poisoned && !target.resPoison
+    && !(charOf(g, target).species === 'dwarf' && saveRoll(g, cb, target, 'con', 10, 'Constitución', 'Resistencia enana'))) {
     target.poisoned = true;
     say(cb, `${target.name} queda envenenado: ataca con desventaja.`, 'big');
   }
@@ -1118,7 +1119,8 @@ function dreadGlare(g: Game, cb: Combat, u: Unit) {
   if (!pool.length) return;
   const t = pick(g.rng, pool);
   say(cb, `${u.name} clava en ${t.name} su mirada espantosa.`, 'info');
-  if (saveRoll(g, cb, t, 'wis', 11, 'Sabiduría')) {
+  // Valiente (mediano, SRD 5.2.1): ventaja en las salvaciones para evitar el estado de asustado.
+  if (saveRoll(g, cb, t, 'wis', 11, 'Sabiduría', charOf(g, t).species === 'halfling' ? 'Valiente' : undefined)) {
     t.glareSafe = [...(t.glareSafe ?? []), u.key];
     say(cb, `${t.name} le aguanta la mirada: ya no le asusta esta momia.`, 'info');
     return;
@@ -1343,8 +1345,10 @@ function attack(g: Game, cb: Combat, a: Unit, t: Unit, o: AtkOpts): boolean {
   const { up, down } = why;
   const adv = o.rerollAdv ?? (up.length && down.length ? 0 : up.length ? 1 : down.length ? -1 : 0);
   const cover = coverOf(cb, a, t);
-  let d20 = o.forceD20 ?? a.doomed ?? rollD20(g, adv, isHalfling(g, a));
+  lastFortune = false;
+  let d20 = o.forceD20 ?? a.doomed ?? rollD20(g, adv, partyChar(g, a));
   const marked = o.forceD20 !== undefined || a.doomed !== undefined;
+  if (lastFortune) say(cb, fortunaTxt(a.name), 'info');
   if (marked) lastPair = undefined;
   if (a.doomed !== undefined) { say(cb, `El dado marcado pesa sobre ${a.name}: saca un ${a.doomed}.`, 'info'); a.doomed = undefined; }
   const bless = a.bless || a.heroism ? die(g.rng, 4) : 0;
@@ -1569,14 +1573,19 @@ function spot(g: Game, cb: Combat, e: Unit, t: Unit): boolean {
   return ok;
 }
 
-function saveRoll(g: Game, cb: Combat, t: Unit, abil: Ability, dc: number, label: string): boolean {
+/** `advWhy`: rasgo que da ventaja a esta salvación (Valiente, Resistencia enana…), con su nombre del SRD. */
+function saveRoll(g: Game, cb: Combat, t: Unit, abil: Ability, dc: number, label: string, advWhy?: string): boolean {
   let bonus: number;
   let adv = 0;
-  if (t.side === 'party') { bonus = saveBonus(charOf(g, t), abil); if (abil === 'dex' && (t.dodge || t.haste)) adv = 1; }
+  // Ventaja con su motivo a la vista (SRD 5.2.1: Esquivar y Acelerar dan ventaja en las salvaciones de Destreza).
+  if (t.side === 'party') { bonus = saveBonus(charOf(g, t), abil); if (abil === 'dex' && (t.dodge || t.haste)) advWhy = t.dodge ? 'Esquivar' : 'Acelerar'; }
   else bonus = MONSTERS[t.mon!].saves[abil] ?? 0;
+  if (advWhy) adv = 1;
   if (t.bless || t.heroism) bonus += die(g.rng, 4);
   if (t.side === 'party') bonus += aura(g, cb);
-  const d20 = t.doomed ?? rollD20(g, adv, isHalfling(g, t));
+  lastFortune = false;
+  const d20 = t.doomed ?? rollD20(g, adv, partyChar(g, t));
+  if (lastFortune) say(cb, fortunaTxt(t.name), 'info');
   const marked = t.doomed !== undefined;
   if (marked) { lastPair = undefined; say(cb, `El dado marcado pesa sobre ${t.name}: saca un ${t.doomed}.`, 'info'); t.doomed = undefined; }
   let ok = d20 + bonus >= dc;
@@ -1591,7 +1600,7 @@ function saveRoll(g: Game, cb: Combat, t: Unit, abil: Ability, dc: number, label
       say(cb, `Suerte del oscuro: ${t.name} suma ${x} a la salvación.`, 'info');
     }
   }
-  setRoll(cb, { d20, total: d20 + bonus, label: `Salvación de ${label} de ${t.name} · CD ${dc}`, ok, enemy: t.side === 'enemy', who: t.name, save: true, ...pairOf(), ...(marked ? { marked } : {}) });
+  setRoll(cb, { d20, total: d20 + bonus, label: `Salvación de ${label} de ${t.name}${advWhy && !marked ? ` (con ventaja: ${advWhy})` : ''} · CD ${dc}`, ok, enemy: t.side === 'enemy', who: t.name, save: true, ...pairOf(), ...(marked ? { marked } : {}) });
   say(cb, `Salvación de ${label} de ${t.name}: ${d20}${bonus >= 0 ? '+' : ''}${bonus} = ${d20 + bonus} contra CD ${dc}. ${ok ? `${t.name} la supera` : `${t.name} falla`}.`, ok ? 'miss' : undefined);
   return ok;
 }
@@ -1633,8 +1642,13 @@ export function startCombat(g: Game, encounterId: string): Combat {
     const dex = u.side === 'party' ? abilMod(charOf(g, u), 'dex') + (charOf(g, u).feats?.includes('alert') ? prof(charOf(g, u).level) : 0) : MONSTERS[u.mon!].dexMod;
     // Atleta sobresaliente (campeón de nivel 3): ventaja en la iniciativa.
     // Escudo centinela (SRD): también ventaja en la iniciativa.
-    const champ = u.side === 'party' && ((charOf(g, u).cls === 'fighter' && charOf(g, u).level >= 3) || sentinel(charOf(g, u)));
-    u.initD20 = champ ? Math.max(die(g.rng, 20), die(g.rng, 20)) : die(g.rng, 20);
+    // La ventaja y Fortuna (mediano) se anuncian con su nombre del SRD.
+    const c = partyChar(g, u);
+    const champ = c && (c.cls === 'fighter' && c.level >= 3 ? 'Atleta sobresaliente' : sentinel(c) ? 'Escudo centinela' : undefined);
+    const r = d20Test(g.rng, c, champ ? 1 : 0);
+    u.initD20 = r.d20;
+    if (champ) say(cb, `${u.name} tira la iniciativa con ventaja (${champ}).`, 'info');
+    if (r.fortuna) say(cb, fortunaTxt(u.name), 'info');
     u.init = u.initD20 + dex + rand(g.rng) * 0.1;
   }
   // Sorpresa (SRD 5.2.1): los enemigos a los que os acercasteis sin ser vistos tiran la iniciativa con desventaja.
@@ -1651,7 +1665,8 @@ export function startCombat(g: Game, encounterId: string): Combat {
   // Emboscada (sorpresa del SRD 5.2.1, al revés): los bichos del bosque os sorprendieron y sois vosotros quienes tiráis con desventaja.
   if (g.ambush && group.now.includes(g.ambush)) {
     for (const u of cb.units.filter(x => x.side === 'party')) {
-      const o = die(g.rng, 20), d = Math.min(u.initD20!, o);
+      const r = d20Test(g.rng, charOf(g, u)), o = r.d20, d = Math.min(u.initD20!, o);
+      if (r.fortuna) say(cb, fortunaTxt(u.name), 'info');
       u.initLost = Math.max(u.initD20!, o);
       u.init += d - u.initD20!;
       u.initD20 = d;
@@ -1752,7 +1767,9 @@ function startTurn(g: Game, cb: Combat) {
     say(cb, `El periapto cierra las heridas de ${u.name}: se estabiliza.`, 'info');
   }
   if (u.side === 'party' && u.hp <= 0 && !u.dead && !u.stable) {
-    const d = die(g.rng, 20);
+    // Fortuna (mediano) también vale en la salvación contra muerte: es una prueba con d20.
+    const r = d20Test(g.rng, charOf(g, u)), d = r.d20;
+    if (r.fortuna) say(cb, fortunaTxt(u.name), 'info');
     if (d === 20) { u.hp = 1; say(cb, `${u.name} saca un 20 y se levanta con 1 PG.`, 'heal'); }
     else if (d === 1) u.deathF = (u.deathF ?? 0) + 2;
     else if (d >= 10) u.deathS = (u.deathS ?? 0) + 1;
@@ -2655,8 +2672,9 @@ export function perform(g: Game, cb: Combat, a: Action, targetKey?: string) {
     case 'surge': c.actionSurge--; cb.acted = false; say(cb, `${u.name} usa Oleada de acción.`, 'info'); break;
     case 'hide': {
       // SRD 5.2.1: Sigilo (DES + pericia del pícaro) CD 15; el resultado es lo que tendrá que igualar la Percepción de quien le busque.
-      const d20 = elvenBoots(c) ? Math.max(die(g.rng, 20), die(g.rng, 20)) : die(g.rng, 20), total = d20 + abilMod(c, 'dex') + prof(c.level) * 2, ok = total >= 15;
-      setRoll(cb, { d20, total, label: `Sigilo de ${u.name} · CD 15`, ok });
+      const r = d20Test(g.rng, c, elvenBoots(c) ? 1 : 0), d20 = r.d20, total = d20 + abilMod(c, 'dex') + prof(c.level) * 2, ok = total >= 15;
+      if (r.fortuna) say(cb, fortunaTxt(u.name), 'info');
+      setRoll(cb, { d20, total, label: `Sigilo de ${u.name}${elvenBoots(c) ? ` (con ventaja: ${elvenName(c)})` : ''} · CD 15`, ok });
       if (ok) { u.hidden = total; say(cb, `${u.name} se esconde (Sigilo ${total}): ventaja en su próximo ataque.`, 'info'); }
       else say(cb, `${u.name} intenta esconderse, pero no lo consigue (Sigilo ${total} contra CD 15).`, 'info');
       break;
@@ -2738,8 +2756,10 @@ export function perform(g: Game, cb: Combat, a: Action, targetKey?: string) {
       }
       if (kind === 'ledge') {
         // Trepar: prueba de Atletismo; si falla, se queda abajo (ha gastado el movimiento). El campeón, con ventaja.
-        const d = champion(c) || u.climb ? Math.max(die(g.rng, 20), die(g.rng, 20)) : die(g.rng, 20), b = skillBonus(c, 'athletics'), ok = d + b >= ledgeDc(cb);
-        setRoll(cb, { d20: d, total: d + b, label: `Atletismo (${u.name})`, ok });
+        const climbWhy = champion(c) ? 'Atleta sobresaliente' : u.climb ? 'Poción de trepar' : undefined;
+        const r = d20Test(g.rng, c, climbWhy ? 1 : 0), d = r.d20, b = skillBonus(c, 'athletics'), ok = d + b >= ledgeDc(cb);
+        if (r.fortuna) say(cb, fortunaTxt(u.name), 'info');
+        setRoll(cb, { d20: d, total: d + b, label: `Atletismo (${u.name})${climbWhy ? ` (con ventaja: ${climbWhy})` : ''}`, ok });
         if (!ok) { say(cb, `${u.name} intenta trepar a la cornisa y resbala (Atletismo ${d + b} contra CD ${ledgeDc(cb)}).`, 'miss'); break; }
         u.ledge = true;
         if (u.hidden) u.hidden = undefined;

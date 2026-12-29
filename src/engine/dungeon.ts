@@ -4,9 +4,9 @@ import { ADVS, ADV_LIST, Design, TOWNS, advOf, levelZone, speaker } from './aven
 import type { ImgKey } from '../assets';
 import { DESIGN_ITEM, ITEMS } from '../data/srd';
 import { PLACE_LINES } from '../data/comentarios';
-import { die, pick, roll } from './rng';
+import { pick, roll } from './rng';
 import {
-  Char, Item, MAX_ITEMS, abilMod, allyFor, createAlly, isDown, newItem, passivePerception, raiseTo, sightRadius, shortRest, shortRestGain, longRest, needsRest, weapons,
+  Char, Item, MAX_ITEMS, abilMod, allyFor, d20Test, createAlly, isDown, newItem, passivePerception, raiseTo, sightRadius, shortRest, shortRestGain, longRest, needsRest, weapons,
 } from './rules';
 import type { Game } from './game';
 import { bleed } from './muerte';
@@ -977,10 +977,10 @@ function obstacle(g: Game, id: string, o: Obstacle): { ev: Ev; open: boolean } {
     // Sin el objeto se puede probar suerte una vez: si falla, hace daño y ya solo queda volver con el objeto.
     const a = o.alt;
     const who = [...team].sort((x, y) => abilMod(y, a.abil) - abilMod(x, a.abil))[0];
-    const d = die(g.rng, 20);
+    const r = d20Test(g.rng, who), d = r.d20;
     const bonus = abilMod(who, a.abil);
     const ok = d + bonus >= a.dc;
-    const rolls: ShownRoll[] = [{ d20: d, bonus, dc: a.dc, ok, text: `${a.label} de ${who.name}` }];
+    const rolls: ShownRoll[] = [{ d20: d, bonus, dc: a.dc, ok, text: `${a.label} de ${who.name}${r.fortuna ? ' (Fortuna: repite un 1)' : ''}` }];
     if (ok) return { open: true, ev: { kind: 'msg', title: o.title, img: o.img, rolls, lines: [o.text, a.try.replace('{who}', who.name), '¡Lo consigue!'] } };
     g.done.push(tried);
     const dmg = Math.min(who.hp - 1, roll(g.rng, a.dmg));
@@ -1108,10 +1108,10 @@ export function trap(g: Game, id: string, choice?: string): Ev {
     // El más atento del grupo tira Percepción (d20 + su bonificador) contra la CD de la trampa.
     const spotter = [...team].sort((a, b) => passivePerception(b) - passivePerception(a))[0];
     const dim = dimLight(g.party);
-    const pd = dim ? Math.min(die(g.rng, 20), die(g.rng, 20)) : die(g.rng, 20);
+    const pr = d20Test(g.rng, spotter, dim ? -1 : 0), pd = pr.d20;
     const pb = passivePerception(spotter) - 10;
     seen = pd + pb >= t.detect_dc;
-    rolls.push({ d20: pd, bonus: pb, dc: t.detect_dc, ok: seen, text: `Percepción de ${spotter.name}${dim ? ' (con desventaja por la poca luz)' : ''}` });
+    rolls.push({ d20: pd, bonus: pb, dc: t.detect_dc, ok: seen, text: `Percepción de ${spotter.name}${dim ? ' (con desventaja por la poca luz)' : ''}${pr.fortuna ? ' (Fortuna: repite un 1)' : ''}` });
   }
   let advSave = false;
   const rope = /foso|pozo|hoyo|lazo|sima|hund|tablon/i.test(`${t.name} ${t.description}`) && team.some(c => c.items.some(i => i.id === 'rope'));
@@ -1122,9 +1122,9 @@ export function trap(g: Game, id: string, choice?: string): Ev {
     const rogue = team.find(c => c.cls === 'rogue');
     const who = team.find(c => c.id === choice) ?? rogue ?? [...team].sort((a, b) => abilMod(b, 'dex') - abilMod(a, 'dex'))[0];
     const { bonus, adv } = disarmBonus(who);
-    const d = adv ? Math.max(die(g.rng, 20), die(g.rng, 20)) : die(g.rng, 20);
+    const r = d20Test(g.rng, who, adv ? 1 : 0), d = r.d20;
     const ok = d + bonus >= t.disarm_dc;
-    rolls.push({ d20: d, bonus, dc: t.disarm_dc, ok, text: `${who.name} intenta desactivarla${adv ? ' (con ventaja)' : ''}` });
+    rolls.push({ d20: d, bonus, dc: t.disarm_dc, ok, text: `${who.name} intenta desactivarla${adv ? ' (con ventaja: es pícaro)' : ''}${r.fortuna ? ' (Fortuna: repite un 1)' : ''}` });
     if (ok) {
       lines.push(choice ? `${who.name} desactiva la trampa: ${t.name}.` : `Descubrís la trampa a tiempo: ${t.name}. ${who.name} la desactiva.`);
       tally(g, { traps: 1 });
@@ -1138,10 +1138,10 @@ export function trap(g: Game, id: string, choice?: string): Ev {
   const victim = pick(g.rng, front.length ? front : team);
   const abil = t.save_ability.toLowerCase() as 'dex';
   if (rope && !advSave) { advSave = true; lines.push('La cuerda os sirve de asidero.'); }
-  const sd = advSave ? Math.max(die(g.rng, 20), die(g.rng, 20)) : die(g.rng, 20);
+  const sr = d20Test(g.rng, victim, advSave ? 1 : 0), sd = sr.d20;
   const sb = abilMod(victim, abil);
   const save = sd + sb >= t.save_dc;
-  rolls.push({ d20: sd, bonus: sb, dc: t.save_dc, ok: save, text: `Salvación de ${victim.name}${advSave ? ' (con ventaja)' : ''}` });
+  rolls.push({ d20: sd, bonus: sb, dc: t.save_dc, ok: save, text: `Salvación de ${victim.name}${advSave ? ' (con ventaja)' : ''}${sr.fortuna ? ' (Fortuna: repite un 1)' : ''}` });
   const dice = (t.effect as string).match(/\d+d\d+/)?.[0];
   if (dice) {
     let dmg = roll(g.rng, dice);
