@@ -9,7 +9,7 @@ import { C, P, UI, TYPE, TYPE_FIT } from '../theme';
 import { WEB_BAR } from '../platform';
 import { foeList } from '../ui/anuncio';
 import { useStore } from '../store';
-import { Action, BLESS_MAX, FlankSide, HIGH_MARK, conscious, HEALS, MASTERY_NAME, Unit, actionsFor, flankSideOf, autoTurn, behaviorOf, current, hasUseful, masteryOf, moveInfo, preview, targetsFor } from '../engine/combat';
+import { Action, BLESS_MAX, Combat as CombatState, FlankSide, HIGH_MARK, TERRAIN, Terrain, WEATHER, Weather, conscious, HEALS, MASTERY_NAME, Unit, actionsFor, flankSideOf, autoTurn, behaviorOf, current, hasUseful, masteryOf, moveInfo, preview, targetsFor } from '../engine/combat';
 import { Card, CardInfo, CardModal, FIELD_RATIO, resetFx, slotsOf } from '../ui/Card';
 import { Pieza } from '../ui/pieza';
 import { statesOf } from '../ui/estados';
@@ -27,7 +27,8 @@ import { setEndOpen } from '../sonido';
 import { Settings } from '../ui/Settings';
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { BTN_IMG, Icon, NineSlice, Panel, Piel } from '../ui/kit';
-import { mdiAutoFix, mdiShieldOutline, mdiShoePrint, mdiBookOpenPageVariantOutline, mdiFlaskRoundBottomOutline, mdiBowArrow, mdiBullseyeArrow, mdiCardsOutline, mdiCogOutline, mdiFire, mdiGestureTap, mdiInformationOutline, mdiShieldSword, mdiSword, mdiCircle, mdiRhombus, mdiSwapVertical, mdiLightningBolt, mdiRun, mdiScriptTextOutline, mdiSwordCross, mdiCreation, mdiChevronDown, mdiChevronUp, mdiChevronRight, mdiDotsVertical, mdiArrowLeftBold, mdiArrowRightBold, mdiStairsUp, mdiTrophyOutline, mdiHeartPlus, mdiBottleTonicPlus, mdiScriptOutline, mdiMagicStaff, mdiBomb, mdiSpiderWeb, mdiShimmer, mdiFullscreen, mdiKeyboardOutline, mdiArrowLeft, mdiStarFourPoints, mdiSkullOutline, mdiAccountArrowLeft, mdiDiceD20Outline } from '@mdi/js';
+import { mdiAutoFix, mdiShieldOutline, mdiShoePrint, mdiBookOpenPageVariantOutline, mdiFlaskRoundBottomOutline, mdiBowArrow, mdiBullseyeArrow, mdiCardsOutline, mdiCogOutline, mdiFire, mdiGestureTap, mdiInformationOutline, mdiShieldSword, mdiSword, mdiCircle, mdiRhombus, mdiSwapVertical, mdiLightningBolt, mdiRun, mdiScriptTextOutline, mdiSwordCross, mdiCreation, mdiChevronDown, mdiChevronUp, mdiChevronRight, mdiDotsVertical, mdiArrowLeftBold, mdiArrowRightBold, mdiStairsUp, mdiTrophyOutline, mdiHeartPlus, mdiBottleTonicPlus, mdiScriptOutline, mdiMagicStaff, mdiBomb, mdiSpiderWeb, mdiShimmer, mdiFullscreen, mdiKeyboardOutline, mdiArrowLeft, mdiStarFourPoints, mdiSkullOutline, mdiAccountArrowLeft, mdiDiceD20Outline, mdiArrowCollapseHorizontal, mdiWaves, mdiSmog, mdiTerrain, mdiWeatherPouring, mdiWeatherSnowyHeavy, mdiWeatherWindy, mdiWeatherFog } from '@mdi/js';
+import { Clima } from '../ui/clima';
 import { CombatGroup, groupOf, menuActionsFor, quickAttack } from '../ui/combatMenu';
 import { Char, slotsLeft } from '../engine/rules';
 import { canInspire } from '../engine/escenas';
@@ -234,6 +235,30 @@ function Crest({ icon, enemy, small }: { icon: string; enemy?: boolean; small?: 
       </Svg>
     </View>
   );
+}
+
+/** Terreno y clima del combate (el autor 2026-12-29): placa junto a la línea de combate, ficha al empezar y consulta. */
+type FieldItem = { k: string; icon: string; label: string; short: string; desc: string };
+const TERRAIN_ICON: Record<Terrain, string> = { narrow: mdiArrowCollapseHorizontal, slippery: mdiWaves, smoke: mdiSmog };
+const WEATHER_ICON: Record<Weather, string> = { rain: mdiWeatherPouring, snow: mdiWeatherSnowyHeavy, wind: mdiWeatherWindy, fog: mdiWeatherFog };
+function fieldItems(cb: CombatState): FieldItem[] {
+  const t = cb.terrain, w = cb.weather;
+  return [
+    t ? { k: 'terrain', icon: TERRAIN_ICON[t], label: `Terreno · ${TERRAIN[t].name}`, short: TERRAIN[t].name, desc: TERRAIN[t].desc }
+      : { k: 'terrain', icon: mdiTerrain, label: 'Terreno normal', short: 'Terreno normal', desc: 'Nada especial: os movéis y atacáis como siempre.' },
+    ...(w ? [{ k: 'weather', icon: WEATHER_ICON[w], label: `Clima · ${WEATHER[w].name}`, short: WEATHER[w].short, desc: WEATHER[w].desc }] : []),
+  ];
+}
+function FieldList({ items }: { items: FieldItem[] }) {
+  return <>{items.map((it, i) => (
+    <View key={it.k} style={[st.fieldRow, i > 0 && st.fieldRowSep]}>
+      <Icon path={it.icon} size={30} color={C.goldHi} />
+      <View style={{ flex: 1 }}>
+        <Text style={st.fieldHead}>{it.label}</Text>
+        <Text style={st.fieldTxt}>{it.desc}</Text>
+      </View>
+    </View>
+  ))}</>;
 }
 
 // Línea de combate entre los dos bandos: también marca vuestra vanguardia.
@@ -1003,6 +1028,7 @@ export function Combat() {
   const prompt = moveMode ? `Mover: ${targetFeedback ?? 'toca una zona'}` : sel && multi ? `${sel.label}: elige ${multi} aliados (${picks!.length}/${multi})` : sel ? `${sel.label}: ${targetFeedback ?? `toca ${sel.target === 'ally' ? 'un aliado' : 'un objetivo'}`}` : undefined;
 
   // Menú del combate: huir (con sus restricciones), registro, ayuda, ajustes y, en modo desarrollador, ganar.
+  const showField = () => { setSel(undefined); setTip({ title: 'CAMPO DE BATALLA', text: '', parts: fieldItems(cb).map(i => ({ h: i.label, t: i.desc })) }); };
   const menuItem = (labelTxt: string, icon: string, onPress: () => void, off?: boolean) => (
     <Pressable key={labelTxt} accessibilityRole="menuitem" accessibilityLabel={labelTxt} onPress={() => { setMenuOpen(false); onPress(); }} style={({ pressed }) => [st.menuItem, pressed && { backgroundColor: 'rgba(224,181,110,0.12)' }]}>
       <Icon path={icon} size={18} color={off ? C.textDim : C.goldHi} />
@@ -1031,6 +1057,7 @@ export function Combat() {
       </View>
       {/* Campo de batalla: enemigos arriba, línea de combate y vuestro grupo abajo, sin paneles de texto en medio. */}
       <View style={{ flex: 1, minHeight: 0 }} onLayout={e => setArea(e.nativeEvent.layout.height)}>
+        <Clima weather={cb.weather} layer="back" />
         <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, justifyContent: 'space-evenly' }}>
           <View style={up(enemyHalf)}>
             <BattleTint enemy />
@@ -1049,7 +1076,15 @@ export function Combat() {
             {SIDES.map(sd => renderGhost(`flank-${sd}`))}
             {ledgeZone ? renderGhost('ledge') : null}
           </View>
-          <BattleDivider />
+          <View>
+            <BattleDivider />
+            <Pressable testID="combat-field-info" onPress={showField} accessibilityRole="button" accessibilityLabel={`Campo de batalla: ${fieldItems(cb).map(i => i.short).join(', ')}`} hitSlop={6} style={st.fieldPlaque}>
+              {fieldItems(cb).map(i => (
+                // Con clima y terreno normal, «Normal» a secas para que la placa no pise el escudo central.
+                <View key={i.k} style={st.fieldChip}><Icon path={i.icon} size={13} color={C.goldHi} /><Text style={st.fieldChipTxt}>{cb.weather && !cb.terrain && i.k === 'terrain' ? 'Normal' : i.short}</Text></View>
+              ))}
+            </Pressable>
+          </View>
           <View style={up([...rowOf('party', 'front'), ...rowOf('party', 'back'), ...rearUs])}>
             <BattleTint />
             {renderRow('party', 'front')}
@@ -1058,6 +1093,7 @@ export function Combat() {
             {rearUs.length ? renderRear() : null}
           </View>
         </ScrollView>
+        <Clima weather={cb.weather} layer="front" />
       </View>
     </>
   );
@@ -1249,6 +1285,7 @@ export function Combat() {
             <Piel />
             {g.marked?.some(v => v >= HIGH_MARK) ? menuItem(`Ofrecer dado marcado: ${markAsk ? 'sí' : 'no'}`, mdiDiceD20Outline, () => { setFlag('dado_marcado', !markAsk); setMarkAsk(!markAsk); }, !markAsk) : null}
             {fleeAct ? menuItem('HUIR', mdiRun, tryFlee, !!fleeAct.off) : null}
+            {menuItem('Campo de batalla', mdiTerrain, showField)}
             {menuItem('Registro del combate', mdiScriptTextOutline, () => setShowLog(true))}
             {menuItem('Cómo funciona el combate', mdiInformationOutline, () => setHelp(true))}
             {menuItem('Ajustes', mdiCogOutline, () => setOpts(true))}
@@ -1455,6 +1492,22 @@ function EncounterIntro({ cb, onDone }: { cb: ReturnType<typeof useStore.getStat
   // Escritorio: cuadros estrechos, como los avisos.
   const esc = useEscritorio();
   const boxW = esc.on ? Math.min(480, esc.col * 0.88) : '86%';
+  // Con terreno o clima especial, primero la ficha del campo de batalla y después la iniciativa.
+  const [field, setField] = useState(!!(cb.terrain || cb.weather));
+  if (field) return (
+    <View style={st.introBg}>
+      <Animated.Text style={[st.introTitle, { opacity: v, transform: [{ scale }] }]}>¡Combate!</Animated.Text>
+      <FadeIn delay={500}><Text style={st.introSub}>{foeText}</Text></FadeIn>
+      <FadeIn delay={700} style={{ width: boxW }}>
+        <Panel>
+          <Text {...heading(1)} style={st.initTitle}>El campo de batalla</Text>
+          <FieldList items={fieldItems(cb)} />
+          <Text style={st.fieldNote}>Afecta igual a los dos bandos. Podéis consultarlo tocando la placa junto a la línea de combate.</Text>
+          <Btn primary label="Ver iniciativa" onPress={() => setField(false)} style={{ marginTop: 10 }} />
+        </Panel>
+      </FadeIn>
+    </View>
+  );
   return (
     <View style={st.introBg}>
       <Animated.Text style={[st.introTitle, { opacity: v, transform: [{ scale }] }]}>¡Combate!</Animated.Text>
@@ -1712,6 +1765,14 @@ const st = StyleSheet.create({
   schemeBtns: { flexDirection: 'row', gap: 4, marginTop: 6 },
   schemeBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: C.gold, borderRadius: 4, padding: 4 },
   helpTitle: { ...TYPE.modalTitle, color: C.goldHi, textAlign: 'center', marginBottom: 10 },
+  fieldPlaque: { position: 'absolute', right: 8, top: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', gap: 5 },
+  fieldChip: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 22, paddingHorizontal: 8, borderRadius: 11, backgroundColor: 'rgba(18,14,10,0.86)', borderWidth: 1, borderColor: '#a8864d' },
+  fieldChipTxt: { ...TYPE.captionEmphasis, color: '#f0e2c2', includeFontPadding: false },
+  fieldRow: { flexDirection: 'row', gap: 12, paddingVertical: 10 },
+  fieldRowSep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(168,134,77,0.5)' },
+  fieldHead: { ...TYPE.smallTitle, fontSize: 17, lineHeight: 22, color: C.goldHi, marginBottom: 2 },
+  fieldTxt: { ...TYPE.reading, color: C.text },
+  fieldNote: { ...TYPE.hint, color: C.textDim, marginTop: 4 },
   introBg: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.78)', alignItems: 'center', justifyContent: 'center' },
   introTitle: { ...TYPE.combatIntro, color: C.damage, textShadowColor: '#000', textShadowRadius: 12 },
   introSub: { ...TYPE.narrativeItalic, color: C.text, textAlign: 'center', marginTop: 4, marginBottom: 16, paddingHorizontal: 20 },
