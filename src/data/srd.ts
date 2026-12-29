@@ -89,7 +89,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
 
 export interface SpeciesDef { name: string; blurb: string }
 export const SPECIES: Record<SpeciesId, SpeciesDef> = {
-  human: { name: 'Humano', blurb: 'Versátil: competencia en Percepción.' },
+  human: { name: 'Humano', blurb: 'Diestro: competencia en Percepción. Ingenioso: Inspiración heroica tras cada descanso largo para repetir una tirada fallida.' },
   elf: { name: 'Elfo', blurb: 'Sentidos agudos: competencia en Percepción. Inmune al sueño mágico.' },
   dwarf: { name: 'Enano', blurb: 'Dureza enana: +1 PG por nivel. Resistencia enana: resistencia al daño de veneno y ventaja en las salvaciones contra el estado de envenenado.' },
   halfling: { name: 'Mediano', blurb: 'Fortuna: si saca un 1 en una prueba con d20, repite la tirada y usa el nuevo resultado. Valiente: ventaja en las salvaciones contra el estado de asustado.' },
@@ -220,7 +220,7 @@ export const ITEMS: Record<string, ItemDef> = {
   healers_kit_1: { name: 'Estuche de curandero', kind: 'gear', img: 'estuche_curandero', value: 5, desc: 'Fuera de combate, cura 1d6 + 4 PG a un compañero (también a un caído). Tiene 3 usos.', heal: '1d6+4', charges: 3 },
   potion_healing: { name: 'Poción de curación', kind: 'potion', img: 'pocion_curacion', value: 40, desc: 'Recupera 2d4 + 2 PG. Beberla es una acción adicional.', heal: '2d4+2' },
   potion_greater_healing_1: { name: 'Poción de curación mayor', kind: 'potion', img: 'pocion_curacion_mayor', value: 200, desc: 'Recupera 4d4 + 4 PG. Beberla es una acción adicional.', heal: '4d4+4' },
-  antidote: { name: 'Antídoto', kind: 'potion', img: 'antidoto', value: 25, desc: 'Cura el envenenamiento (el veneno de las arañas hace atacar con desventaja). Usarlo es una acción adicional.', curePoison: true },
+  antidote: { name: 'Antídoto', kind: 'potion', img: 'antidoto', value: 25, desc: 'Quita el estado de envenenado (atacar con desventaja). Usarlo es una acción adicional.', curePoison: true },
   spell_scroll_shield: { name: 'Pergamino de escudo', kind: 'scroll', img: 'pergamino_escudo', value: 25, desc: 'Un mago puede leerlo para ganar +5 a la CA durante el combate.' },
   wand_magic_missiles_1: { name: 'Varita de proyectiles mágicos', kind: 'wand', img: 'varita_proyectiles', value: 400, desc: '7 cargas. Lanza 3 proyectiles de 1d4+1 de fuerza que siempre impactan.', charges: 7 },
   // El Corazón Hueco
@@ -362,6 +362,8 @@ export interface MonsterAttack {
   bloodied?: string;
   /** Mirada petrificadora del basilisco: sin daño; al fallar, apresado y, si vuelve a fallar, petrificado. */
   petrify?: boolean;
+  /** Deja envenenado al objetivo hasta el final del siguiente turno del atacante (Rayo nauseabundo, SRD 5.2.1). */
+  poisons?: boolean;
   /** Puño putrefacto de la momia: deja maldito al objetivo (no recupera PG hasta que se le quite en el templo). */
   curse?: boolean;
 }
@@ -600,7 +602,7 @@ Object.assign(MONSTERS, {
     attacks: [
       { name: 'Garra', bonus: 6, dice: '1d8+4', type: 'cortante', extra: { dice: '1d6', type: 'veneno' } },
       // Rayo nauseabundo de nivel 3 (SRD 5.2.1).
-      { name: 'Rayo nauseabundo', bonus: 4, dice: '4d8', type: 'veneno', ranged: true },
+      { name: 'Rayo nauseabundo', bonus: 4, dice: '4d8', type: 'veneno', ranged: true, poisons: true },
     ],
     saves: { str: 4, dex: 1, con: 3, int: 1, wis: 2, cha: 2 },
   },

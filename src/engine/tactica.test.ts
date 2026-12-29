@@ -102,6 +102,7 @@ describe('Inspiración heroica', () => {
   it('no se gasta sola: el jugador decide si repite el dado tras fallar', () => {
     const { g, cb, hero, foe } = setup();
     g.party[0].inspired = true;
+    g.party[0].restInsp = undefined; // la de Ingenioso (humano) se prueba aparte
     turnOf(cb, hero);
     foe.ac = 99;
     perform(g, cb, weaponAtk(g, cb), foe.key);

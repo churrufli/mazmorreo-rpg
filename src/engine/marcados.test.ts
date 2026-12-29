@@ -39,6 +39,7 @@ describe('Dados marcados', () => {
   it('un dado alto cambia el d20 de un ataque fallado y se gasta', () => {
     const { g, cb, hero, foe } = setup();
     g.marked = [20];
+    g.party[0].restInsp = undefined; // sin Inspiración heroica (Ingenioso del humano)
     turnOf(cb, hero);
     foe.ac = 99;
     perform(g, cb, weaponAtk(g, cb), foe.key);

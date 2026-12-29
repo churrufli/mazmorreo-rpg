@@ -1715,8 +1715,8 @@
               ],
               "title": "Nido de seda",
               "img": "tela_arana",
-              "text": "Las telarañas cubren los árboles y las arañas pueden envenenaros. Sin antídoto correréis un riesgo. También venden en Vegaumbría.",
-              "text_ok": "Las telarañas cubren los árboles. Las arañas pueden envenenaros: tened el antídoto preparado."
+              "text": "Las telarañas cubren los árboles y las arañas muerden con veneno. Sin una poción de resistencia al veneno correréis un riesgo. También venden en Vegaumbría.",
+              "text_ok": "Las telarañas cubren los árboles. Las arañas muerden con veneno: tened la poción a mano."
             },
             {
               "type": "dialogue",

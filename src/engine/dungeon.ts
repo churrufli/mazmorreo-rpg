@@ -2,11 +2,11 @@
 import P from '../data/plano.json';
 import { ADVS, ADV_LIST, Design, TOWNS, advOf, levelZone, speaker } from './aventuras';
 import type { ImgKey } from '../assets';
-import { DESIGN_ITEM, ITEMS } from '../data/srd';
+import { DESIGN_ITEM, ITEMS, prof } from '../data/srd';
 import { PLACE_LINES } from '../data/comentarios';
 import { pick, roll } from './rng';
 import {
-  Char, Item, MAX_ITEMS, abilMod, allyFor, d20Test, createAlly, isDown, newItem, passivePerception, raiseTo, sightRadius, shortRest, shortRestGain, longRest, needsRest, weapons,
+  Char, Item, MAX_ITEMS, abilMod, allyFor, d20Test, createAlly, isDown, newItem, passivePerception, raiseTo, saveBonus, sightRadius, shortRest, shortRestGain, longRest, needsRest, weapons,
 } from './rules';
 import type { Game } from './game';
 import { bleed } from './muerte';
@@ -383,9 +383,12 @@ export function spottedTraps(g: Game): Set<string> {
   return new Set(plan(g.zone).marks.filter(m => m.kind === 'trap' && g.spotted?.includes(m.id) && !g.done.includes(m.id)).map(m => `${m.q},${m.r}`));
 }
 
-/** Bonificador para desactivar una trampa (Destreza; +2 al pícaro con herramientas de ladrón). Sin ventaja: no es del SRD (el autor 2026-12-29). */
+/**
+ * Bonificador para desactivar una trampa: Destreza y, con herramientas de ladrón, la competencia del pícaro (SRD 5.2.1:
+ * quien es competente con una herramienta suma su bonificador por competencia). Sin ventaja (el autor 2026-12-29).
+ */
 export function disarmBonus(c: Char): number {
-  return abilMod(c, 'dex') + (c.cls === 'rogue' && c.items.some(i => i.id === 'thieves_tools') ? 2 : 0);
+  return abilMod(c, 'dex') + (c.cls === 'rogue' && c.items.some(i => i.id === 'thieves_tools') ? prof(c.level) : 0);
 }
 
 /** Se mueve una casilla y devuelve lo que ocurre, en orden. */
@@ -1137,10 +1140,13 @@ export function trap(g: Game, id: string, choice?: string): Ev {
   const victim = pick(g.rng, front.length ? front : team);
   const abil = t.save_ability.toLowerCase() as 'dex';
   if (rope && !advSave) { advSave = true; lines.push('La cuerda os sirve de asidero.'); }
-  const sr = d20Test(g.rng, victim, advSave ? 1 : 0), sd = sr.d20;
-  const sb = abilMod(victim, abil);
+  // Sentir el peligro (bárbaro de nivel 2, SRD 5.2.1): ventaja en las salvaciones de Destreza.
+  const sense = !advSave && abil === 'dex' && victim.cls === 'barbarian' && victim.level >= 2;
+  const sr = d20Test(g.rng, victim, advSave || sense ? 1 : 0), sd = sr.d20;
+  // Salvación del SRD: característica y, si es de su clase, la competencia (y los objetos que la mejoran).
+  const sb = saveBonus(victim, abil);
   const save = sd + sb >= t.save_dc;
-  rolls.push({ d20: sd, bonus: sb, dc: t.save_dc, ok: save, text: `Salvación de ${victim.name}${advSave ? ' (con ventaja)' : ''}${sr.fortuna ? ' (Fortuna: repite un 1)' : ''}` });
+  rolls.push({ d20: sd, bonus: sb, dc: t.save_dc, ok: save, text: `Salvación de ${victim.name}${advSave ? ' (con ventaja)' : sense ? ' (con ventaja: Sentir el peligro)' : ''}${sr.fortuna ? ' (Fortuna: repite un 1)' : ''}` });
   const dice = (t.effect as string).match(/\d+d\d+/)?.[0];
   if (dice) {
     let dmg = roll(g.rng, dice);

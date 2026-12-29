@@ -392,7 +392,7 @@ export function Town() {
                   return (
                     <View key={c.id} style={st.faceRow}>
                       <Portrait img={c.img} size={44} />
-                      <Btn style={{ flex: 1 }} small primary={on} label={`${on ? '✓ ' : ''}${c.name}`} sub={`${CLASSES[c.cls].name} · nivel ${c.level}${c.inspired ? ' · Inspiración heroica' : ''}`}
+                      <Btn style={{ flex: 1 }} small primary={on} label={`${on ? '✓ ' : ''}${c.name}`} sub={`${CLASSES[c.cls].name} · nivel ${c.level}${c.inspired || c.restInsp ? ' · Inspiración heroica' : ''}`}
                         onPress={() => edit(gg => {
                           const cur = gg.chosen ?? going.map(x => x.id);
                           gg.chosen = on ? cur.filter(x => x !== c.id) : cur.length < cap ? [...cur, c.id] : cur;

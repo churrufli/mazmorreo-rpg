@@ -99,6 +99,8 @@ export interface Unit {
   /** Bárbaro en Furia: +2 al daño cuerpo a cuerpo y resiste el daño físico. */
   rage?: boolean;
   poisoned?: boolean;
+  /** Quién le envenenó y en qué turno: el estado acaba al final del siguiente turno de esa criatura (Rayo nauseabundo). */
+  poisonBy?: string; poisonTurn?: number;
   /** Objetivo de su Marca del cazador. */
   mark?: string;
   /** Objetivo de su Maleficio (brujo). */
@@ -615,13 +617,6 @@ export function applyDamage(g: Game, cb: Combat, target: Unit, amount: number, t
   }
   if (target.concentration && amount > 0) {
     if (target.hp <= 0 || !saveRoll(g, cb, target, 'con', Math.max(10, Math.floor(amount / 2)), 'Concentración')) endConcentration(cb, target);
-  }
-  // Veneno: el personaje queda envenenado (ataca con desventaja) hasta que se cure con un antídoto o acabe el combate.
-  // Resistencia enana (SRD 5.2.1): el enano no es inmune; tira una salvación de Constitución con ventaja (CD 10, fácil) para no quedar envenenado.
-  if (type === 'veneno' && target.side === 'party' && target.hp > 0 && !target.poisoned && !target.resPoison
-    && !(charOf(g, target).species === 'dwarf' && saveRoll(g, cb, target, 'con', 10, 'Constitución', 'Resistencia enana'))) {
-    target.poisoned = true;
-    say(cb, `${target.name} queda envenenado: ataca con desventaja.`, 'big');
   }
   if (target.side === 'party' && from.side === 'enemy' && target.hp > 0 && amount > 0) rebuke(g, cb, target, from);
   const spare = goalOpen(cb, 'spare');
@@ -1232,7 +1227,9 @@ interface AtkOpts { name: string; toHit: number; dice: string; bonus: number; ty
   /** Repetición con Inspiración heroica: la misma ventaja o desventaja, sin volver a gastar estados. */
   rerollAdv?: number;
   /** Dado marcado: el d20 sale con este número. */
-  forceD20?: number }
+  forceD20?: number;
+  /** Deja envenenado al objetivo (solo los ataques que lo dicen en el SRD, como Rayo nauseabundo). */
+  poisons?: boolean }
 
 /** Un enemigo grande en la vanguardia cubre a su tirador de detrás: media cobertura, +2 a la CA (SRD). */
 const coverOf = (cb: Combat, a: Unit, t: Unit) =>
@@ -1247,6 +1244,8 @@ function engaged(cb: Combat, a: Unit, t: Unit): Unit | undefined {
   return t.side !== a.side ? cb.units.find(x => conscious(x) && !x.asleep && !x.paralyzed && !isPiece(x) && adjacent(cb, a, x)) : undefined;
 }
 
+/** Bárbaro de nivel 2 o más: Sentir el peligro (SRD 5.2.1). */
+export const dangerSense = (c: Char) => c.cls === 'barbarian' && c.level >= 2;
 /** Pícaro de nivel 2 o más: Acción astuta (SRD 5.2.1). */
 const cunning = (c: Char) => c.cls === 'rogue' && c.level >= 2;
 /** Correr con la acción adicional: Acción astuta del pícaro o, en el orco, un uso de Descarga de adrenalina (el autor 2026-12-02). */
@@ -1444,8 +1443,13 @@ function attack(g: Game, cb: Combat, a: Unit, t: Unit, o: AtkOpts): boolean {
   // Arma sagrada: daño radiante si el objetivo resiste o ignora el del arma.
   const m = MONSTERS[t.mon ?? ''];
   const type = sacred && (m?.resist?.includes(o.type) || m?.immune?.includes(o.type)) && !m?.resist?.includes('radiante') && !m?.immune?.includes('radiante') ? 'radiante' : o.type;
-  applyDamage(g, cb, t, Math.max(0, dmg), type, a, crit);
-  if (o.extra && alive(t)) applyDamage(g, cb, t, Math.max(0, roll(g.rng, o.extra.dice, crit)), o.extra.type, a, crit);
+  // Esquiva asombrosa (pícaro de nivel 5, SRD 5.2.1): con su reacción, recibe la mitad del daño del ataque.
+  const uncanny = a.side === 'enemy' && t.side === 'party' && dmg > 0 && charOf(g, t).cls === 'rogue' && charOf(g, t).level >= 5 && canReact(cb, t);
+  if (uncanny) { t.reacted = cb.round; note(cb, t, 'Esquiva asombrosa'); say(cb, `Esquiva asombrosa: ${t.name} recibe la mitad del daño.`, 'info'); }
+  const halve = (n: number) => (uncanny ? Math.floor(n / 2) : n);
+  applyDamage(g, cb, t, halve(Math.max(0, dmg)), type, a, crit);
+  if (o.extra && alive(t)) applyDamage(g, cb, t, halve(Math.max(0, roll(g.rng, o.extra.dice, crit))), o.extra.type, a, crit);
+  if (o.poisons) poison(cb, a, t);
   if (a.poisonBlade && !o.spell && (o.type === 'cortante' || o.type === 'perforante')) {
     a.poisonBlade = false;
     if (alive(t)) { say(cb, `Veneno básico: +1d4 de veneno.`, 'info'); applyDamage(g, cb, t, roll(g.rng, '1d4', crit), 'veneno', a, crit); }
@@ -1578,7 +1582,12 @@ function saveRoll(g: Game, cb: Combat, t: Unit, abil: Ability, dc: number, label
   let bonus: number;
   let adv = 0;
   // Ventaja con su motivo a la vista (SRD 5.2.1: Esquivar y Acelerar dan ventaja en las salvaciones de Destreza).
-  if (t.side === 'party') { bonus = saveBonus(charOf(g, t), abil); if (abil === 'dex' && (t.dodge || t.haste)) advWhy = t.dodge ? 'Esquivar' : 'Acelerar'; }
+  if (t.side === 'party') {
+    bonus = saveBonus(charOf(g, t), abil);
+    if (abil === 'dex' && (t.dodge || t.haste)) advWhy = t.dodge ? 'Esquivar' : 'Acelerar';
+    // Sentir el peligro (bárbaro de nivel 2, SRD 5.2.1): ventaja en las salvaciones de Destreza si no está incapacitado.
+    else if (abil === 'dex' && dangerSense(charOf(g, t)) && !t.asleep && !t.paralyzed) advWhy = 'Sentir el peligro';
+  }
   else bonus = MONSTERS[t.mon!].saves[abil] ?? 0;
   if (advWhy) adv = 1;
   if (t.bless || t.heroism) bonus += die(g.rng, 4);
@@ -1792,6 +1801,8 @@ export function endTurn(g: Game, cb: Combat) {
   if (u.side === 'enemy' && isBoss(u) && conscious(u)) bossWarn(g, cb, u);
   if (u.mon === HYDRA && conscious(u)) hydraGrow(cb, u);
   if (u.stoning && conscious(u)) stoneSave(g, cb, u);
+  // Envenenado por Rayo nauseabundo: termina al final del siguiente turno de quien lo lanzó.
+  for (const x of cb.units) if (x.poisoned && x.poisonBy === u.key && x.poisonTurn !== cb.turn) { Object.assign(x, { poisoned: false, poisonBy: undefined }); say(cb, `${x.name} ya no está envenenado.`, 'info'); }
   if (u.paralyzed && conscious(u)) {
     if (saveRoll(g, cb, u, 'con', 10, 'Constitución')) { u.paralyzed = false; say(cb, `${u.name} ya puede moverse.`, 'info'); }
   }
@@ -2136,7 +2147,8 @@ export function actionsFor(g: Game, cb: Combat): Action[] {
   }
   if (c.cls === 'rogue' && c.level >= 3 && !cb.moved && !u.steady) A.push({ id: 'steady', label: 'Puntería firme', cost: 'bonus', target: 'none', detail: 'ventaja, sin moverte' });
   if (c.cls === 'rogue' && c.level >= 5 && !cb.acted && !u.trip) A.push({ id: 'trip', label: 'Golpe astuto', cost: 'free', target: 'none', detail: 'furtivo −1d6: derribar' });
-  if (c.cls === 'rogue' && c.level >= 2) A.push({ id: 'hide', label: 'Esconderse', cost: 'bonus', target: 'none', detail: 'Sigilo' });
+  // Esconderse (SRD 5.2.1): cualquiera, con la acción; el pícaro de nivel 2, con la adicional (Acción astuta).
+  A.push({ id: 'hide', label: 'Esconderse', cost: cunning(c) ? 'bonus' : 'action', target: 'none', detail: 'Sigilo CD 15' });
   if (c.cls === 'ranger') {
     if (u.concentration === 'mark' && !u.mark) A.push({ id: 'mark_move', label: 'Mover Marca del cazador', cost: 'bonus', target: 'enemy', detail: 'Sin gastar conjuro' });
     else if (c.channel > 0 || slots > 0) A.push({ id: 'mark', label: 'Marca del cazador', cost: 'bonus', target: 'enemy', detail: `+1d6 al impactar${c.channel > 0 ? ` (${c.channel} gratis)` : ''}` });
@@ -2671,8 +2683,8 @@ export function perform(g: Game, cb: Combat, a: Action, targetKey?: string) {
     }
     case 'surge': c.actionSurge--; cb.acted = false; say(cb, `${u.name} usa Oleada de acción.`, 'info'); break;
     case 'hide': {
-      // SRD 5.2.1: Sigilo (DES + pericia del pícaro) CD 15; el resultado es lo que tendrá que igualar la Percepción de quien le busque.
-      const r = d20Test(g.rng, c, elvenBoots(c) ? 1 : 0), d20 = r.d20, total = d20 + abilMod(c, 'dex') + prof(c.level) * 2, ok = total >= 15;
+      // SRD 5.2.1: Sigilo CD 15; el resultado es lo que tendrá que igualar la Percepción de quien le busque.
+      const r = d20Test(g.rng, c, elvenBoots(c) ? 1 : 0), d20 = r.d20, total = d20 + skillBonus(c, 'stealth'), ok = total >= 15;
       if (r.fortuna) say(cb, fortunaTxt(u.name), 'info');
       setRoll(cb, { d20, total, label: `Sigilo de ${u.name}${elvenBoots(c) ? ` (con ventaja: ${elvenName(c)})` : ''} · CD 15`, ok });
       if (ok) { u.hidden = total; say(cb, `${u.name} se esconde (Sigilo ${total}): ventaja en su próximo ataque.`, 'info'); }
@@ -3341,8 +3353,18 @@ const leaderDown = (cb: Combat, u: Unit) => !isLeader(u) && cb.units.some(x => x
 
 const toOpts = (a: MonsterAttack): AtkOpts => {
   const m = a.dice.match(/^(.*?)([+-]\d+)?$/)!;
-  return { name: a.name, toHit: a.bonus, dice: m[1], bonus: m[2] ? +m[2] : 0, type: a.type, ranged: !!a.ranged, extra: a.extra };
+  return { name: a.name, toHit: a.bonus, dice: m[1], bonus: m[2] ? +m[2] : 0, type: a.type, ranged: !!a.ranged, extra: a.extra, poisons: a.poisons };
 };
+
+/**
+ * Envenenado (SRD 5.2.1): solo lo dejan los ataques que lo dicen, como Rayo nauseabundo, y dura hasta el final del
+ * siguiente turno de quien lo lanzó (o hasta curarse con un antídoto). El daño de veneno, por sí solo, no envenena.
+ */
+function poison(cb: Combat, by: Unit, t: Unit) {
+  if (t.side !== 'party' || t.hp <= 0) return;
+  Object.assign(t, { poisoned: true, poisonBy: by.key, poisonTurn: cb.turn });
+  say(cb, `${t.name} queda envenenado: ataca con desventaja hasta el final del siguiente turno de ${by.name}.`, 'big');
+}
 
 function chooseTarget(g: Game, cb: Combat, u: Unit, opts: Unit[], ranged = false): Unit | undefined {
   const up = opts.filter(conscious);

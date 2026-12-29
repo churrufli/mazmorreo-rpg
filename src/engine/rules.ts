@@ -40,6 +40,8 @@ export interface Char {
   featPending?: boolean;
   /** Inspiración heroica (tras la tercera charla en la posada): repite una tirada fallida por aventura. */
   inspired?: boolean;
+  /** Ingenioso (humano, SRD 5.2.1): Inspiración heroica que gana tras cada descanso largo. */
+  restInsp?: boolean;
   /** Usos del rasgo de especie: Ataque de aliento (dracónido), Reprensión infernal (tiefling) o Descarga de adrenalina (orco). */
   racial?: number;
   /** Orco: ya ha usado Aguante incansable desde el último descanso largo. */
@@ -85,7 +87,8 @@ export const maxRacial = (c: { species: SpeciesId; level: number }) =>
 export const slotsLeft = (c: Char) => c.slots[0] + c.slots[1] + (c.slots[2] ?? 0);
 /** Usos de Canalizar divinidad, Enemigo predilecto, Furia (bárbaro) o la reserva de Imposición de manos (paladín). */
 export const maxChannel = (c: { cls: ClassId; level: number }) =>
-  c.cls === 'paladin' ? 5 * c.level : c.cls === 'barbarian' ? (c.level >= 6 ? 4 : 3) : c.cls === 'cleric' && c.level >= 6 ? 3 : 2;
+  c.cls === 'paladin' ? 5 * c.level : c.cls === 'barbarian' ? (c.level >= 6 ? 4 : c.level >= 3 ? 3 : 2)
+    : (c.cls === 'cleric' && c.level >= 6) || (c.cls === 'ranger' && c.level >= 5) ? 3 : 2;
 /** Subclase del SRD 5.2.1: una por clase, desde el nivel 3 y sin elegir (el autor 2026-12-22). */
 export const SUBCLASS: Record<ClassId, { name: string; blurb: string }> = {
   fighter: { name: 'Campeón', blurb: 'Aspira a la excelencia física en combate: críticos con 19 o 20 y ventaja en la iniciativa y en Atletismo.' },
@@ -157,6 +160,7 @@ export function makeChar(o: {
     deathS: 0,
     deathF: 0,
     items: o.items.map(id => ({ ...newItem(id), basic: !CONSUMABLE.includes(ITEMS[id]?.kind) || undefined })),
+    restInsp: o.species === 'human' || undefined,
     row: o.cls === 'wizard' || o.cls === 'ranger' || o.cls === 'warlock' ? 'back' : 'front',
   };
 }
@@ -202,7 +206,8 @@ export function armorClass(c: Char): number {
   const shield = def.armor.includes('shield') && c.items.some(i => ITEMS[i.id]?.kind === 'shield') ? (c.items.some(i => i.id === 'shield_plus1') ? 3 : 2) : 0;
   // Brazales de defensa (SRD): +2 sin armadura ni escudo.
   const bracers = !wearsArmor && !shield && c.items.some(i => i.id === 'bracers_defense') ? 2 : 0;
-  const defense = (c.cls === 'fighter' || c.cls === 'paladin') && wearsArmor ? 1 : 0; // estilo de combate Defensa
+  // Estilo de combate Defensa (SRD 5.2.1): el guerrero desde el nivel 1; el paladín, desde el 2.
+  const defense = (c.cls === 'fighter' || (c.cls === 'paladin' && c.level >= 2)) && wearsArmor ? 1 : 0;
   // Defensa sin armadura del bárbaro: 10 + Destreza + Constitución si es mejor que su armadura.
   if (c.cls === 'barbarian') best = Math.max(best, 10 + dex + abilMod(c, 'con'));
   // Invocación Armadura de sombras del brujo: armadura de mago a voluntad, 13 + Destreza.
@@ -426,6 +431,7 @@ function addXp(c: Char, n: number, hold = false): string[] {
     if (extraChannel > 0 && c.cls === 'paladin') msgs.push(`Imposición de manos: +${extraChannel} PG en la reserva de curación.`);
     if (extraChannel > 0 && c.cls === 'cleric') msgs.push(`Chispa divina: +${extraChannel} uso.`);
     if (extraChannel > 0 && c.cls === 'barbarian') msgs.push(`Furia: +${extraChannel} uso.`);
+    if (extraChannel > 0 && c.cls === 'ranger') msgs.push(`Enemigo predilecto: +${extraChannel} Marca del cazador sin gastar espacio.`);
     if (racialUp > 0 && c.species === 'dragonborn') msgs.push(`Ataque de aliento: +${racialUp} uso.`);
     if (racialUp > 0 && c.species === 'orc') msgs.push(`Descarga de adrenalina: +${racialUp} uso.`);
     if (racialUp > 0 && c.species === 'tiefling') msgs.push('Nueva habilidad de tiefling: Reprensión infernal. Una vez por descanso largo, quien te dañe sufre 2d10 de fuego (salvación de Destreza).');
@@ -439,6 +445,8 @@ function addXp(c: Char, n: number, hold = false): string[] {
 /** Solo habilidades y mejoras que ya están implementadas en las reglas y el combate. */
 export const LEVEL_FEATURES: Partial<Record<number, Partial<Record<ClassId, string[]>>>> = {
   2: {
+    paladin: ['Nuevo estilo de combate: Defensa. +1 a la CA mientras lleves armadura.'],
+    barbarian: ['Nueva habilidad: Sentir el peligro. Ventaja en las salvaciones de Destreza.'],
     fighter: ['Nueva habilidad: Oleada de acción. Permite realizar otra acción en el turno.'],
     rogue: ['Nueva habilidad: Esconderse como acción adicional.'],
     cleric: ['Nueva habilidad: Chispa divina. Cura 1d8 + Sabiduría a un aliado.'],
@@ -460,7 +468,7 @@ export const LEVEL_FEATURES: Partial<Record<number, Partial<Record<ClassId, stri
     ranger: ['Nueva habilidad: Ataque adicional. Ataca dos veces con tu arma.'],
     paladin: ['Nueva habilidad: Ataque adicional. Ataca dos veces con tu arma.'],
     barbarian: ['Nueva habilidad: Ataque adicional. Ataca dos veces con tu arma.'],
-    rogue: ['Mejora de habilidad: Ataque furtivo aumenta de 2d6 a 3d6.'],
+    rogue: ['Mejora de habilidad: Ataque furtivo aumenta de 2d6 a 3d6.', 'Esquiva asombrosa. Con tu reacción, recibes la mitad del daño de un ataque que te alcance.'],
     wizard: ['Nuevo conjuro: Bola de fuego. Inflige 8d6 de daño a una fila.', 'Mejora de trucos: Descarga de fuego inflige 2d10 y Rayo de escarcha, 2d8.'],
     cleric: ['Nuevo conjuro: Curación en masa. Cura 2d4 + Sabiduría a todo el grupo.', 'Mejora de truco: Llama sagrada inflige 2d8.'],
     warlock: ['Nuevo conjuro: Bola de fuego. Inflige 8d6 de daño a una fila.', 'Mejora de truco: Descarga sobrenatural lanza dos rayos.'],
@@ -544,7 +552,8 @@ export function shortRest(c: Char, rng: Rng, dice = c.hitDice): number {
   if (c.hp > 0) Object.assign(c, { stable: false, deathS: 0, deathF: 0 });
   c.secondWind = Math.min(2, c.secondWind + 1);
   c.actionSurge = 1;
-  if (c.cls !== 'paladin') c.channel = Math.min(maxChannel(c), c.channel + 1);
+  // Canalizar divinidad y Furia: un uso con el descanso corto. Enemigo predilecto (explorador), solo con el largo (SRD 5.2.1).
+  if (c.cls !== 'paladin' && c.cls !== 'ranger') c.channel = Math.min(maxChannel(c), c.channel + 1);
   // Canalizar divinidad del paladín: un uso con el descanso corto.
   if (c.divinity !== undefined) c.divinity = Math.min(maxDivinity(c), c.divinity + 1);
   // Magia del pacto: el brujo recupera todos sus espacios con un descanso corto.
@@ -578,6 +587,7 @@ export function longRest(c: Char) {
   Object.assign(c, {
     hp: c.cursed ? Math.max(c.hp, c.hp + Math.floor((c.maxHp - c.hp) / 2)) : c.maxHp, hitDice: c.level, slots: slotsAt(c.cls, c.level), secondWind: 2, actionSurge: 1, channel: maxChannel(c),
     racial: maxRacial(c), cunning: false, arcaneRec: false, pearl: false, relentless: false, stable: false, deathS: 0, deathF: 0, divinity: undefined, luck: undefined,
+    restInsp: c.species === 'human' || undefined,
   });
 }
 
