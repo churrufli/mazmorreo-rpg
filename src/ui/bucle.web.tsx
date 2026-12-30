@@ -89,28 +89,3 @@ export function Vuelo({ x, y, size, color, peak, d, rise, sway, dx }: VueloProps
     </View>
   );
 }
-
-const desliza = new Map<string, any>();
-/** Capa que se desliza sin parar de (0, 0) a (dx, dy) en `ms` y vuelve a empezar: lluvia, nieve, viento y niebla en combate. */
-export function Desliza({ on, ms, dx = 0, dy = 0, style, children }: { on: boolean; ms: number; dx?: number; dy?: number; style?: StyleProp<ViewStyle>; children?: React.ReactNode }) {
-  const k = `${dx},${dy}`;
-  let a = desliza.get(k);
-  if (!a) {
-    a = StyleSheet.create({ a: { animationKeyframes: [{ '0%': { transform: [{ translateX: '0px' }, { translateY: '0px' }] }, '100%': { transform: [{ translateX: `${dx}px` }, { translateY: `${dy}px` }] } }], animationTimingFunction: 'linear', animationIterationCount: 'infinite' } as any }).a;
-    desliza.set(k, a);
-  }
-  return <View pointerEvents="none" style={[style, on ? [a, { animationDuration: `${ms}ms` } as any] : null]}>{children}</View>;
-}
-
-const ondas = new Map<string, any>();
-/** Salpicadura: crece y se apaga en `d` ms y espera `wait` ms antes de repetirse. */
-export function Onda({ on, d, wait, style, children }: { on: boolean; d: number; wait: number; style?: StyleProp<ViewStyle>; children?: React.ReactNode }) {
-  const end = ((d / (d + wait)) * 100).toFixed(1);
-  let a = ondas.get(end);
-  if (!a) {
-    const f = (Number(end) * 0.15).toFixed(1);
-    a = StyleSheet.create({ a: { animationKeyframes: [{ '0%': { opacity: 0, transform: [{ scale: 0.3 }] }, [`${f}%`]: { opacity: 0.85 }, [`${end}%`]: { opacity: 0, transform: [{ scale: 1.3 }] }, '100%': { opacity: 0, transform: [{ scale: 1.3 }] } }], animationTimingFunction: 'ease-out', animationIterationCount: 'infinite' } as any }).a;
-    ondas.set(end, a);
-  }
-  return <View pointerEvents="none" style={[style, on ? [a, { animationDuration: `${d + wait}ms`, animationDelay: `-${wait % 997}ms` } as any] : { opacity: 0 }]}>{children}</View>;
-}
