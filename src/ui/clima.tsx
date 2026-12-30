@@ -4,7 +4,8 @@
 // (bucle.tsx: hilo nativo en Android, CSS en la web): no hay cálculos por fotograma en JavaScript.
 // Efectos completos: todo en movimiento. Reducidos: solo el tono y la lámina quieta del fondo. Mínimos: nada.
 import React, { memo, useMemo, useState } from 'react';
-import { LayoutChangeEvent, View } from 'react-native';
+import { Image, ImageSourcePropType, LayoutChangeEvent, View } from 'react-native';
+import { IMG } from '../assets';
 import Svg, { Defs, Ellipse, Line, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import type { Weather } from '../engine/combat';
 import { Desliza, Onda, Pulso } from './bucle';
@@ -58,6 +59,35 @@ function Caen({ W, H, deg, on, c, snow, id }: { W: number; H: number; deg: numbe
         </Svg>
       </Desliza>
     </View>
+  );
+}
+
+/**
+ * Lluvia con láminas pintadas (2026-12-30): cada gota con su estela que se apaga hacia arriba, como en la muestra en
+ * vídeo. La lámina se repite en mosaico (`tile` × `tile` en pantalla) y baja su alto en `ms`, girada `deg` grados.
+ */
+function Lamina({ W, H, deg, on, src, tile, tileH = tile, ms, opacity = 1 }: { W: number; H: number; deg: number; on: boolean; src: ImageSourcePropType; tile: number; tileH?: number; ms: number; opacity?: number }) {
+  const D = Math.ceil(Math.hypot(W, H)) + 40;
+  const cols = Math.ceil(D / tile), rows = Math.ceil(D / tileH) + 1;
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: (W - D) / 2, top: (H - D) / 2, width: D, height: D, opacity, transform: [{ rotate: `${deg}deg` }] }}>
+      <Desliza on={on} ms={ms} dy={tileH} style={{ position: 'absolute', left: 0, top: -tileH, width: cols * tile, height: rows * tileH }}>
+        {Array.from({ length: rows * cols }, (_, i) => (
+          <Image key={i} source={src} fadeDuration={0} style={{ position: 'absolute', left: (i % cols) * tile, top: Math.floor(i / cols) * tileH, width: tile, height: tileH }} />
+        ))}
+      </Desliza>
+    </View>
+  );
+}
+
+/** Cortinas de lluvia: bandas claras que cruzan con las rachas. */
+function Cortinas({ W, H, on }: { W: number; H: number; on: boolean }) {
+  const T = 400;
+  const n = Math.ceil(W / T) + 1;
+  return (
+    <Desliza on={on} ms={3200} dx={T} style={{ position: 'absolute', left: -T, top: 0, width: (n + 1) * T, height: H }}>
+      {Array.from({ length: n + 1 }, (_, i) => <Image key={i} source={IMG.lluvia_cortina} fadeDuration={0} resizeMode="stretch" style={{ position: 'absolute', left: i * T, top: 0, width: T, height: H }} />)}
+    </Desliza>
   );
 }
 
@@ -147,7 +177,7 @@ function Velo({ W, H, color, a, id, edge }: { W: number; H: number; color: strin
   );
 }
 
-const TONO: Record<Weather, string> = { rain: 'rgba(16,26,42,0.28)', snow: 'rgba(170,190,220,0.10)', wind: 'rgba(205,210,210,0.04)', fog: 'rgba(60,75,65,0.12)' };
+const TONO: Record<Weather, string> = { rain: 'rgba(16,26,42,0.32)', snow: 'rgba(170,190,220,0.10)', wind: 'rgba(205,210,210,0.04)', fog: 'rgba(60,75,65,0.12)' };
 
 /** `layer`: «back» va detrás de las cartas y «front» por delante. */
 export const Clima = memo(function Clima({ weather, layer }: { weather?: Weather; layer: 'back' | 'front' }) {
@@ -164,8 +194,9 @@ export const Clima = memo(function Clima({ weather, layer }: { weather?: Weather
     <>
       <View style={[FILL, { backgroundColor: TONO[weather] }]} />
       {weather === 'rain' ? <>
-        <Caen W={W} H={H} deg={-12} on={on} id="llf" c={{ seed: 3, n: 120, tile: 300, ms: 430, len: [6, 12], w: 0.6, a: [0.16, 0.28] }} />
-        <Caen W={W} H={H} deg={-12} on={on} id="llm" c={{ seed: 5, n: 42, tile: 300, ms: 300, len: [13, 22], w: 0.9, a: [0.3, 0.45] }} />
+        <Cortinas W={W} H={H} on={on} />
+        <Lamina W={W} H={H} deg={-12} on={on} src={IMG.lluvia_lejos} tile={300} ms={380} />
+        <Lamina W={W} H={H} deg={-12} on={on} src={IMG.lluvia_media} tile={300} ms={270} />
         <Salpicaduras W={W} H={H} on={on} />
         <Velo W={W} H={H} color="#aab9cd" a={0.18} id="llv" />
         {on ? <Pulso k="relampago" on={on} style={[FILL, { backgroundColor: '#e1ebff' }]} /> : null}
@@ -186,7 +217,7 @@ export const Clima = memo(function Clima({ weather, layer }: { weather?: Weather
     </>
   ) : (
     <>
-      {weather === 'rain' ? <Caen W={W} H={H} deg={-12} on={on} id="llc" c={{ seed: 29, n: 4, tile: 420, ms: 260, len: [34, 48], w: 1.4, a: [0.3, 0.42] }} /> : null}
+      {weather === 'rain' ? <Lamina W={W} H={H} deg={-12} on={on} src={IMG.lluvia_cerca} tile={300} tileH={420} ms={250} /> : null}
       {weather === 'snow' ? <>
         <Caen W={W} H={H} deg={-12} on={on} snow id="nvc" c={{ seed: 31, n: 7, tile: 420, ms: 5000, r: [3.5, 5], a: [0.85, 1] }} />
         <Velo W={W} H={H} color="#ebf4ff" a={0.26} id="nve" edge />
