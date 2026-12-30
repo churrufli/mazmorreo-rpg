@@ -50,7 +50,8 @@ export function Town() {
   const g = game!;
   const ins = useSafeAreaInsets();
   const esc = useEscritorio();
-  const placeBtn = esc.on ? { width: '49%' as const } : undefined;
+  // Lugares del pueblo en dos columnas; en el móvil, sin subtítulo, para que la ilustración del pueblo se vea entera arriba (el autor 2026-12-30, opción C).
+  const placeBtn = { width: '49%' as const };
   const [place, setPlace] = useState<Place>('menu');
   // Al volver desde cualquier mapa, entrar siempre al menú principal del pueblo.
   useEffect(() => {
@@ -152,11 +153,14 @@ export function Town() {
 
   // Cada lugar toma el color de su botón del pueblo (el autor 2026-11-29: menos dorado).
   const tono = TONO[place];
+  const rejilla = place === 'menu' && !esc.on;
+  const subOf = (t: string) => (esc.on ? t : undefined);
+  const charlas = allies.some(c => nextTalk(g, c) !== undefined);
   const hc = tono ? { color: P_CLARO[tono] } : undefined;
   return (
     // Al cambiar de lugar, la ilustración nueva entra con un fundido.
     <FadeIn key={place} from={0} duration={500} style={{ flex: 1 }}>
-    <Bg src={IMG[town.bg[place === 'diario' ? 'posada' : place === 'galeria' ? 'menu' : place]]} dim={place === 'menu' ? 0.15 : 0.45} full={esc.on} wash>
+    <Bg src={IMG[town.bg[place === 'diario' ? 'posada' : place === 'galeria' ? 'menu' : place]]} dim={place === 'menu' ? (esc.on ? 0.15 : 0) : 0.45} full={esc.on} wash>
       {/* Escritorio: tienda, posada y galería usan un ancho mayor (dos columnas); el pueblo, algo más que la columna normal (el autor 2026-11-25); el resto, la columna normal. */}
       <View style={esc.on ? { flex: 1, alignSelf: 'center', width: WIDE.includes(place) ? Math.min(esc.width - 48, 1120) : place === 'menu' ? Math.min(esc.width - 48, 860) : esc.col } : { flex: 1 }}>
       {/* Cabecera en una sola línea (el autor 2026-12-30): en la web no deja hueco arriba para el menú ☰, sino a su izquierda. */}
@@ -170,13 +174,13 @@ export function Town() {
         </View>
       </View>
       {/* El templo deja ver la ilustración arriba; en el resto, la imagen se ve un segundo y luego aparece el contenido a pantalla completa. */}
-      {place === 'templo' ? <View style={{ flex: 1 }} /> : null}
-      <ScrollView key={place} style={place === 'templo' ? { maxHeight: '62%' } : { flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 12, paddingBottom: ins.bottom + 12 }}>
+      {place === 'templo' || rejilla ? <View style={{ flex: 1 }} /> : null}
+      <ScrollView key={place} style={place === 'templo' ? { maxHeight: '62%' } : rejilla ? { flexGrow: 0, flexShrink: 1 } : { flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 12, paddingBottom: ins.bottom + 12 }}>
         <FadeIn delay={place === 'templo' ? 150 : 500} duration={450} from={6}>
         <Tono.Provider value={tono}>
         {note ? <Text style={st.note}>{note}</Text> : null}
         {place === 'menu' ? (
-          <Panel>
+          <Panel style={rejilla ? { backgroundColor: 'rgba(14,11,8,0.30)' } : undefined}>
             <Btn primary img={zoneArt(adv.data.zones[0].id).bg} label={started ? 'Volver a la mazmorra' : 'Ir a la mazmorra'}
               sub={`${g.backs?.[town.adv] ? 'Apareces en el punto de descanso' : started ? 'Donde dejasteis la aventura' : 'Empieza la aventura'}${allies.length ? ` · ${going.length ? `Con ${going.map(short).join(', ')}` : 'Solo'}` : ''}`} onPress={go2} />
             {g.news?.length ? (
@@ -221,14 +225,14 @@ export function Town() {
               </View>
             ) : null}
             {/* Escritorio: los lugares en dos columnas para que quepan sin desplazar. */}
-            <View style={esc.on ? st.placeGrid : undefined}>
-            <Btn tint={P.rojo} img={town.bg.tienda} label="Tienda" sub="Comprar y vender" style={placeBtn} onPress={() => { setPlace('tienda'); say(''); }} />
-            <Btn tint={P.azul} img={town.bg.templo} label="Templo" sub="Curar heridas pagando oro" style={placeBtn} onPress={() => { setPlace('templo'); say(''); }} />
-            <Btn tint={P.verde} img={town.bg.posada} label="Posada" sub={allies.some(c => nextTalk(g, c) !== undefined) ? 'Descansar, elegir compañeros y charlar (hay charlas nuevas)' : 'Descansar, elegir compañeros y charlar'} style={placeBtn} onPress={() => { setPlace('posada'); say(''); }} />
-            {townId === 'puertosal' && nereaNext(g) ? <Btn tint={P.turquesa} img="pnj_nerea" label="Hablar con Nerea" sub="La farera de Puertosal tiene algo que contaros" style={placeBtn} onPress={() => { const k = nereaNext(g)!; setStory({ lines: nereaLines(k), nerea: k }); }} /> : null}
-            <Btn tint={P.ciruela} img="escena_carta_emisarios" label="Diario" sub="Historias y diálogos vividos" style={placeBtn} onPress={() => { setPlace('diario'); say(''); }} />
-            <Btn tint={P.turquesa} img={town.bg.puerta} label="Puerta del pueblo" sub="Viajar por el reino" style={placeBtn} onPress={() => { setPlace('puerta'); say(''); }} />
-            <Btn tint={P.piedra} img="mapa_reino" label="Galería" sub="Personajes, bestiario, lugares y tesoros" style={placeBtn} onPress={() => { setPlace('galeria'); say(''); }} />
+            <View style={st.placeGrid}>
+            <Btn tint={P.rojo} img={town.bg.tienda} label="Tienda" sub={subOf('Comprar y vender')} style={placeBtn} onPress={() => { setPlace('tienda'); say(''); }} />
+            <Btn tint={P.azul} img={town.bg.templo} label="Templo" sub={subOf('Curar heridas pagando oro')} style={placeBtn} onPress={() => { setPlace('templo'); say(''); }} />
+            <Btn tint={P.verde} img={town.bg.posada} label="Posada" sub={subOf(charlas ? 'Descansar, elegir compañeros y charlar (hay charlas nuevas)' : 'Descansar, elegir compañeros y charlar')} badge={charlas && !esc.on ? { text: 'Charlas nuevas', color: C.goldHi } : undefined} style={placeBtn} onPress={() => { setPlace('posada'); say(''); }} />
+            {townId === 'puertosal' && nereaNext(g) ? <Btn tint={P.turquesa} img="pnj_nerea" label="Hablar con Nerea" sub="La farera de Puertosal tiene algo que contaros" style={{ width: '100%' }} onPress={() => { const k = nereaNext(g)!; setStory({ lines: nereaLines(k), nerea: k }); }} /> : null}
+            <Btn tint={P.ciruela} img="escena_carta_emisarios" label="Diario" sub={subOf('Historias y diálogos vividos')} style={placeBtn} onPress={() => { setPlace('diario'); say(''); }} />
+            <Btn tint={P.turquesa} img={town.bg.puerta} label="Puerta del pueblo" sub={subOf('Viajar por el reino')} style={placeBtn} onPress={() => { setPlace('puerta'); say(''); }} />
+            <Btn tint={P.piedra} img="mapa_reino" label="Galería" sub={subOf('Personajes, bestiario, lugares y tesoros')} style={placeBtn} onPress={() => { setPlace('galeria'); say(''); }} />
             </View>
             <View style={st.partyRow}>
               {g.party.map(c => <View key={c.id} style={{ margin: 2 }}><Card info={charInfo(c)} width={70} dim={c.dead} onPress={() => setSheet(c.id)} /></View>)}
