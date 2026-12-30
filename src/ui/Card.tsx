@@ -167,7 +167,7 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
     a.start();
     return () => a.stop();
   }, [liftTo]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Animación por fotogramas (RPG VFX Pack) de la magia, la curación y los críticos.
+  // Animación por fotogramas (Effekseer y RPG VFX Pack) de la magia, la curación y los críticos.
   const [sprite, setSprite] = useState<{ id: number; sheet: VfxSheet }>();
   useEffect(() => {
     if (!fx) return;
@@ -384,7 +384,6 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
             <Image source={IMG[FX_IMG[fx.kind]]} style={{ width: w * 0.8, height: w * 0.8 }} />
           </Animated.View>
         ) : null}
-        {sprite ? <Destello key={`sp${sprite.id}`} sheet={sprite.sheet} w={w} h={h} delay={fxDelay} onEnd={() => setSprite(undefined)} /> : null}
         {fx?.kind === 'heal' && fxOn() ? <HealFx key={`h${fx.id}`} w={w} h={h} t={anim} uid={`${fxKey ?? info.name}_${fx.id}`} /> : null}
         {fx?.type && fxOn() ? <ElementFx key={fx.id} type={fx.type} w={w} h={h} t={anim} uid={`${fxKey ?? info.name}_${fx.id}`} /> : null}
         {breaking ? (
@@ -435,6 +434,8 @@ export function Card({ info, width, active, target, help, support, tagColor, dim
         {/* El borde va encima: si fuese de la propia carta, el marco (w x h) quedaría recortado a la derecha y abajo. */}
         <View pointerEvents="none" style={[st.edge, active && st.active, target && st.target, help && st.help, support && st.support]} />
       </Animated.View>
+      {/* Animación por fotogramas fuera del recorte de la carta: es más grande que ella y sobresale. */}
+      {sprite ? <Destello key={`sp${sprite.id}`} sheet={sprite.sheet} w={w} h={h} delay={fxDelay} onEnd={() => setSprite(undefined)} /> : null}
       {/* Chispas y esquirlas por fuera de la carta: no tapan la ilustración ni los números. */}
       {fx && fx.kind !== 'heal' && fx.kind !== 'magic' && fxFull() ? <ImpactFx key={`i${fx.id}`} w={w} h={h} t={anim} crit={fx.kind === 'crit'} strong={isStrong(fx, pop, info.maxHp)} /> : null}
       {breaking && fxFull() ? <ShardsFx w={w} h={h} v={crack} boss={boss} /> : null}
