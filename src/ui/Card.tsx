@@ -696,7 +696,7 @@ function Sheet({ c, party, onGive, onDrop, onUse, onFlip }: { c: Char; party?: C
     </Pressable>
   );
   const equipped = c.items.filter(i => equipState(c, i)?.on);
-  const slotName = (i: Item) => { const d = ITEMS[i.id]; return d.armor ? 'Armadura' : d.kind === 'shield' ? 'Escudo' : d.weapon?.ranged ? 'A distancia' : 'Cuerpo a cuerpo'; };
+  const slotName = (i: Item) => { const d = ITEMS[i.id]; return d.armor ? 'Armadura' : d.kind === 'shield' ? 'Escudo' : d.kind === 'wondrous' ? 'Objeto mágico' : d.weapon?.ranged ? 'A distancia' : 'Cuerpo a cuerpo'; };
   // Objetos iguales sin equipar en una sola casilla con su cantidad (el autor 2026-12-02); cada uno sigue ocupando su hueco.
   const stacks: { item: Item; n: number }[] = [];
   for (const item of c.items) {
@@ -815,7 +815,7 @@ function Sheet({ c, party, onGive, onDrop, onUse, onFlip }: { c: Char; party?: C
             </View>
           ) : null}
         </View>
-      ) : <Text style={[st.abilSave, { marginTop: 8 }]}>Toca un objeto para ver sus datos y qué podéis hacer con él.</Text>}
+      ) : <Text style={[st.abilSave, { marginTop: 8 }]}>Cada personaje se equipa solo con la mejor armadura y las mejores armas que sabe usar. Los objetos mágicos funcionan con solo llevarlos. Para que otro use algo, toca el objeto y dáselo.</Text>}
       </>) : null}
       {tab === 'habilidades' ? (<>
       {/* Recursos: cada espacio de conjuro y cada dado de golpe es una marca, llena si queda y vacía si se gastó. */}

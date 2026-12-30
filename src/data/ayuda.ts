@@ -68,6 +68,7 @@ export const COMO_FUNCIONA: { icon: string; title: string; sub: string; img?: Im
     'Cada personaje y enemigo es **una carta**: ilustración delante, **ficha detrás**.',
     '**Desliza** la carta o toca «Ver ficha» para girarla. Toca la ilustración para verla a pantalla completa.',
     'En la ficha, **toca un objeto** para ver sus datos o dárselo a otro.',
+    '**No hace falta equipar nada**: cada personaje lleva solo la mejor armadura y las mejores armas que sabe usar, y los objetos mágicos funcionan con solo llevarlos. Lo equipado lleva una ✓.',
   ] },
   { icon: mdiSkullOutline, title: 'Caídos y muertos', sub: 'Qué pasa a 0 PG', text: [
     'A **0 PG** el personaje cae y tira **salvaciones contra la muerte**: 10 o más es un éxito; un 20 le levanta con 1 PG.',
@@ -148,6 +149,7 @@ export const NOVEDADES: { version: string; items: string[] }[] = [
     'Donde el mapa pintado ya trae la hoguera, en la playa de los restos, el descanso está encima de ella y solo brilla, sin otro icono. En la tumba falsa ya no hay un montón de arena que parecía otra escalera junto a la entrada.',
     'Lo que apagáis con una decisión se queda en gris en el mapa: la hoguera del vigía y los cristales que alimentan el ritual en la isla.',
     'Acertijos de los sótanos: en vez de flechas amarillas, una runa de oro que late en el borde de cada pieza y apunta hacia donde mira.',
+    'Equipo más claro: la armadura, el escudo y los objetos mágicos que encontráis van a quien más le sirven, con un aviso de lo que gana. Anillos, capas y brazales salen en «Equipado» y dicen si le sirven a quien los lleva.',
   ] },
   { version: 'v0.150', items: [
     'En Android, las cartas de la mano de combate vuelven a verse con su ilustración y su marco, como en la web.',

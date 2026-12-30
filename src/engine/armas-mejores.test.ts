@@ -1,7 +1,7 @@
 import { newGame } from './game';
 import { giveItem, newWeaponEv } from './dungeon';
 import { ADVS, MEJORES } from './aventuras';
-import { weapons } from './rules';
+import { equipState, newItem, weapons } from './rules';
 import { DESIGN_ITEM, ITEMS } from '../data/srd';
 
 // Armas +1 (el autor 2026-12-23): solo en el cofre del sótano, y anuncio especial al conseguir un arma mejor.
@@ -43,4 +43,22 @@ test('un arma mejor va a quien la usa, se equipa y se anuncia', () => {
   expect(newWeaponEv(giveItem(g, better), better)).toBeUndefined();
   // Un objeto que no es arma, tampoco.
   expect(newWeaponEv(giveItem(g, 'potion_healing'), 'potion_healing')).toBeUndefined();
+});
+
+test('armadura, escudo y objetos mágicos van a quien más le sirven y se anuncian', () => {
+  const g = newGame(1, 'Prueba', 'wizard', 'human');
+  const fighter = { ...newGame(1, 'Brea', 'fighter', 'human').party[0], id: 'brea', isHero: false };
+  g.party.push(fighter);
+  // El mago no sabe usar escudo: el escudo +1 va a la guerrera, que lo lleva puesto.
+  const who = giveItem(g, 'shield_plus1');
+  expect(who).toBe(fighter);
+  const ev = newWeaponEv(who, 'shield_plus1');
+  expect(ev && ev.kind === 'msg' && ev.lines.join(' ')).toMatch(/CA pasa de/);
+  // Los brazales de defensa solo sirven sin armadura ni escudo: al mago.
+  expect(giveItem(g, 'bracers_defense')).toBe(g.party[0]);
+  // La perla de poder no le sirve a quien no lanza conjuros.
+  fighter.items.push(newItem('pearl_power'));
+  expect(equipState(fighter, fighter.items[fighter.items.length - 1])?.on).toBe(false);
+  // Una poción sigue yendo al primero, sin aviso.
+  expect(giveItem(g, 'potion_healing')).toBe(g.party[0]);
 });
