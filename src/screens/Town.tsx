@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, BackHandler, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, BackHandler, Image, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IMG, ImgKey } from '../assets';
 import { C, P, P_CLARO, TYPE } from '../theme';
@@ -30,6 +30,7 @@ import { Recorrido } from './Recorrido';
 import { OptionsButton } from '../ui/Settings';
 import { useEscritorio } from '../ui/escritorio';
 import { DadosMarcados } from '../ui/DadosMarcados';
+import { WEB_BAR } from '../platform';
 
 type Place = 'menu' | 'tienda' | 'templo' | 'posada' | 'puerta' | 'diario' | 'galeria';
 const HEAL_COST = 10;
@@ -158,7 +159,8 @@ export function Town() {
     <Bg src={IMG[town.bg[place === 'diario' ? 'posada' : place === 'galeria' ? 'menu' : place]]} dim={place === 'menu' ? 0.15 : 0.45} full={esc.on} wash>
       {/* Escritorio: tienda, posada y galería usan un ancho mayor (dos columnas); el pueblo, algo más que la columna normal (el autor 2026-11-25); el resto, la columna normal. */}
       <View style={esc.on ? { flex: 1, alignSelf: 'center', width: WIDE.includes(place) ? Math.min(esc.width - 48, 1120) : place === 'menu' ? Math.min(esc.width - 48, 860) : esc.col } : { flex: 1 }}>
-      <View style={[st.top, { paddingTop: ins.top + 8 }]}>
+      {/* Cabecera en una sola línea (el autor 2026-12-30): en la web no deja hueco arriba para el menú ☰, sino a su izquierda. */}
+      <View style={[st.top, { paddingTop: Math.max(0, ins.top - WEB_BAR) + 8 }, Platform.OS === 'web' && !esc.on && { paddingRight: WEB_BAR + 8 }]}>
         <Text {...heading(1)} style={[st.title, hc]}>{place === 'menu' ? town.name : place === 'galeria' ? 'Galería' : place[0].toUpperCase() + place.slice(1)}</Text>
         <View style={st.topRight}>
           <DadosMarcados marked={g.marked} />
