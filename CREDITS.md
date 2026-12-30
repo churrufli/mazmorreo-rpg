@@ -20,7 +20,9 @@
 ## Ilustraciones
 
 - Generadas con ChatGPT (OpenAI) a partir de indicaciones del proyecto, y seleccionadas, corregidas y recortadas a mano. Licencia en [LICENSE-CONTENIDO.md](LICENSE-CONTENIDO.md).
-- **Animaciones de magia, curación y críticos** (`assets/img/vfx_*.webp`): [RPG VFX Pack](https://opengameart.org/content/rpg-vfx-pack) de System G6 (Qoma), CC0. Hojas reducidas a fotogramas de 128 px (96 px la psíquica).
+- **Animaciones de magia, curación y críticos** (`assets/img/vfx_*.webp`):
+  - Fuego, frío, relámpago, trueno, radiante, necrótico, fuerza, curación y crítico: efectos de muestra de [Effekseer](https://github.com/effekseer/Effekseer) (FireBall, CosmicMist, LightningStrike, Sword_Storm, Benediction, BloodLance y PhantasmMeteor_Single de Pierre; MagicHeal1 de NextSoft; electric_dust de AndrewFM), CC0. Grabados en fotogramas de 192 px con el motor de Effekseer (MIT).
+  - Veneno, ácido y psíquico: [RPG VFX Pack](https://opengameart.org/content/rpg-vfx-pack) de System G6 (Qoma), CC0. Hojas reducidas a fotogramas de 128 px (96 px la psíquica).
 
 ## Música, ambientes y efectos de sonido
 

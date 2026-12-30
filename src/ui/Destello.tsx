@@ -5,22 +5,22 @@ import type { DmgType } from '../data/srd';
 import type { FxKind } from '../engine/combat';
 
 /**
- * Animaciones por fotogramas del RPG VFX Pack (System G6 / Qoma, CC0) sobre la carta golpeada.
- * Cada hoja tiene 8 columnas; `n` es el número de fotogramas.
+ * Animaciones por fotogramas sobre la carta golpeada: efectos de muestra de Effekseer (CC0) y, para veneno,
+ * ácido y psíquico, el RPG VFX Pack (System G6 / Qoma, CC0). Cada hoja tiene 8 columnas; `n` es el número de fotogramas.
  */
 const SHEETS = {
-  fuego: { src: IMG.vfx_fuego, n: 32 },
-  frio: { src: IMG.vfx_frio, n: 32 },
-  relampago: { src: IMG.vfx_relampago, n: 16 },
-  trueno: { src: IMG.vfx_trueno, n: 32 },
-  radiante: { src: IMG.vfx_radiante, n: 16 },
-  necrotico: { src: IMG.vfx_necrotico, n: 16 },
+  fuego: { src: IMG.vfx_fuego, n: 24 },
+  frio: { src: IMG.vfx_frio, n: 24 },
+  relampago: { src: IMG.vfx_relampago, n: 24 },
+  trueno: { src: IMG.vfx_trueno, n: 24 },
+  radiante: { src: IMG.vfx_radiante, n: 24 },
+  necrotico: { src: IMG.vfx_necrotico, n: 24 },
   veneno: { src: IMG.vfx_veneno, n: 32 },
   acido: { src: IMG.vfx_acido, n: 16 },
-  fuerza: { src: IMG.vfx_fuerza, n: 32 },
+  fuerza: { src: IMG.vfx_fuerza, n: 24 },
   psiquico: { src: IMG.vfx_psiquico, n: 64 },
-  curacion: { src: IMG.vfx_curacion, n: 16 },
-  critico: { src: IMG.vfx_critico, n: 32 },
+  curacion: { src: IMG.vfx_curacion, n: 24 },
+  critico: { src: IMG.vfx_critico, n: 24 },
 };
 export type VfxSheet = keyof typeof SHEETS;
 
@@ -36,9 +36,11 @@ export function sheetFor(kind: FxKind, type?: DmgType): VfxSheet | undefined {
   return kind === 'crit' ? 'critico' : undefined;
 }
 
-const TICK = 33;
+const TICK = 40;
+/** Tamaño del efecto respecto al ancho de la carta: más grande que ella para que sobresalga. */
+export const GROW = 2.2;
 
-/** Reproduce la hoja una vez, centrada en la carta y algo más grande que ella; al acabar llama a onEnd. */
+/** Reproduce la hoja una vez, centrada en la carta y unas dos veces más grande: se sale del marco. Al acabar llama a onEnd. */
 export function Destello({ sheet, w, h, delay = 0, onEnd }: { sheet: VfxSheet; w: number; h: number; delay?: number; onEnd: () => void }) {
   const { src, n } = SHEETS[sheet];
   // Unos 24 pasos como mucho, para que ninguna dure más de un segundo.
@@ -56,7 +58,7 @@ export function Destello({ sheet, w, h, delay = 0, onEnd }: { sheet: VfxSheet; w
     return () => { clearTimeout(t); if (id) clearInterval(id); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (f < 0) return null;
-  const s = w * 1.15, rows = n / 8;
+  const s = w * GROW, rows = n / 8;
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: (w - s) / 2, top: (h - s) / 2, width: s, height: s, overflow: 'hidden' }}>
       <Image source={src} style={{ position: 'absolute', width: s * 8, height: s * rows, left: -(f % 8) * s, top: -Math.floor(f / 8) * s }} />

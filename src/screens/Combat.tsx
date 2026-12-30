@@ -18,6 +18,7 @@ import { LogModal } from '../ui/LogModal';
 import { Bg, Btn, sentence, heading } from '../ui/kit';
 import { FaceImage } from '../ui/FaceImage';
 import { fxFull, fxOn } from '../ui/movimiento';
+import { sheetFor } from '../ui/Destello';
 import { getDevOpt, getFlag, markAction, seenAction, setFlag } from '../storage';
 import { D20, FadeIn, Message, MiniDie, revealMs, rollMs } from '../ui/Overlays';
 import { FichaObjeto } from '../ui/FichaObjeto';
@@ -874,6 +875,8 @@ export function Combat() {
     go(m.a);
   };
 
+  // La carta que recibe un efecto por fotogramas (sobresale de ella) va por encima de las demás, y su zona también.
+  const fxUp = (k: string) => { const f = cb.fx?.[k]; return !!f && fxFull() && !!sheetFor(f.kind, f.type); };
   const renderUnit = (u: Unit, w: number, tag?: string, zone?: Zone) => {
     const isT = targets.includes(u.key);
     const p = isT && pending && u.side === 'enemy' ? preview(g, cb, pending, u) : undefined;
@@ -882,7 +885,7 @@ export function Combat() {
     const activeMargin = active ? { marginHorizontal: 3 + Math.ceil(w * activeExtra / 2), marginTop: 4 + Math.ceil(w * FIELD_RATIO * activeExtra / 2), marginBottom: Math.ceil(w * FIELD_RATIO * activeExtra / 2) } : null;
     return (
       <Animated.View testID={`combat-unit-${u.key}`} key={u.key} ref={(r: View | null) => { cardRefs.current[u.key] = r; }} collapsable={false}
-        style={[st.cardWrap, activeMargin, { zIndex: lungeKey === u.key ? 5 : u.key === me.key ? 4 : 0, opacity: hideOf(u.key), transform: lungeKey === u.key ? [...lunge.getTranslateTransform(), { rotate: rot }, { scale: punch }] : slideV.getTranslateTransform() }]}>
+        style={[st.cardWrap, activeMargin, { zIndex: fxUp(u.key) ? 6 : lungeKey === u.key ? 5 : u.key === me.key ? 4 : 0, opacity: hideOf(u.key), transform: lungeKey === u.key ? [...lunge.getTranslateTransform(), { rotate: rot }, { scale: punch }] : slideV.getTranslateTransform() }]}>
         {flash?.key === u.key ? <Blink key={flash.n} onActive={u.key === me.key && !cb.result} /> : null}
         <Pieza lift={u.key === me.key && !cb.result && !u.dead ? 4 : 0} grow={u.key === me.key && !cb.result && !u.dead ? ACTIVE_GROW : 1} w={Math.max(w, 44)} h={Math.max(w * FIELD_RATIO, 46)}>
         {/* Volcado 3D leve: la ficha se inclina hacia atrás, con un halo del color de su bando. */}
@@ -934,7 +937,7 @@ export function Combat() {
 
   // Banda de una zona: se ilumina si se puede ir allí con Mover y se apaga si no.
   // La zona que lleva la carta del turno va por encima de las demás: la carta ampliada no queda tapada.
-  const up = (us: Unit[]) => (us.some(u => u.key === me.key) ? { zIndex: 3 } : null);
+  const up = (us: Unit[]) => (us.some(u => fxUp(u.key)) ? { zIndex: 4 } : us.some(u => u.key === me.key) ? { zIndex: 3 } : null);
   const enemyHalf = [...ledgeUs, ...flankOf('left'), ...flankOf('right'), ...rowOf('enemy', 'back'), ...rowOf('enemy', 'front')];
 
   const zoneStyle = (z?: Zone) => {

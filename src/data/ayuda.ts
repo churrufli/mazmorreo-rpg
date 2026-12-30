@@ -103,6 +103,7 @@ export const AYUDA_COMBATE: { title: string; text: string }[] = [
 
 export const NOVEDADES: { version: string; items: string[] }[] = [
   { version: 'v0.151', items: [
+    'Efectos de magia nuevos en combate: el fuego, el frío, el relámpago, el trueno, la luz radiante, el daño necrótico, la fuerza, la curación y los críticos tienen animaciones nuevas, más grandes que la carta, que se salen de ella por encima del resto del campo.',
     'Web en el móvil: la cabecera del pueblo va en una sola línea, con el nombre, los dados, el oro y el menú.',
     'Terreno y clima en combate: al empezar, una ficha dice cómo es el campo de batalla, y una placa junto a la línea de combate lo recuerda (tocadla para leerlo, o en el menú ⋮). En exteriores puede llover, nevar, soplar viento fuerte o haber niebla, la mitad de las veces, con sus reglas del SRD: con lluvia, nieve o niebla cuesta más encontrar a quien se esconde, y la lluvia apaga el fuego de alquimista; el viento da desventaja a los disparos con armas y se lleva el humo. La lluvia, la nieve, el viento y la niebla se ven moverse detrás de las cartas.',
     'Humo denso, como en el SRD: solo veis a quien tenéis al lado. Contra los demás, la ventaja y la desventaja se anulan, cualquiera puede esconderse y no se lanzan conjuros que piden ver al objetivo. El fuego ya no lo disipa.',
