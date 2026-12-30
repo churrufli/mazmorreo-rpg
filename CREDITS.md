@@ -64,4 +64,4 @@ Las diez pistas (`mus_principal`, `mus_pueblo`, `mus_combate`, `mus_minas`, `mus
 
 ## Librerías
 
-React Native, React, React Native Web, Zustand, MMKV, react-native-sound, react-native-svg, Vite y sus dependencias, con licencias MIT, ISC, BSD y Apache 2.0. La lista completa está en `package-lock.json`.
+React Native, React, React Native Web, Zustand, MMKV, react-native-sound, react-native-svg, React Native Skia, Vite y sus dependencias, con licencias MIT, ISC, BSD y Apache 2.0. La lista completa está en `package-lock.json`.

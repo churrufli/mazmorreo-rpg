@@ -6,6 +6,7 @@ Este documento resume hitos funcionales comprobados en el código y en las PR re
 
 - Cada combate enseña su terreno (normal, angosto, resbaladizo o con humo) en una ficha al empezar y en una placa junto a la línea de combate, que se puede consultar en cualquier momento.
 - Las zonas exteriores tienen clima la mitad de los combates (lluvia intensa, nevada intensa, viento fuerte o niebla), con los efectos ambientales del SRD 5.2.1 y una animación detrás de las cartas. Los interiores no tienen clima.
+- El clima se dibuja con shaders en la GPU: React Native Skia en Android y WebGL en la web.
 
 ## 23 de diciembre de 2026 — Presentación renovada
 

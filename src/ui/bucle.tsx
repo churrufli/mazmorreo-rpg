@@ -77,35 +77,3 @@ export function Vuelo({ x, y, size, color, peak, d, rise, sway, dx }: VueloProps
     }} />
   );
 }
-
-/** Capa que se desliza sin parar de (0, 0) a (dx, dy) en `ms` y vuelve a empezar: lluvia, nieve, viento y niebla en combate. */
-export function Desliza({ on, ms, dx = 0, dy = 0, style, children }: { on: boolean; ms: number; dx?: number; dy?: number; style?: StyleProp<ViewStyle>; children?: React.ReactNode }) {
-  const t = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (!on) { t.setValue(0); return; }
-    const a = Animated.loop(Animated.timing(t, { toValue: 1, duration: ms, easing: Easing.linear, useNativeDriver: true }));
-    a.start();
-    return () => a.stop();
-  }, [t, on, ms]);
-  const tx = useMemo(() => t.interpolate({ inputRange: [0, 1], outputRange: [0, dx] }), [t, dx]);
-  const ty = useMemo(() => t.interpolate({ inputRange: [0, 1], outputRange: [0, dy] }), [t, dy]);
-  return <Animated.View pointerEvents="none" renderToHardwareTextureAndroid style={[style, { transform: [{ translateX: tx }, { translateY: ty }] }]}>{children}</Animated.View>;
-}
-
-/** Salpicadura: crece y se apaga en `d` ms y espera `wait` ms antes de repetirse. */
-export function Onda({ on, d, wait, style, children }: { on: boolean; d: number; wait: number; style?: StyleProp<ViewStyle>; children?: React.ReactNode }) {
-  const t = useRef(new Animated.Value(1)).current;
-  useEffect(() => {
-    if (!on) { t.setValue(1); return; }
-    t.setValue(0);
-    const a = Animated.loop(Animated.sequence([
-      Animated.timing(t, { toValue: 1, duration: d, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-      Animated.timing(t, { toValue: 1, duration: wait, useNativeDriver: true }),
-    ]));
-    a.start();
-    return () => a.stop();
-  }, [t, on, d, wait]);
-  const sc = useMemo(() => t.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1.3] }), [t]);
-  const op = useMemo(() => t.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 0.85, 0] }), [t]);
-  return <Animated.View pointerEvents="none" style={[style, { opacity: op, transform: [{ scale: sc }] }]}>{children}</Animated.View>;
-}
