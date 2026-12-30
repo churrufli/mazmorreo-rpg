@@ -6,7 +6,7 @@ import { DESIGN_ITEM, ITEMS, prof } from '../data/srd';
 import { PLACE_LINES } from '../data/comentarios';
 import { pick, roll } from './rng';
 import {
-  Char, Item, MAX_ITEMS, abilMod, allyFor, d20Test, createAlly, isDown, newItem, passivePerception, raiseTo, saveBonus, skillProf, sightRadius, shortRest, shortRestGain, longRest, needsRest, weapons,
+  Char, Item, MAX_ITEMS, abilMod, allyFor, d20Test, createAlly, isDown, newItem, passivePerception, raiseTo, saveBonus, skillProf, sightRadius, shortRest, shortRestGain, longRest, needsRest, weapons, armorClass, equipState, gearGain,
 } from './rules';
 import type { Game } from './game';
 import { bleed } from './muerte';
@@ -929,7 +929,9 @@ export function giveItem(g: Game, itemId: string): Char | undefined {
   if (isTrophy(itemId)) { g.trophies = [...new Set([...(g.trophies ?? []), itemId])]; return g.party.find(c => c.isHero); }
   const room = g.party.filter(c => !c.dead && c.items.length < MAX_ITEMS);
   // Un arma va a quien la vaya a llevar en lugar de la suya (el autor 2026-12-23).
-  const holder = (ITEMS[itemId]?.weapon && room.find(c => upgradeOver(c, itemId))) || room[0];
+  // Armadura, escudo y objetos maravillosos, a quien más le sirvan (el autor 2026-12-30); a igualdad, el primero.
+  const gear = room.reduce<Char | undefined>((b, c) => (gearGain(c, itemId) > (b ? gearGain(b, itemId) : 0) ? c : b), undefined);
+  const holder = (ITEMS[itemId]?.weapon && room.find(c => upgradeOver(c, itemId))) || gear || room[0];
   if (holder) holder.items.push(newItem(itemId));
   return holder;
 }
@@ -949,6 +951,7 @@ function upgradeOver(c: Char, itemId: string): Item | undefined {
 export function newWeaponEv(c: Char | undefined, itemId: string): Ev | undefined {
   const w = ITEMS[itemId]?.weapon;
   const it = c && [...c.items].reverse().find(i => i.id === itemId);
+  if (c && it && !w) return newGearEv(c, it);
   if (!c || !w || !it || !weapons(c).includes(it)) return undefined;
   const before = upgradeOver({ ...c, items: c.items.filter(i => i !== it) }, itemId);
   if (!before) return undefined;
@@ -956,6 +959,22 @@ export function newWeaponEv(c: Char | undefined, itemId: string): Ev | undefined
   return {
     kind: 'msg', title: '¡Arma mejor!', img: ITEMS[itemId].img as ImgKey, celebrate: true, save: true,
     lines: [`${name} consigue: ${ITEMS[itemId].name}.`, `Es mejor que su ${ITEMS[before.id].name.toLowerCase()}: ${name} se la equipa.`, ITEMS[itemId].desc],
+  };
+}
+
+/**
+ * Aviso al conseguir armadura, escudo u objeto maravilloso que le sirve a quien lo guarda (el autor 2026-12-30):
+ * se equipa solo, y se dice qué gana. Se llama justo después de giveItem.
+ */
+function newGearEv(c: Char, it: Item): Ev | undefined {
+  const d = ITEMS[it.id];
+  if (!(d.armor || d.kind === 'shield' || d.kind === 'wondrous') || !equipState(c, it)?.on) return undefined;
+  const before = armorClass({ ...c, items: c.items.filter(i => i !== it) }), after = armorClass(c);
+  if ((d.armor || d.kind === 'shield') && after <= before) return undefined;
+  const name = c.name.split(' ')[0];
+  return {
+    kind: 'msg', title: d.kind === 'wondrous' ? '¡Objeto mágico!' : '¡Equipo mejor!', img: d.img as ImgKey, celebrate: true, save: true,
+    lines: [`${name} consigue: ${d.name}. Se lo pone sin hacer nada.`, after > before ? `Su CA pasa de ${before} a ${after}.` : 'Funciona con solo llevarlo.', d.desc],
   };
 }
 

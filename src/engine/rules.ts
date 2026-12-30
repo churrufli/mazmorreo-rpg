@@ -232,13 +232,40 @@ export function equipState(c: Char, it: Item): { on: boolean; why?: string } | u
   }
   if (d.kind === 'shield') {
     if (!def.armor.includes('shield')) return { on: false, why: `${CLASSES[c.cls].name}: no sabe usar escudo.` };
-    return c.items.find(x => ITEMS[x.id]?.kind === 'shield')?.uid === it.uid ? { on: true } : { on: false, why: 'Ya lleva otro escudo.' };
+    const worn = c.items.find(x => x.id === 'shield_plus1') ?? c.items.find(x => ITEMS[x.id]?.kind === 'shield');
+    return worn?.uid === it.uid ? { on: true } : { on: false, why: 'Ya lleva otro escudo.' };
   }
   if (d.weapon) {
     if (!weapons(c).some(x => x.uid === it.uid)) return { on: false, why: d.weapon.ranged ? 'Lleva otra arma a distancia mejor.' : 'Lleva otra arma cuerpo a cuerpo mejor.' };
     return proficientWith(c, it.id) ? { on: true } : { on: true, why: 'La usa sin competencia: no suma su bonificador de competencia.' };
   }
+  if (d.kind === 'wondrous') {
+    const why = wondrousOff(c, it.id);
+    return why ? { on: false, why } : { on: true, why: 'Funciona con solo llevarlo.' };
+  }
   return undefined;
+}
+
+/** Por qué un objeto maravilloso no le sirve a c (el resto funciona con solo llevarlo). */
+function wondrousOff(c: Char, id: string): string | undefined {
+  if (id === 'bracers_defense' && armorClass(c) === armorClass({ ...c, items: c.items.filter(i => i.id !== id) }))
+    return 'Solo protegen sin armadura ni escudo.';
+  if ((id === 'pearl_power' || id === 'wand_war_mage') && !CLASSES[c.cls].spell) return 'No lanza conjuros: no le sirve.';
+  if (id === 'bracers_archery' && !c.items.some(i => BOWS.includes(i.id))) return 'No lleva arco.';
+  return undefined;
+}
+
+/**
+ * Cuánto le sirve a c un objeto que no es arma al encontrarlo (0 si nada): la CA que gana con armadura,
+ * escudo, brazales, anillo o capa de protección; 1 si es otro objeto maravilloso que le sirve y no lleva ya.
+ */
+export function gearGain(c: Char, id: string): number {
+  const d = ITEMS[id];
+  if (!d || d.weapon) return 0;
+  const withIt = { ...c, items: [...c.items, { uid: '_ganancia', id }] };
+  const ca = armorClass(withIt) - armorClass(c);
+  if (ca > 0 || d.armor || d.kind === 'shield') return ca;
+  return d.kind === 'wondrous' && !c.items.some(i => i.id === id) && !wondrousOff(withIt, id) ? 1 : 0;
 }
 
 /** «+5 · 1d8+3 (media 7,5)»: lo que hace un arma en manos de c. */
