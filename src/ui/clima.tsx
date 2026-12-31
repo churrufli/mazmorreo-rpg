@@ -6,7 +6,6 @@
 import React, { memo, useState } from 'react';
 import { LayoutChangeEvent, View } from 'react-native';
 import type { Weather } from '../engine/combat';
-import { Pulso } from './bucle';
 import { CapaShader } from './capaShader';
 import { KIND } from './climaShader';
 import { useFxMode } from './movimiento';
@@ -14,7 +13,7 @@ import { useAmbientActive } from './ambiente';
 
 const FILL = { position: 'absolute' as const, left: 0, top: 0, right: 0, bottom: 0 };
 
-const TONO: Record<Weather, string> = { rain: 'rgba(16,26,42,0.32)', snow: 'rgba(170,190,220,0.10)', wind: 'rgba(205,210,210,0.04)', fog: 'rgba(60,75,65,0.12)' };
+const TONO: Record<Weather, string> = { rain: 'rgba(16,26,42,0.22)', snow: 'rgba(170,190,220,0.10)', wind: 'rgba(205,210,210,0.04)', fog: 'rgba(60,75,65,0.12)' };
 
 /** `layer`: «back» va detrás de las cartas y «front» por delante. */
 export const Clima = memo(function Clima({ weather, layer }: { weather?: Weather; layer: 'back' | 'front' }) {
@@ -31,7 +30,6 @@ export const Clima = memo(function Clima({ weather, layer }: { weather?: Weather
     <View pointerEvents="none" onLayout={onLayout} style={[FILL, { overflow: 'hidden' }]}>
       {layer === 'back' ? <View style={[FILL, { backgroundColor: TONO[weather] }]} /> : null}
       {ready ? <CapaShader W={W} H={H} kind={KIND[weather]} front={layer === 'front'} on={on} /> : null}
-      {layer === 'back' && weather === 'rain' && on ? <Pulso k="relampago" on={on} style={[FILL, { backgroundColor: '#e1ebff' }]} /> : null}
     </View>
   );
 });

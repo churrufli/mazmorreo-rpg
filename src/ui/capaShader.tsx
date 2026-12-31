@@ -8,6 +8,9 @@ import { SKSL } from './climaShader';
 let effect: SkRuntimeEffect | null | undefined;
 const getEffect = () => (effect === undefined ? (effect = Skia.RuntimeEffect.Make(SKSL)) : effect);
 
+/** Ritmo del clima: más lento que el tiempo real para que no maree. */
+export const LENTO = 0.7;
+
 /** Segundos desde que se montó la capa, a unos 30 fotogramas por segundo mientras `on`; quieta si no. */
 export function useTiempo(on: boolean) {
   const [t, setT] = useState(10);
@@ -18,7 +21,7 @@ export function useTiempo(on: boolean) {
     const t0 = Date.now() - 10000;
     const tick = () => {
       const now = Date.now();
-      if (now - last >= 33) { last = now; setT(((now - t0) / 1000) % 900); }
+      if (now - last >= 33) { last = now; setT(((now - t0) / 1000) * LENTO % 900); }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
