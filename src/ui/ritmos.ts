@@ -20,13 +20,11 @@ export const RITMOS = {
   glint0: [[0, 5200], [0.75, 260], [0, 640]],
   glint1: [[0, 7300], [0.7, 260], [0, 640]],
   glint2: [[0, 9100], [0.8, 260], [0, 640]],
-  // Relámpago de la lluvia en combate: casi siempre apagado, un destello doble de vez en cuando.
-  relampago: [[0, 11000], [0.42, 60], [0.06, 90], [0.3, 70], [0, 520]],
 } satisfies Record<string, Paso[]>;
 export type Ritmo = keyof typeof RITMOS;
 
 /** Valor de reposo cuando no hay animación (efectos reducidos o ventana encima). */
-export const REPOSO: Partial<Record<Ritmo, number>> = { waveA: 0.5, waveB: 0.5, slowA: 0.5, slowB: 0.5, glint0: 0, glint1: 0, glint2: 0, relampago: 0 };
+export const REPOSO: Partial<Record<Ritmo, number>> = { waveA: 0.5, waveB: 0.5, slowA: 0.5, slowB: 0.5, glint0: 0, glint1: 0, glint2: 0 };
 export const reposo = (k: Ritmo) => REPOSO[k] ?? 1;
 
 /** Periodos de la deriva de la bruma: el vertical y la respiración no coinciden con el horizontal. */

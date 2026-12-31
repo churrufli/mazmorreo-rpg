@@ -1,6 +1,6 @@
 // Shader del clima en combate: lluvia, nevada, viento y niebla dibujados en la GPU.
 // El mismo cuerpo vale para Skia (SkSL, Android) y para WebGL (GLSL ES, web): solo cambia la envoltura.
-// Coordenadas en puntos de pantalla (dp), con el origen arriba a la izquierda. `t` en segundos.
+// Coordenadas en puntos de pantalla (dp), con el origen arriba a la izquierda. `t` en segundos de juego (las capas lo pasan a 0,7× para que todo se mueva despacio).
 // `kind`: 0 lluvia, 1 nevada, 2 viento, 3 niebla. `front`: 0 capa de fondo (detrás de las cartas), 1 capa de delante.
 // Devuelve el color con el alfa premultiplicado.
 import type { Weather } from '../engine/combat';
@@ -190,11 +190,14 @@ vec4 fog(vec2 p) {
   return vec4(col, 1.0) * min(0.85, a);
 }
 
+// Intensidad (el autor 2026-12-31: «más suave, más transparente»): el efecto se ve, pero no tapa ni marea.
+// La capa de delante, que pasa por encima de las cartas, va aún más tenue.
 vec4 clima(vec2 p) {
-  if (kind < 0.5) return rain(p);
-  if (kind < 1.5) return snow(p);
-  if (kind < 2.5) return wind(p);
-  return fog(p);
+  float k = front > 0.5 ? 0.5 : 1.0;
+  if (kind < 0.5) return rain(p) * 0.5 * k;
+  if (kind < 1.5) return snow(p) * 0.6 * k;
+  if (kind < 2.5) return wind(p) * 0.55 * k;
+  return fog(p) * 0.6 * k;
 }
 `;
 

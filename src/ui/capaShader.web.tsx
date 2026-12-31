@@ -2,6 +2,9 @@
 import React, { useEffect, useRef } from 'react';
 import { GLSL } from './climaShader';
 
+/** Ritmo del clima: más lento que el tiempo real para que no maree. */
+const LENTO = 0.7;
+
 const VERT = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.0,1.0);}';
 
 export function CapaShader({ W, H, kind, front, on }: { W: number; H: number; kind: number; front: boolean; on: boolean }) {
@@ -39,7 +42,7 @@ export function CapaShader({ W, H, kind, front, on }: { W: number; H: number; ki
     let last = 0;
     const t0 = performance.now() - 10000;
     const tick = (now: number) => {
-      if (now - last >= 30) { last = now; draw(((now - t0) / 1000) % 900); }
+      if (now - last >= 30) { last = now; draw(((now - t0) / 1000) * LENTO % 900); }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
