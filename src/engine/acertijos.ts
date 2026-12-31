@@ -74,7 +74,10 @@ export function touchPiece(g: Game, p: Acertijo, i: number): Ev[] {
     st[i] = turn(st[i]);
     done = wantDirs(p).every((d, j) => st[j] === d);
   } else if (p.kind === 'orden') {
-    st[0] = p.order![st[0]] === i ? st[0] + 1 : p.order![0] === i ? 1 : 0;
+    const ok = p.order![st[0]] === i;
+    // Equivocarse se nota: lo encendido se apaga y hay que empezar de nuevo.
+    if (!ok && st[0] > 0) g.note = `${p.name[0].toUpperCase()}${p.name.slice(1)} se apagan: hay que empezar de nuevo.`;
+    st[0] = ok ? st[0] + 1 : p.order![0] === i ? 1 : 0;
     done = st[0] === p.pieces.length;
   } else {
     for (const j of [i - 1, i, i + 1]) if (j >= 0 && j < st.length) st[j] ^= 1;
