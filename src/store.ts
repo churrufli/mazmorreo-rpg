@@ -40,6 +40,8 @@ interface State {
   goal?: Hex;
   /** Pasos seguidos hacia una casilla en la oscuridad: con RUSH_STEPS o más, se va deprisa (el autor 2026-12-04). */
   rush?: number;
+  /** Pieza de un acertijo que se toca al llegar a su lado (se tocó estando lejos). */
+  touch?: string;
   /** Se ha pisado la puerta de la mazmorra: se pregunta antes de volver al pueblo (el autor 2026-11-29). */
   leaveAsk?: boolean;
   leave: (go: boolean) => void;
@@ -243,7 +245,7 @@ export const useStore = create<State>((set, get) => {
       if (piece) {
         if (neighbors(game.pos).some(n => hkey(n) === hkey(h))) { mutate(g => advance(g, touchPiece(g, piece.p, piece.i)), true); return; }
         const near = neighbors(h).map(n => findPath(game, n, devOpt('mapa'))).filter((x): x is Hex[] => !!x?.length).sort((x, y) => x.length - y.length)[0];
-        if (near) set({ walking: near, goal: undefined, rush: undefined });
+        if (near) set({ walking: near, goal: undefined, rush: undefined, touch: hkey(h) });
         return;
       }
       // Modo desarrollador: salto directo; solo cuenta lo que haya en la casilla de destino.
@@ -252,10 +254,10 @@ export const useStore = create<State>((set, get) => {
         return;
       }
       const p = findPath(game, h, devOpt('mapa'));
-      if (p?.length) { set({ walking: p, goal: undefined, rush: undefined }); return; }
+      if (p?.length) { set({ walking: p, goal: undefined, rush: undefined, touch: undefined }); return; }
       // Casilla en la oscuridad: se avanza hacia ella hasta llegar, encontrar algo o no poder seguir.
       const t = pathToward(game, h, devOpt('mapa'));
-      if (t?.length) set({ walking: t, goal: h, rush: 0 });
+      if (t?.length) set({ walking: t, goal: h, rush: 0, touch: undefined });
     },
     walkStep: () => {
       const [h, ...rest] = get().walking;
@@ -272,10 +274,17 @@ export const useStore = create<State>((set, get) => {
         // Abrir un cofre o coger la llave guarda la partida: no se pierde aunque caiga el grupo después.
         if (evs.some(e => e.kind === 'msg' && e.save)) storage.save(g);
         const rush = get().rush === undefined ? undefined : get().rush! + 1;
-        if (evs.length) return { walking: [], goal: undefined, rush: undefined, ...advance(g, evs, (rush ?? 0) >= RUSH_STEPS) };
+        if (evs.length) return { walking: [], goal: undefined, rush: undefined, touch: undefined, ...advance(g, evs, (rush ?? 0) >= RUSH_STEPS) };
         // Topó con un elemento cerrado (solo un aviso) o un portal lo llevó a otro sitio: la marcha se para ahí.
-        if (hkey(g.pos) !== hkey(h)) return { walking: [], goal: undefined, rush: undefined };
+        if (hkey(g.pos) !== hkey(h)) return { walking: [], goal: undefined, rush: undefined, touch: undefined };
         const goal = get().goal;
+        // Se tocó una pieza de acertijo desde lejos: al llegar a su lado, se toca.
+        const touch = get().touch;
+        if (!rest.length && touch) {
+          const piece = pieceAt(g.zone, touch);
+          const near = neighbors(g.pos).some(n => hkey(n) === touch);
+          return { walking: [], goal: undefined, rush: undefined, touch: undefined, ...(piece && near ? advance(g, touchPiece(g, piece.p, piece.i)) : {}) };
+        }
         if (!goal || hkey(goal) === hkey(g.pos)) return { walking: rest, goal: rest.length ? goal : undefined, rush: rest.length ? rush : undefined };
         const p = pathToward(g, goal, devOpt('mapa'));
         return p?.length ? { walking: p, rush } : { walking: [], goal: undefined, rush: undefined };
