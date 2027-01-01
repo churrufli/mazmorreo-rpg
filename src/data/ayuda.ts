@@ -104,6 +104,7 @@ export const AYUDA_COMBATE: { title: string; text: string }[] = [
 
 export const NOVEDADES: { version: string; items: string[] }[] = [
   { version: 'v0.151', items: [
+    'Vigilar, como la acción Preparar del SRD: se puede con cualquier arma (cuerpo a cuerpo si el enemigo está a vuestro lado; si no, con arco o ballesta) y salta también con conjuros y golpes en área. Brezna lanza un solo Rayo nauseabundo por turno; su ataque doble es con las garras. El dado marcado fija una sola tirada.',
     'Retratos nuevos para trece héroes humanos: cada uno con su edad, su origen, su ropa y su pose, y con el arma que le da su clase.',
     'Efectos de magia nuevos en combate: el fuego, el frío, el relámpago, el trueno, la luz radiante, el daño necrótico, la fuerza, la curación y los críticos tienen animaciones nuevas, más grandes que la carta, que se salen de ella por encima del resto del campo.',
     'Web en el móvil: la cabecera del pueblo va en una sola línea, con el nombre, los dados, el oro y el menú.',

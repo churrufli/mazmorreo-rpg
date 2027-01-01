@@ -366,6 +366,8 @@ export interface MonsterAttack {
   poisons?: boolean;
   /** Puño putrefacto de la momia: deja maldito al objetivo (no recupera PG hasta que se le quite en el templo). */
   curse?: boolean;
+  /** Conjuro aparte del Ataque múltiple: solo uno por turno (Rayo nauseabundo de la saga cetrina, SRD 5.2.1). */
+  single?: boolean;
 }
 
 export interface MonsterDef {
@@ -601,8 +603,8 @@ Object.assign(MONSTERS, {
     name: 'Bruja verde', img: 'bruja_verde', ac: 17, hp: 82, dexMod: 1, xp: 700, ai: 'cultist', multi: 2,
     attacks: [
       { name: 'Garra', bonus: 6, dice: '1d8+4', type: 'cortante', extra: { dice: '1d6', type: 'veneno' } },
-      // Rayo nauseabundo de nivel 3 (SRD 5.2.1).
-      { name: 'Rayo nauseabundo', bonus: 4, dice: '4d8', type: 'veneno', ranged: true, poisons: true },
+      // Rayo nauseabundo de nivel 3 (SRD 5.2.1): es un conjuro, no entra en el Ataque múltiple (dos garras).
+      { name: 'Rayo nauseabundo', bonus: 4, dice: '4d8', type: 'veneno', ranged: true, poisons: true, single: true },
     ],
     saves: { str: 4, dex: 1, con: 3, int: 1, wis: 2, cha: 2 },
   },

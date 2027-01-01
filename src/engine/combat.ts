@@ -1198,18 +1198,24 @@ function opportunity(g: Game, cb: Combat, by: Unit, t: Unit) {
   attack(g, cb, by, t, { name: ITEMS[w.id].name, toHit: s.toHit, dice: wd.dice, bonus: s.dmgBonus, type: wd.type, ranged: false });
 }
 
-/** Vigilar: quien vigila a un aliado le dispara a quien le ataque (una vez, con su reacción). */
+/**
+ * Vigilar (Preparar del SRD): quien vigila a un aliado ataca a quien le ataque, una vez y con su reacción.
+ * Salta con armas, conjuros y golpes en área. Cuerpo a cuerpo si el enemigo está a su lado; si no, dispara.
+ */
 function watchShot(g: Game, cb: Combat, foe: Unit, t: Unit) {
   const w = cb.units.find(x => x.side === 'party' && x.watch === t.key && canReact(cb, x));
   if (!w) return;
   const c = charOf(g, w);
   const bow = weapons(c).find(x => ITEMS[x.id].weapon?.ranged);
+  const blade = weapons(c).find(x => !ITEMS[x.id].weapon?.ranged);
+  const melee = blade && adjacent(cb, w, foe) ? blade : undefined;
+  const wpn = melee ?? bow;
   w.watch = undefined;
-  if (!bow) return;
+  if (!wpn) { say(cb, `${w.name} vigilaba a ${t.name}, pero no alcanza a ${foe.name}.`, 'info'); return; }
   w.reacted = cb.round;
-  const s = weaponStat(c, bow.id), wd = ITEMS[bow.id].weapon!;
-  say(cb, `${w.name} vigilaba a ${t.name} y dispara a ${foe.name}.`, 'big');
-  attack(g, cb, w, foe, { name: ITEMS[bow.id].name, toHit: s.toHit, dice: wd.dice, bonus: s.dmgBonus, type: wd.type, ranged: true, watch: true });
+  const s = weaponStat(c, wpn.id), wd = ITEMS[wpn.id].weapon!;
+  say(cb, `${w.name} vigilaba a ${t.name} y ${melee ? 'golpea' : 'dispara'} a ${foe.name}.`, 'big');
+  attack(g, cb, w, foe, { name: ITEMS[wpn.id].name, toHit: s.toHit, dice: wd.dice, bonus: s.dmgBonus, type: wd.type, ranged: !melee, watch: !melee });
 }
 
 /** Quién tiene moral: goblins, sectarios y bestias de carne y hueso (no cienos ni construcciones). */
@@ -2245,8 +2251,9 @@ export function actionsFor(g: Game, cb: Combat): Action[] {
   if (u.row === 'front' && !cb.moved && cb.units.some(x => x.side === 'party' && x !== u && alive(x) && x.hp <= 0 && x.row === 'front'))
     A.push({ id: 'rescue', label: 'Poner a salvo', cost: 'action', target: 'ally-down', detail: 'llevar a un caído a la retaguardia' });
   // Vigilar a un aliado: si le atacan, disparas con tu reacción (Preparar del SRD con un solo disparador).
-  const bow = weapons(c).find(w => ITEMS[w.id].weapon?.ranged);
-  if (bow) A.push({ id: `watch:${bow.id}`, label: 'Vigilar', cost: 'action', target: 'ally', detail: 'dispara a quien le ataque' });
+  // Con arma cuerpo a cuerpo solo llega a quien tenga al lado; con arco o ballesta, a cualquiera.
+  const guardW = weapons(c).find(w => ITEMS[w.id].weapon?.ranged) ?? weapons(c)[0];
+  if (guardW) A.push({ id: `watch:${guardW.id}`, label: 'Vigilar', cost: 'action', target: 'ally', detail: 'ataca a quien le ataque' });
   A.push({ id: 'dodge', label: 'Esquivar', cost: 'action', target: 'none' });
   // Zonas libres (el autor 2026-11-30): el flanco, desde la vanguardia, y la cornisa, desde cualquier fila. Desde allí se vuelve.
   if (u.flank) A.push({ id: 'flank', label: 'Volver a la vanguardia', cost: 'move', target: 'none', detail: `deja el flanco ${flankSideOf(cb, u) === 'left' ? 'izquierdo' : 'derecho'}` });
@@ -2767,7 +2774,7 @@ export function perform(g: Game, cb: Combat, a: Action, targetKey?: string) {
       t!.row = 'back';
       say(cb, `${u.name} arrastra a ${t!.name} hasta la retaguardia.`, 'big');
       break;
-    case 'watch': u.watch = t!.key; say(cb, `${u.name} vigila a ${t!.name}: disparará a quien le ataque.`, 'info'); break;
+    case 'watch': u.watch = t!.key; say(cb, `${u.name} vigila a ${t!.name}: atacará a quien le ataque.`, 'info'); break;
     case 'grapple': {
       const m = MONSTERS[t!.mon!];
       const abil: Ability = (m.saves.str ?? 0) >= (m.saves.dex ?? 0) ? 'str' : 'dex';
@@ -3058,6 +3065,12 @@ export function enemyTurn(g: Game, cb: Combat) {
     // La bola de fuego de Xiximanter estalla también en la cornisa; la Onda de Orvane no llega allí (el autor 2026-12-05).
     const hit = u.mon === DRAGON ? cb.units.filter(x => p.targets.includes(x.key) && conscious(x))
       : cb.units.filter(x => x.side === 'party' && conscious(x) && (x.ledge ? u.mon === 'Xiximanter' : x.row === 'front'));
+    // Vigilar también salta con los golpes en área sobre el aliado vigilado.
+    for (const t of hit) {
+      watchShot(g, cb, u, t);
+      if (checkEnd(g, cb)) return;
+      if (!conscious(u)) { endTurn(g, cb); return; }
+    }
     if (!hit.length) say(cb, 'El golpe no alcanza a nadie: os habíais apartado a tiempo.', 'info');
     if (area.petrify) {
       for (const t of hit.filter(x => !x.stoning)) {
@@ -3083,6 +3096,11 @@ export function enemyTurn(g: Game, cb: Combat) {
     // Orvane: rayos abrasadores mientras le queden, luego descarga arcana.
     let t = cb.units.find(x => x.key === p.targets[0]);
     if (t?.hidden && !spot(g, cb, u, t)) t = chooseTarget(g, cb, u, cb.units.filter(x => x.side === 'party' && conscious(x) && !x.hidden), true);
+    if (t) {
+      watchShot(g, cb, u, t);
+      if (checkEnd(g, cb)) return;
+      if (!conscious(u)) { endTurn(g, cb); return; }
+    }
     if (t) {
       if ((u.rays ?? 0) > 0) {
         u.rays!--;
@@ -3199,7 +3217,9 @@ function decide(g: Game, cb: Combat, u: Unit): Plan | undefined {
   const times = Math.max(1, (u.heads ?? m.multi ?? 1) - (u.mon === HYDRA && cb.round === 1 && g.flags?.includes('c3_pteranodon') ? 1 : 0));
   const picks = (pool: Unit[], ranged: boolean) => {
     const out: string[] = [];
-    for (let i = 0; i < times; i++) { const t = chooseTarget(g, cb, u, pool, ranged); if (t) out.push(t.key); }
+    // Un conjuro aparte del Ataque múltiple (Rayo nauseabundo de la saga cetrina) se lanza una sola vez.
+    const n = ranged && m.attacks.filter(a => a.ranged).every(a => a.single) ? 1 : times;
+    for (let i = 0; i < n; i++) { const t = chooseTarget(g, cb, u, pool, ranged); if (t) out.push(t.key); }
     return out;
   };
   if (m.reach) {

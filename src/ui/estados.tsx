@@ -31,7 +31,7 @@ export const STATES: Record<StateKey, { name: string; orb: ImgKey; icon: string;
   turned: { name: 'Expulsado', orb: 'esfera_dorada', icon: mdiRunFast, desc: 'Huye de la luz sagrada y pierde sus turnos hasta que le hagan daño.' },
   spiritual: { name: 'Arma espiritual', orb: 'esfera_dorada', icon: mdiSword, desc: 'Un arma de fuerza flota a su lado: como acción adicional ataca con ella (1d8 + Sabiduría) sin gastar otro espacio de conjuro.' },
   inspired: { name: 'Inspiración heroica', orb: 'esfera_dorada', icon: mdiStarFourPoints, desc: 'Charlas de la posada: si falla un ataque, puede repetir el dado (saldrá «Repetir dado»).' },
-  watch: { name: 'Vigila', orb: 'esfera_turquesa', icon: mdiEye, desc: 'Si un enemigo ataca al aliado que vigila, le dispara con su reacción.' },
+  watch: { name: 'Vigila', orb: 'esfera_turquesa', icon: mdiEye, desc: 'Si un enemigo ataca al aliado que vigila, le ataca con su reacción.' },
   cursed: { name: 'Maldito', orb: 'esfera_sombra', icon: mdiSkullCrossbones, desc: 'Maldición de la momia: toda curación se queda en la mitad. El templo del pueblo se la quita.' },
   stoning: { name: 'Volviéndose piedra', orb: 'esfera_piedra', icon: mdiLock, desc: 'Al acabar su turno repite la salvación de Constitución: si la falla, queda petrificado.' },
   frightened: { name: 'Asustado', orb: 'esfera_sombra', icon: mdiEye, desc: 'Mirada espantosa de la momia: ataca con desventaja y no puede acercarse a ella.' },
