@@ -73,6 +73,48 @@ describe('reacciones y acciones nuevas', () => {
     enemyTurn(g, cb);
     expect(cb.log.some(l => l.t.includes('vigilaba'))).toBe(true);
   });
+
+  it('vigilar con arma cuerpo a cuerpo: golpea al enemigo que tiene al lado', () => {
+    const { g, cb, hero, foe } = setup();
+    const w = act(g, cb, 'watch');
+    expect(w).toBeDefined();
+    const other = cb.units.find(u => u.side === 'party' && u !== hero)!;
+    perform(g, cb, w, other.key);
+    cb.turn = cb.order.indexOf(foe.key);
+    foe.plan = { kind: 'melee', targets: [other.key] };
+    other.row = 'front';
+    enemyTurn(g, cb);
+    expect(cb.log.some(l => l.t.includes('vigilaba') && l.t.includes('golpea'))).toBe(true);
+  });
+
+  it('vigilar salta también con la magia de los lanzadores', () => {
+    const { g, cb, hero, ally, foe } = setup();
+    ally.row = 'back';
+    cb.turn = cb.order.indexOf(ally.key);
+    cb.acted = false;
+    perform(g, cb, act(g, cb, 'watch'), hero.key);
+    cb.turn = cb.order.indexOf(foe.key);
+    foe.mon = 'Xiximanter';
+    foe.plan = { kind: 'magic', targets: [hero.key] };
+    enemyTurn(g, cb);
+    expect(cb.log.some(l => l.t.includes('vigilaba'))).toBe(true);
+  });
+});
+
+describe('saga cetrina (Brezna)', () => {
+  it('lanza un solo Rayo nauseabundo por turno; el ataque doble es con las garras', () => {
+    const { g, cb, hero, foe } = setup();
+    foe.mon = 'Green Hag';
+    foe.row = 'back';
+    foe.hp = foe.maxHp = 82;
+    cb.turn = cb.order.indexOf(foe.key);
+    const before = cb.log.length;
+    foe.plan = undefined;
+    enemyTurn(g, cb);
+    const rays = cb.log.slice(before).filter(l => l.t.includes('Rayo nauseabundo:')).length;
+    expect(rays).toBe(1);
+    expect(hero.side).toBe('party');
+  });
 });
 
 describe('moral del grupo enemigo', () => {
